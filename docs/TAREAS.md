@@ -10,11 +10,12 @@
 
 ## 🟠 Siguiente (datos)
 
-- [ ] Ampliar **cobertura de D.O.**: hoy 27 (el 2026-11-27 se añadieron Penedès, Jerez, Ribeiro, Cava, La Mancha, Jumilla, Somontano, Empordà, Ribera del Guadiana, Calatayud, Alicante, Costers del Segre, Monterrei, Bullas, Arlanza, León, Yecla, Binissalem y Cariñena). Aplazadas por no tener directorio con datos en el HTML: Valdepeñas, Utiel-Requena, Campo de Borja, Montilla-Moriles y Montsant. Manchuela perdió su dominio (hoy es spam). Rías Baixas sigue dando 403 a nuestro UA.
+- [ ] Ampliar **cobertura de D.O.**: hoy 25 cargadas, 27 con scraper (el 2026-11-27 se añadieron Penedès, Jerez, Ribeiro, Cava, La Mancha, Jumilla, Somontano, Empordà, Ribera del Guadiana, Calatayud, Alicante, Costers del Segre, Monterrei, Bullas, Arlanza, León, Yecla, Binissalem y Cariñena). Aplazadas por no tener directorio con datos en el HTML: Valdepeñas, Utiel-Requena, Campo de Borja, Montilla-Moriles y Montsant. Manchuela perdió su dominio (hoy es spam). Rías Baixas sigue dando 403 a nuestro UA. **Costers del Segre y Cariñena** funcionan desde aquí pero desde GitHub Actions devuelven un listado vacío (200 sin bodegas: probable filtro a IPs de nube); no se elude: queda pendiente ver si es pasajero o pedir acceso.
 - [ ] Nombres alternativos de bodega en el buscador (marca vs. razón social).
 
 ## ✅ Hecho el 2026-11-27
 
+- **D.O. con dominio real** (#88): parsers de Costers del Segre, Monterrei, Bullas, Arlanza, León, Yecla, Binissalem y Cariñena. Cargas reales del 2026-11-28: Monterrei 29 nuevas, Bullas 13 (+1 a revisión), Arlanza 25 (+2), León 34 (+1 vinculada), Yecla 6 (+1), Binissalem 9; en total 116 bodegas nuevas y 4 a revisión (catálogo: 1.687). Costers del Segre y Cariñena fallan desde Actions (listado vacío).
 - **Premios** (#80): tablas `certamenes` y `premios` (migración aplicada), scraper del Concours Mondial de Bruxelles (vinos españoles de 2019 a 2026, mensual) y bloques «Premios» en la ficha de vino y «Premios de sus vinos» en la de bodega. Carga real 2019–2026: 3.840 premios leídos, **468 enlazados** a 297 vinos de 138 bodegas, 3 a revisión y 3.369 pendientes (vino o bodega aún fuera del catálogo; se reintentan cada mes).
 
 - Cooperativa de Cigales y Mazuela: no necesitaban navegador. Adaptadores nuevos (de 0 a 14 vinos en dry-run): en `bodegacigales.es` las fichas están por columnas en las dos páginas de gama Torondos (9 vinos; el «Torondos Verdejo Rueda» va a D.O. Rueda); en `bodegasmazuela.com` `/vinos/` redirige por JavaScript y el nombre solo está en el `<title>` con «Caja de 6» (5 vinos, con añada e imagen). Los adaptadores pueden dar ya la D.O. de una ficha que no trae la sigla. Se cargan en la próxima ejecución de webs.
