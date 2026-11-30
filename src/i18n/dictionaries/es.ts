@@ -175,6 +175,15 @@ const es = {
     },
     save: "Guardar cata",
     cancel: "Cancelar",
+    views: { label: "Vista", list: "Lista", calendar: "Calendario" },
+    calendar: {
+      prev: "Mes anterior",
+      next: "Mes siguiente",
+      today: "Hoy",
+      monthEmpty: "Ninguna cata este mes.",
+      day: (fecha: string, n: number) => (n === 0 ? fecha : `${fecha}: ${n === 1 ? "1 cata" : `${n} catas`}`),
+      more: (n: number) => `+${n} más`,
+    },
     wineNotes: {
       title: "Notas de la cata",
       hint: "Lo que apuntaste de este vino en tu diario de catas. Solo lo ves tú.",

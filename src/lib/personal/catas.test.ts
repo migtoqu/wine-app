@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupByMonth, mediaValoracion, validateCata } from "./catas";
+import { groupByMonth, mediaValoracion, parseCatasParams, semanasDelMes, sumarMes, validateCata } from "./catas";
 
 const UUID = "123e4567-e89b-42d3-a456-426614174000";
 
@@ -87,5 +87,35 @@ describe("mediaValoracion", () => {
   it("ignora los vinos sin valorar", () => {
     expect(mediaValoracion([{ valoracion: 4 }, { valoracion: null }, { valoracion: 5 }])).toBe(4.5);
     expect(mediaValoracion([{ valoracion: null }])).toBeNull();
+  });
+});
+
+describe("calendario", () => {
+  it("lee la vista y el mes de la URL", () => {
+    expect(parseCatasParams({}, "2026-11")).toEqual({ vista: "lista", mes: "2026-11" });
+    expect(parseCatasParams({ vista: "calendario", mes: "2025-02" }, "2026-11")).toEqual({
+      vista: "calendario",
+      mes: "2025-02",
+    });
+    expect(parseCatasParams({ vista: "calendario", mes: "2025-13" }, "2026-11").mes).toBe("2026-11");
+    expect(parseCatasParams({ mes: ["0100-01"] }, "2026-11").mes).toBe("2026-11");
+  });
+
+  it("suma y resta meses cruzando el año", () => {
+    expect(sumarMes("2026-01", -1)).toBe("2025-12");
+    expect(sumarMes("2026-12", 1)).toBe("2027-01");
+    expect(sumarMes("2026-05", 0)).toBe("2026-05");
+  });
+
+  it("cubre el mes en semanas de lunes a domingo", () => {
+    // Noviembre de 2026 empieza en domingo y acaba en lunes.
+    const s = semanasDelMes("2026-11");
+    expect(s).toHaveLength(6);
+    expect(s[0][0]).toEqual({ fecha: "2026-10-26", delMes: false });
+    expect(s[0][6]).toEqual({ fecha: "2026-11-01", delMes: true });
+    expect(s[5][0]).toEqual({ fecha: "2026-11-30", delMes: true });
+    expect(s[5][6]).toEqual({ fecha: "2026-12-06", delMes: false });
+    // Febrero de 2027 empieza en lunes y tiene 28 días: 4 semanas justas.
+    expect(semanasDelMes("2027-02")).toHaveLength(4);
   });
 });

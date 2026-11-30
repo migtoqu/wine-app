@@ -175,6 +175,15 @@ const en = {
     },
     save: "Save tasting",
     cancel: "Cancel",
+    views: { label: "View", list: "List", calendar: "Calendar" },
+    calendar: {
+      prev: "Previous month",
+      next: "Next month",
+      today: "Today",
+      monthEmpty: "No tastings this month.",
+      day: (fecha: string, n: number) => (n === 0 ? fecha : `${fecha}: ${n === 1 ? "1 tasting" : `${n} tastings`}`),
+      more: (n: number) => `+${n} more`,
+    },
     wineNotes: {
       title: "Tasting notes",
       hint: "What you wrote about this wine in your tasting diary. Only you can see it.",
