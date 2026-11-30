@@ -5,6 +5,8 @@
  * con el extractor de datos estructurados (JSON-LD + microdatos + tabla de atributos).
  * `vinatis`: PrestaShop a medida cuyo listado ya trae cada producto en JSON (sin pedir fichas).
  */
+import type { PuntuacionCitada } from "../../lib/puntos-citados.ts";
+
 export type Plataforma = "magento" | "woocommerce" | "prestashop" | "vinatis";
 
 /** Categoría de D.O. que se recorre (slug = `denominaciones.slug` del catálogo). */
@@ -74,6 +76,8 @@ export interface FichaTienda {
   grado: number | null;
   /** «16-18°C». */
   temperaturaTexto: string | null;
+  /** Puntos de guías que cita la tienda (Vinatis); vacío o ausente si no los da. */
+  puntuaciones?: PuntuacionCitada[];
   /** Texto plano de la descripción: solo para extraer cifras; nunca se almacena. */
   descripcion: string;
 }

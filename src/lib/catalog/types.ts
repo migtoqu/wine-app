@@ -270,7 +270,8 @@ export type Medalla = "gran_oro" | "oro" | "plata" | "bronce";
 export type Premio = {
   id: string;
   anio: number | null;
-  edicion: number;
+  /** Año de la edición; null en puntos citados por una tienda (no la dicen). */
+  edicion: number | null;
   medalla: Medalla | null;
   puntos: number | null;
   distincion: string | null;

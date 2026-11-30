@@ -237,7 +237,7 @@ interface PremioPrevio {
   id_externo: string;
   vino_id: string;
   anio: number | null;
-  edicion: number;
+  edicion: number | null;
   medalla: string | null;
   puntos: number | null;
   distincion: string | null;

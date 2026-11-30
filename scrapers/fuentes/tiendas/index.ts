@@ -6,6 +6,7 @@ import { registrosConocidos } from "../../lib/db.ts";
 import type { Contexto, Scraper } from "../../lib/ejecucion.ts";
 import { ClienteHttp, ParadaFuente } from "../../lib/http.ts";
 import { LimitadorPorHost } from "../../lib/rate-limit.ts";
+import { GuardadoCitas } from "../../lib/puntos-citados.ts";
 import { RobotsDenegado } from "../../lib/robots.ts";
 import { PlantillasEsEn } from "../../lib/consolidacion/plantillas.ts";
 import { GuardadoVinopremier } from "../vinopremier/guardar.ts";
@@ -97,6 +98,11 @@ export function crearScraperTienda(config: ConfigTienda): Scraper {
         }),
     );
 
+    // Puntos de guías que cita la tienda (Vinatis): se cuelgan del vino una vez emparejada la ficha.
+    const citas = ctx.db ? new GuardadoCitas(ctx.db, ctx.fuenteId!, { slug: config.slug, nombre: config.nombre }, ctx.log) : null;
+    await citas?.preparar();
+    let citasLeidas = 0;
+
     const entradas = await listar(ctx, config);
 
     if (ctx.db && ctx.limite == null) {
@@ -110,7 +116,12 @@ export function crearScraperTienda(config: ConfigTienda): Scraper {
       if (!e.ficha && !quedaPresupuesto(ctx, config)) break;
       try {
         const ficha = e.ficha ?? parsearFichaEstructurada((await ctx.http.get(e.url)).texto, e.url, config);
-        await procesarVino(ctx, catalogo, normalizarFichaTienda(ficha, e.categoria));
+        const vinculo = await procesarVino(ctx, catalogo, normalizarFichaTienda(ficha, e.categoria));
+        const puntuaciones = ficha.puntuaciones ?? [];
+        citasLeidas += puntuaciones.length;
+        if (vinculo && citas && puntuaciones.length) {
+          await citas.guardar({ sku: ficha.sku, url: ficha.url, anio: ficha.anio, puntuaciones }, vinculo.vinoId, vinculo.registroId);
+        }
       } catch (err) {
         // Una ficha suelta que robots.txt no permite se salta (respetándolo) sin detener la fuente.
         if (err instanceof RobotsDenegado) {
@@ -123,6 +134,8 @@ export function crearScraperTienda(config: ConfigTienda): Scraper {
         ctx.log.error(`${e.url}: ${(err as Error).message}`);
       }
     }
+
+    if (citasLeidas) ctx.log.info(`Puntos de guías citados: ${citasLeidas} leídos, ${citas?.guardadas ?? 0} guardados con su vino`);
 
     // Solo una ejecución completa puede dar ofertas por no vistas.
     await catalogo.ofertas?.cerrar(inicio, { completa: ctx.limite == null && ctx.contadores.errores === 0 && !ctx.esParcial() });

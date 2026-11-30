@@ -95,14 +95,20 @@ export async function prepararCatalogo(
 }
 
 /** Empareja y guarda (o, en --dry-run, deja en la salida) una ficha normalizada. */
-export async function procesarVino(ctx: Contexto, cat: Catalogo, n: VinoNormalizadoVp): Promise<void> {
+/** Vino y registro de una ficha que quedó emparejada y guardada. */
+export interface Vinculo {
+  vinoId: string;
+  registroId: string;
+}
+
+export async function procesarVino(ctx: Contexto, cat: Catalogo, n: VinoNormalizadoVp): Promise<Vinculo | null> {
   const { guardado, emparejador, vinosDry, vinoPorEan } = cat;
   if (n.descarte) {
     ctx.contadores.descartados++;
     await guardado?.guardarRegistro(n, "descartado", null, { motivo: n.descarte });
     if (!guardado) ctx.salida.push({ estado: "descartado", motivo: n.descarte, ...n });
     ctx.log.info(`descartado (${n.descarte}): ${n.datos.nombre}`);
-    return;
+    return null;
   }
 
   const previo = guardado ? await guardado.registroPrevio(n.idExterno) : null;
@@ -112,7 +118,7 @@ export async function procesarVino(ctx: Contexto, cat: Catalogo, n: VinoNormaliz
   if (guardado && (decision?.tipo === "suprimido" || decision?.tipo === "descartar")) {
     ctx.contadores.descartados++;
     await guardado.guardarRegistro(n, "descartado", null, { motivo: "decisión del admin" });
-    return;
+    return null;
   }
 
   // Ficha ya vinculada (por una ejecución anterior o por el admin): se reutiliza.
@@ -122,7 +128,7 @@ export async function procesarVino(ctx: Contexto, cat: Catalogo, n: VinoNormaliz
       const r = await guardado.guardarVino(n, "", { vinoId: anada.vino_id, anadaId: anada.id, datos: previo.datos });
       if (r.tipo === "guardado" && r.resultado === "actualizado") ctx.contadores.actualizados++;
       else ctx.contadores.sinCambios++;
-      return;
+      return r.tipo === "guardado" ? { vinoId: r.vinoId, registroId: r.registroId } : null;
     }
   }
 
@@ -150,7 +156,7 @@ export async function procesarVino(ctx: Contexto, cat: Catalogo, n: VinoNormaliz
       `revisión (${emp.confianza}): ${n.datos.nombre} — bodega tienda: ${n.senales.bodega ?? "?"}; ` +
         `mejor candidata: ${emp.candidatos[0]?.nombre ?? "ninguna"}`,
     );
-    return;
+    return null;
   }
 
   if (guardado) {
@@ -158,7 +164,7 @@ export async function procesarVino(ctx: Contexto, cat: Catalogo, n: VinoNormaliz
     if (emp.bodegaId!.startsWith(PREFIJO_SUPRIMIDA)) {
       ctx.contadores.descartados++;
       await guardado.guardarRegistro(n, "descartado", null, emp, emp.bodegaId!.slice(PREFIJO_SUPRIMIDA.length));
-      return;
+      return null;
     }
     const r = await guardado.guardarVino(n, emp.bodegaId!, null, bodegaForzada ? null : emp, {
       vinoId: vinoForzado,
@@ -175,9 +181,12 @@ export async function procesarVino(ctx: Contexto, cat: Catalogo, n: VinoNormaliz
         motivo: r.vino.motivo === "parecido" ? "vino parecido en la bodega" : "EAN de otra bodega",
         vinos: r.vino.candidatos,
       });
-    } else if (r.resultado === "nuevo") ctx.contadores.nuevos++;
-    else if (r.resultado === "actualizado") ctx.contadores.actualizados++;
-    else ctx.contadores.sinCambios++;
+    } else {
+      if (r.resultado === "nuevo") ctx.contadores.nuevos++;
+      else if (r.resultado === "actualizado") ctx.contadores.actualizados++;
+      else ctx.contadores.sinCambios++;
+      return { vinoId: r.vinoId, registroId: r.registroId };
+    }
   } else {
     // Dry-run: resultado del emparejamiento de vino contra la instantánea.
     const v = vinosDry.emparejar({
@@ -194,4 +203,5 @@ export async function procesarVino(ctx: Contexto, cat: Catalogo, n: VinoNormaliz
       `${estado} (${emp.confianza}): ${n.datos.nombre} → ${emp.candidatos[0]?.nombre ?? "bodega por EAN"}; vino: ${v.estado}${v.motivo ? ` (${v.motivo})` : ""}`,
     );
   }
+  return null;
 }

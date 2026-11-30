@@ -11,11 +11,11 @@ function sobre100(p: Premio): number | null {
   return (p.puntos / max) * 100;
 }
 
-/** Más recientes primero; en la misma edición, la mejor distinción. */
+/** Más recientes primero (los puntos citados, sin edición, al final); en la misma edición, la mejor distinción. */
 export function sortPremios(premios: Premio[]): Premio[] {
   return [...premios].sort(
     (a, b) =>
-      b.edicion - a.edicion ||
+      (b.edicion ?? 0) - (a.edicion ?? 0) ||
       (a.medalla ? RANGO[a.medalla] : 9) - (b.medalla ? RANGO[b.medalla] : 9) ||
       (sobre100(b) ?? 0) - (sobre100(a) ?? 0) ||
       a.certamen.orden - b.certamen.orden ||
@@ -31,7 +31,7 @@ export function destacarPremios(premios: Premio[], n: number): Premio[] {
         (a.medalla ? RANGO[a.medalla] : 9) - (b.medalla ? RANGO[b.medalla] : 9) ||
         (sobre100(b) ?? 0) - (sobre100(a) ?? 0) ||
         Number(Boolean(b.mencion)) - Number(Boolean(a.mencion)) ||
-        b.edicion - a.edicion,
+        (b.edicion ?? 0) - (a.edicion ?? 0),
     )
     .slice(0, n);
 }
