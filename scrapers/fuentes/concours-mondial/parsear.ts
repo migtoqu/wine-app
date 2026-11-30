@@ -30,10 +30,15 @@ export interface ListadoCmb {
   siguiente: string | null;
 }
 
-/** URL del listado de una edición, solo vinos de España. */
-export function urlListado(edicion: number, pagina = 1): string {
+/** Colores del filtro del listado y el tipo de vino que dan (las tarjetas no dicen el color). */
+export const COLORES = { red: "tinto", white: "blanco", rose: "rosado", orange: "naranja" } as const;
+export type ColorCmb = keyof typeof COLORES;
+
+/** URL del listado de una edición, solo vinos de España (y de un color, si se da). */
+export function urlListado(edicion: number, pagina = 1, color?: ColorCmb): string {
   const u = new URL(`/es/resultados/${edicion}`, BASE);
   u.searchParams.set("search[country]", "Spain");
+  if (color) u.searchParams.set("search[color]", color);
   if (pagina > 1) u.searchParams.set("page", String(pagina));
   return u.href;
 }

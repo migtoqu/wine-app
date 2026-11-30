@@ -1,18 +1,21 @@
 // Premios y puntuaciones (migración 20261127183538_premios): emparejamiento de un premio leído
 // de un certamen con un vino del catálogo, y guardado idempotente en `premios` + `registros_fuente`.
 //
-// Un certamen no crea bodegas ni vinos: si el vino no está en el catálogo, el registro queda
-// 'pendiente' y se vuelve a intentar en cada ejecución (el listado se relee entero). Solo va a la
+// Un certamen no crea bodegas. Crea el vino solo cuando la bodega es inequívoca (vinculada por
+// el emparejador de bodegas), el tipo se conoce y no hay ningún vino parecido en ella; si no, el
+// registro queda 'pendiente' y se reintenta en cada ejecución (el listado se relee entero). Va a la
 // cola de revisión del admin cuando hay una bodega clara y vinos parecidos dentro de ella.
 import {
-  EmparejadorBodegas, UMBRAL_REVISION, type BodegaCatalogo, type CandidatoBodega, type SupresionBodega,
+  EmparejadorBodegas, MARGEN_BODEGA, UMBRAL_REVISION, type BodegaCatalogo, type CandidatoBodega, type SupresionBodega,
 } from "../emparejamiento/entidades.ts";
 import { claveVino, EmparejadorVinos, type SupresionVino, type VinoCatalogo } from "../emparejamiento/vinos.ts";
 import { decisionAdmin, type EstadoAdminRegistro } from "./consolidacion/supresiones.ts";
+import { crianzaDe } from "../fuentes/consejos/comun/vinos.ts";
+import { insertarConSlug } from "./consolidacion/slug.ts";
 import { sinError, type ClienteDb } from "./db.ts";
 import type { Contadores } from "./ejecucion.ts";
 import type { Log } from "./log.ts";
-import { claveTexto, limpiarEspacios, quitarTildes } from "./texto.ts";
+import { capitalizarSiMayusculas, claveTexto, limpiarEspacios, quitarTildes, slugify } from "./texto.ts";
 
 export type Medalla = "gran_oro" | "oro" | "plata" | "bronce";
 type TipoVino = VinoCatalogo["tipo"];
@@ -42,14 +45,23 @@ export interface VinoPremiable extends VinoCatalogo {
   denominacion: string | null;
 }
 
+/** Vino a crear para un premio (estado «crear»). */
+export interface VinoNuevo {
+  nombre: string;
+  tipo: NonNullable<TipoVino>;
+  crianza: VinoCatalogo["crianza"];
+}
+
 export interface ResultadoPremio {
-  estado: "emparejado" | "revision" | "pendiente";
+  estado: "emparejado" | "crear" | "revision" | "pendiente";
   vinoId: string | null;
   bodegaId: string | null;
   confianza: number;
   motivo: string;
   candidatos: CandidatoBodega[];
   vinos: { id: string; nombre: string; puntuacion: number }[];
+  /** Solo con estado «crear»: el vino que se dará de alta en `bodegaId`. */
+  nuevo?: VinoNuevo;
 }
 
 const ANIO_FINAL = /\s+((?:19[5-9]|20[0-4])\d)\s*$/;
@@ -91,6 +103,8 @@ function mismaDenominacion(a: string | null, b: string | null): boolean {
 }
 
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
+/** Desalcoholizados («LIX 0% Sparkling», «Cordon Negro 0,0%»): no se crean como vinos. */
+const SIN_ALCOHOL = /(^|\s)0(?:[.,]0)?\s?%|sin alcohol|alcohol[ -]free|non[ -]alcoholic/i;
 const PALABRAS_TIPO = new Set(["tinto", "blanco", "rosado", "rose", "clarete"]);
 
 export class EmparejadorPremios {
@@ -121,6 +135,14 @@ export class EmparejadorPremios {
     return this.bodegaDe.get(vinoId) ?? null;
   }
 
+  /** Recuerda un vino recién creado: los premios siguientes del mismo vino lo encuentran. */
+  anadirVino(v: VinoPremiable) {
+    this.vinos.anadir(v);
+    this.bodegaDe.set(v.id, v.bodegaId);
+    const k = claveVino(v.nombre, v.tipo);
+    if (k) this.porCanon.set(k, [...(this.porCanon.get(k) ?? []), v]);
+  }
+
   emparejar(p: PremioLeido): ResultadoPremio {
     const eb = p.productor
       ? this.bodegas.emparejar({ nombre: p.productor })
@@ -132,9 +154,12 @@ export class EmparejadorPremios {
       eb.estado === "vinculada"
         ? [eb.bodegaId!]
         : eb.candidatos.filter((c) => !c.supresionId && c.puntuacion >= UMBRAL_REVISION).map((c) => c.id);
+    const clara = bodegaClara(eb);
     const parecidos: ResultadoPremio["vinos"] = [];
+    let sinVino = false;
     for (const bodegaId of bodegas) {
       const r = this.vinos.emparejar({ bodegaId, nombre: p.nombre, tipo: p.tipo, crianza: null, ean: null });
+      if (r.estado === "nuevo" && bodegaId === clara) sinVino = true;
       if (r.estado === "vinculado") {
         const conf = eb.estado === "vinculada" ? 1 : r3(0.5 + 0.5 * (eb.candidatos.find((c) => c.id === bodegaId)?.puntuacion ?? 0));
         return { ...base, estado: "emparejado", vinoId: r.vinoId, bodegaId, confianza: conf, motivo: `vino_${r.motivo}` };
@@ -158,6 +183,14 @@ export class EmparejadorPremios {
       return { ...base, estado: "emparejado", vinoId: v.id, bodegaId: v.bodegaId, confianza: 0.85, motivo: "vino_unico_do" };
     }
 
+    // Bodega inequívoca, ningún vino suyo parecido y tipo conocido: el premio da de alta el vino.
+    if (sinVino && parecidos.length === 0 && p.tipo && claveVino(p.nombre, p.tipo).length >= 3 && !SIN_ALCOHOL.test(p.nombre)) {
+      return {
+        ...base, estado: "crear", vinoId: null, bodegaId: clara, confianza: eb.confianza, motivo: "vino_creado",
+        nuevo: { nombre: nombreVinoNuevo(p.nombre), tipo: p.tipo, crianza: crianzaDe(p.nombre) },
+      };
+    }
+
     if (parecidos.length > 0 && (eb.estado === "vinculada" || eb.estado === "revision")) {
       return {
         ...base, vinos: parecidos.slice(0, 3), estado: "revision", vinoId: null, bodegaId: null,
@@ -166,9 +199,26 @@ export class EmparejadorPremios {
     }
     return {
       ...base, estado: "pendiente", vinoId: null, bodegaId: null, confianza: eb.confianza,
-      motivo: eb.estado === "vinculada" ? "vino fuera del catálogo" : "bodega fuera del catálogo",
+      motivo: clara ? (p.tipo ? "vino fuera del catálogo" : "vino fuera del catálogo, sin tipo") : "bodega fuera del catálogo",
     };
   }
+}
+
+/**
+ * Bodega en la que un premio puede crear su vino: la vinculada o, como el certamen solo da la razón
+ * social (sin municipio, tope 0,85), la primera candidata por nombre igual (no «contenido»: Pazo
+ * San Mauro ≠ Bodegas Mauro), sin supresión y con ventaja clara sobre la segunda.
+ */
+function bodegaClara(eb: { estado: string; bodegaId: string | null; candidatos: CandidatoBodega[] }): string | null {
+  if (eb.estado === "vinculada") return eb.bodegaId;
+  const [a, b] = eb.candidatos;
+  if (!a || a.supresionId || a.motivo !== "nombre" || a.puntuacion < 0.85) return null;
+  return !b || a.puntuacion - b.puntuacion >= MARGEN_BODEGA ? a.id : null;
+}
+
+/** Nombre con el que se crea el vino: el del certamen, sin mayúsculas sostenidas. */
+export function nombreVinoNuevo(nombre: string): string {
+  return capitalizarSiMayusculas(limpiarEspacios(nombre));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -198,7 +248,11 @@ interface PremioPrevio {
 export interface ContadoresPremios {
   emparejados: number;
   pendientes: number;
+  /** Vinos dados de alta por premios (incluidos en `emparejados`). */
+  vinosCreados: number;
 }
+
+type Resolucion = ResultadoPremio | { estado: "descartado"; motivo: string };
 
 /** Lee el catálogo, empareja y guarda los premios de un certamen. */
 export class GuardadoPremios {
@@ -206,7 +260,13 @@ export class GuardadoPremios {
   private registros = new Map<string, RegistroPrevio>();
   private premios = new Map<string, PremioPrevio>();
   private vinosVivos = new Set<string>();
-  readonly resumen: ContadoresPremios = { emparejados: 0, pendientes: 0 };
+  private emp: EmparejadorPremios | null = null;
+  private slugsVino = new Set<string>();
+  private slugBodega = new Map<string, string>();
+  private denominaciones = new Map<string, string | null>();
+  /** Vinos creados en esta ejecución, por bodega y nombre canónico. */
+  private creados = new Map<string, string>();
+  readonly resumen: ContadoresPremios = { emparejados: 0, pendientes: 0, vinosCreados: 0 };
 
   private db: ClienteDb;
   private fuenteId: string;
@@ -246,6 +306,12 @@ export class GuardadoPremios {
       if (filas.length < 1000) break;
     }
     const emp = await cargar(this.db);
+    this.emp = emp;
+    // D.O. por clave comparable (para el vino creado); una clave ambigua no asigna D.O.
+    for (const d of sinError(await this.db.from("denominaciones").select("id, nombre"), "leer denominaciones")) {
+      const k = claveDenominacion(d.nombre);
+      if (k) this.denominaciones.set(k, this.denominaciones.has(k) ? null : d.id);
+    }
     this.log.info(`Certamen ${slugCertamen}: ${this.premios.size} premios y ${this.registros.size} registros previos; ${emp.totalBodegas} bodegas candidatas`);
     return emp;
   }
@@ -273,9 +339,42 @@ export class GuardadoPremios {
     return emp.emparejar(p);
   }
 
+  /** Da de alta el vino de un premio «crear» (una vez por bodega y nombre) y lo devuelve emparejado. */
+  private async crearVino(p: PremioLeido, r: ResultadoPremio): Promise<ResultadoPremio> {
+    const n = r.nuevo!;
+    const bodegaId = r.bodegaId!;
+    const clave = `${bodegaId}|${claveVino(n.nombre, n.tipo)}`;
+    let vinoId = this.creados.get(clave);
+    if (!vinoId) {
+      let slugB = this.slugBodega.get(bodegaId);
+      if (!slugB) {
+        slugB = sinError(await this.db.from("bodegas").select("slug").eq("id", bodegaId).single(), "leer bodega").slug;
+        this.slugBodega.set(bodegaId, slugB);
+      }
+      const base = slugify(n.nombre) || "vino";
+      const candidatos = [base, `${slugB}-${base}`, ...Array.from({ length: 49 }, (_, i) => `${slugB}-${base}-${i + 2}`)];
+      const denominacionId = this.denominaciones.get(claveDenominacion(p.denominacion)) ?? null;
+      ({ id: vinoId } = await insertarConSlug(
+        this.db,
+        "vinos",
+        { bodega_id: bodegaId, nombre: n.nombre, tipo: n.tipo, crianza: n.crianza, denominacion_id: denominacionId, fuente_id: this.fuenteId },
+        candidatos,
+        this.slugsVino,
+      ));
+      this.creados.set(clave, vinoId);
+      this.vinosVivos.add(vinoId);
+      this.emp?.anadirVino({ id: vinoId, bodegaId, nombre: n.nombre, tipo: n.tipo, crianza: n.crianza, denominacion: p.denominacion });
+      this.resumen.vinosCreados++;
+      this.log.info(`Vino creado por premio: «${n.nombre}» (${n.tipo}) en la bodega ${slugB}`);
+    }
+    return { ...r, estado: "emparejado", vinoId };
+  }
+
   /** Guarda un lote (una página del listado): registros y, si hay vino, el premio. */
-  async guardarLote(lote: { p: PremioLeido; r: ResultadoPremio | { estado: "descartado"; motivo: string } }[]) {
-    if (lote.length === 0) return;
+  async guardarLote(entrada: { p: PremioLeido; r: Resolucion }[]) {
+    if (entrada.length === 0) return;
+    const lote: { p: PremioLeido; r: Resolucion }[] = [];
+    for (const { p, r } of entrada) lote.push({ p, r: r.estado === "crear" ? await this.crearVino(p, r) : r });
     const ahora = new Date().toISOString();
     const registros = sinError(
       await this.db.from("registros_fuente").upsert(
@@ -291,7 +390,7 @@ export class GuardadoPremios {
               anio: p.anio,
               edicion: p.edicion,
               emparejamiento: "candidatos" in r
-                ? { estado: r.estado, motivo: r.motivo, confianza: r.confianza, candidatos: r.candidatos, vinos: r.vinos }
+                ? { estado: r.estado, motivo: r.motivo, confianza: r.confianza, candidatos: r.candidatos, vinos: r.vinos, nuevo: r.nuevo }
                 : { estado: r.estado, motivo: r.motivo },
             })),
             entidad_tipo: vinoId ? ("vino" as const) : null,

@@ -62,10 +62,35 @@ describe("premios: emparejamiento", () => {
     expect(e.emparejar(premio({ nombre: "Salvueros Tinto", denominacion: "Cigales", tipo: "tinto" })).estado).toBe("emparejado");
   });
 
-  it("vino fuera del catálogo de una bodega conocida: pendiente, no revisión", () => {
+  it("vino fuera del catálogo de una bodega conocida y sin tipo: pendiente, no revisión", () => {
     const r = emp.emparejar(premio({ nombre: "Pinna Fidelis Vendimia Seleccionada", productor: "Bodegas Pinna Fidelis" }));
     expect(r.estado).toBe("pendiente");
-    expect(r.motivo).toMatch(/catálogo/);
+    expect(r.motivo).toMatch(/sin tipo/);
+  });
+
+  it("bodega inequívoca, tipo conocido y ningún vino parecido: se crea el vino", () => {
+    const r = emp.emparejar(premio({ nombre: "PINNA FIDELIS VENDIMIA SELECCIONADA RESERVA", productor: "Bodegas Pinna Fidelis", tipo: "tinto" }));
+    expect(r).toMatchObject({
+      estado: "crear", bodegaId: "b-pinna", motivo: "vino_creado",
+      nuevo: { nombre: "Pinna Fidelis Vendimia Seleccionada Reserva", tipo: "tinto", crianza: "reserva" },
+    });
+  });
+
+  it("no se crea con una bodega solo candidata ni si hay un vino parecido", () => {
+    // «Pinna Fidelis Roble» frente a «Pinna Fidelis Roble Tinto»: mismo canónico → se empareja, no se crea.
+    expect(emp.emparejar(premio({ nombre: "Pinna Fidelis Roble", productor: "Bodegas Pinna Fidelis", tipo: "tinto" })).estado).toBe("emparejado");
+    const dudosa = emp.emparejar(premio({ nombre: "Vino Nuevo", productor: "Pinna", tipo: "tinto" }));
+    expect(dudosa.estado).not.toBe("crear");
+    const sinAlcohol = emp.emparejar(premio({ nombre: "Pinna Fidelis 0,0% Sparkling", productor: "Bodegas Pinna Fidelis", tipo: "espumoso" }));
+    expect(sinAlcohol.estado).toBe("pendiente");
+  });
+
+  it("un vino creado se recuerda para los premios siguientes", () => {
+    const e = new EmparejadorPremios(bodegas, vinos);
+    const p = premio({ nombre: "Pinna Fidelis Garnacha", productor: "Bodegas Pinna Fidelis", tipo: "tinto" });
+    expect(e.emparejar(p).estado).toBe("crear");
+    e.anadirVino({ id: "v-nuevo", bodegaId: "b-pinna", nombre: "Pinna Fidelis Garnacha", tipo: "tinto", crianza: null, denominacion: null });
+    expect(e.emparejar({ ...p, anio: 2020, edicion: 2024 })).toMatchObject({ estado: "emparejado", vinoId: "v-nuevo" });
   });
 
   it("productor desconocido y vino desconocido: pendiente", () => {

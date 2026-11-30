@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { edicionesDe, premioDeTarjeta } from "./index.ts";
+import { edicionesDe, premioDeTarjeta, tipoPremio } from "./index.ts";
 import { medallaCmb, parsearListado, urlListado } from "./parsear.ts";
 
 const fixture = (n: string) => readFileSync(new URL(`./fixtures/${n}`, import.meta.url), "utf8");
@@ -55,10 +55,19 @@ describe("Concours Mondial de Bruxelles: listado", () => {
 
   it("URL del listado de España y ediciones", () => {
     expect(urlListado(2026, 3)).toBe("https://results.concoursmondial.com/es/resultados/2026?search%5Bcountry%5D=Spain&page=3");
+    expect(urlListado(2026, 1, "rose")).toBe("https://results.concoursmondial.com/es/resultados/2026?search%5Bcountry%5D=Spain&search%5Bcolor%5D=rose");
     expect(edicionesDe("2019-2021,2025")).toEqual([2019, 2020, 2021, 2025]);
     expect(edicionesDe(undefined, new Date("2026-11-27"))).toEqual([2025, 2026]);
     expect(edicionesDe("todas", new Date("2026-11-27"))).toHaveLength(8);
     expect(() => edicionesDe("2026-")).toThrow();
+  });
+
+  it("tipo: espumoso y generoso por el nombre o la categoría; el resto, por el color del filtro", () => {
+    expect(tipoPremio("Salvueros", "Vino - Tranquilo", "rose")).toBe("rosado");
+    expect(tipoPremio("Monjardín Brut", "Vino - Espumoso", "white")).toBe("espumoso");
+    expect(tipoPremio("Bertola Cream", "Vino - Vino Generoso", "white")).toBe("generoso");
+    expect(tipoPremio("Antima", "Vino - Tranquilo", "red")).toBe("tinto");
+    expect(tipoPremio("Antima", "Vino - Tranquilo")).toBeNull();
   });
 
   it("tarjeta → premio: añada fuera del nombre, tipo y clave por edición", () => {
