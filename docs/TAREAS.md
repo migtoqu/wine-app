@@ -48,7 +48,7 @@
 
 ## 🟡 Producto — Fase 3
 
-- [ ] Diario de catas con foto (y descontar la botella de Mi cava al catar)
+- [ ] Diario de catas: **hecha la primera versión** (`/yo/catas`, migraciones `20261130100000` y `20261130100100` aplicadas): fecha, lugar, nombre opcional, bodegas participantes, vinos con comentario y valoración 1–5 opcional, notas generales; lista por meses tipo calendario y bloque «Notas de la cata» en la ficha del vino con botón «Apuntar en una cata». **Falta**: foto, descontar la botella de Mi cava al catar, vista de calendario mensual en cuadrícula y mostrar las catas en la ficha de bodega
 - [ ] Rating 1–5 y media comunitaria
 - [ ] Listas personalizadas y compartir por enlace revocable
 - [ ] Recomendaciones por reglas en `/yo`

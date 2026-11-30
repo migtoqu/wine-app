@@ -10,6 +10,7 @@ import { AnadaNote, VinoActions } from "@/components/catalog/personal-actions";
 import { WhereToBuy } from "@/components/catalog/where-to-buy";
 import { WineCard, wineCardLabels } from "@/components/catalog/wine-card";
 import { Container } from "@/components/layout/container";
+import { WineTastingNotes } from "@/components/personal/wine-tasting-notes";
 import { Badge, Link } from "@/components/ui";
 import { localePath, type Locale } from "@/i18n/config";
 import { formatNumber } from "@/i18n/format";
@@ -131,6 +132,11 @@ export default async function WinePage({ params, searchParams }: Props) {
         {/* La añada de ?anada= resalta sus premios; el fallback los muestra todos igual. */}
         <Suspense fallback={<WineAwards lang={lang} dict={dict} premios={premios} />}>
           <SelectedAwards lang={lang} dict={dict} vino={vino} premios={premios} searchParams={searchParams} />
+        </Suspense>
+
+        {/* Diario de catas del usuario: depende de la sesión. */}
+        <Suspense fallback={null}>
+          <WineTastingNotes lang={lang} dict={dict} vinoId={vino.id} />
         </Suspense>
 
         <section aria-labelledby="vintages-heading" className="flex flex-col gap-6">

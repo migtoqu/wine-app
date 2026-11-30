@@ -251,6 +251,149 @@ export type Database = {
           },
         ]
       }
+      cata_bodegas: {
+        Row: {
+          bodega_id: string | null
+          cata_id: string
+          id: string
+          nombre: string
+          orden: number
+        }
+        Insert: {
+          bodega_id?: string | null
+          cata_id: string
+          id?: string
+          nombre: string
+          orden?: number
+        }
+        Update: {
+          bodega_id?: string | null
+          cata_id?: string
+          id?: string
+          nombre?: string
+          orden?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cata_bodegas_bodega_id_fkey"
+            columns: ["bodega_id"]
+            isOneToOne: false
+            referencedRelation: "bodegas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cata_bodegas_cata_id_fkey"
+            columns: ["cata_id"]
+            isOneToOne: false
+            referencedRelation: "catas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cata_vinos: {
+        Row: {
+          anada_id: string | null
+          anio: number | null
+          bodega_id: string | null
+          bodega_nombre: string | null
+          cata_id: string
+          comentario: string | null
+          id: string
+          nombre: string
+          orden: number
+          valoracion: number | null
+          vino_id: string | null
+        }
+        Insert: {
+          anada_id?: string | null
+          anio?: number | null
+          bodega_id?: string | null
+          bodega_nombre?: string | null
+          cata_id: string
+          comentario?: string | null
+          id?: string
+          nombre: string
+          orden?: number
+          valoracion?: number | null
+          vino_id?: string | null
+        }
+        Update: {
+          anada_id?: string | null
+          anio?: number | null
+          bodega_id?: string | null
+          bodega_nombre?: string | null
+          cata_id?: string
+          comentario?: string | null
+          id?: string
+          nombre?: string
+          orden?: number
+          valoracion?: number | null
+          vino_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cata_vinos_anada_id_fkey"
+            columns: ["anada_id"]
+            isOneToOne: false
+            referencedRelation: "anadas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cata_vinos_bodega_id_fkey"
+            columns: ["bodega_id"]
+            isOneToOne: false
+            referencedRelation: "bodegas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cata_vinos_cata_id_fkey"
+            columns: ["cata_id"]
+            isOneToOne: false
+            referencedRelation: "catas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cata_vinos_vino_id_fkey"
+            columns: ["vino_id"]
+            isOneToOne: false
+            referencedRelation: "vinos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      catas: {
+        Row: {
+          created_at: string
+          fecha: string
+          id: string
+          lugar: string | null
+          notas: string | null
+          titulo: string | null
+          updated_at: string
+          usuario_id: string
+        }
+        Insert: {
+          created_at?: string
+          fecha: string
+          id?: string
+          lugar?: string | null
+          notas?: string | null
+          titulo?: string | null
+          updated_at?: string
+          usuario_id?: string
+        }
+        Update: {
+          created_at?: string
+          fecha?: string
+          id?: string
+          lugar?: string | null
+          notas?: string | null
+          titulo?: string | null
+          updated_at?: string
+          usuario_id?: string
+        }
+        Relationships: []
+      }
       cava: {
         Row: {
           anada_id: string | null
@@ -1781,6 +1924,18 @@ export type Database = {
             } & "the function public.enlaces_ocultos with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
           }
       f_unaccent: { Args: { "": string }; Returns: string }
+      guardar_cata: {
+        Args: {
+          p_bodegas: Json
+          p_fecha: string
+          p_id: string
+          p_lugar: string
+          p_notas: string
+          p_titulo: string
+          p_vinos: Json
+        }
+        Returns: string
+      }
       hook_antes_de_crear_usuario: { Args: { event: Json }; Returns: Json }
       invitacion_valida: {
         Args: { p_email: string }
