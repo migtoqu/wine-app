@@ -21,6 +21,7 @@ Decisiones de partida (del usuario): **textos** = resumen propio redactado a par
 | 4.6 | Vila Viniteca, Coalla Gourmet, Mariskal | — | **No aptas**: aviso legal prohíbe extraer datos (Vila Viniteca); robots.txt veta scrapers por nombre (Coalla); no vende vino (Mariskal) (§4.6) |
 | 4.4 | Uvinum / Drinks&Co | — | **No verificada** (error 520 a nuestro UA); baja prioridad (§4.4) |
 | 9.1 | **Concours Mondial de Bruxelles** (resultados) | Medallas de ~900 vinos españoles por edición (2019–2026) | **Apta**; implementada en `scrapers/fuentes/concours-mondial/` (§9.1) |
+| 9.2 | **Decanter World Wine Awards** (resultados) | Medallas y puntos de ~2.000 vinos españoles por edición (2018–2026) | **Apta**; implementada en `scrapers/fuentes/decanter/` (§9.2) |
 | 9.2 | Premios Zarcillo, Guía Peñín, Guía Proensa, Decanter WWA, Bacchus | Medallas y puntuaciones | **Aplazadas** o **no aptas** (§9.2) |
 | 5.1 | **C.R. DOCa Rioja** (`riojawine.com`) | ~213 bodegas, ~700 vinos, ~370 experiencias con reserva | **Apta con condiciones** (§5.1) |
 | 5.2 | **D.O. Rueda** (2.ª D.O. recomendada) y **D.O. Navarra** | Bodegas con web; Navarra: bodegas, vinos y experiencias estructurados | **Apta con condiciones** (§5.2) |
@@ -649,3 +650,11 @@ Más `Accept-Language: es-ES,es;q=0.9`. Usar un email de contacto dedicado del p
 - **Guía Proensa** (`proensa.com`): las fichas de cata se venden (WooCommerce). **No apta**.
 - **Decanter World Wine Awards** (`awards.decanter.com`): aplicación React sobre una API privada (`decanterresultsapi.decanter.com`) sin robots.txt. Usarla sería rastrear una API no publicada: **aplazada** hasta que haya un listado público o permiso.
 - **Concurso Bacchus** (`bacchus.es`): el dominio está a la venta; habrá que localizar la nueva web.
+
+### 9.2 Decanter World Wine Awards (`awards.decanter.com`) — apta
+
+- **robots.txt:** `awards.decanter.com` con `User-agent: *` sin `Disallow`; el servicio de resultados `decanterresultsapi.decanter.com` no tiene robots.txt (404).
+- **Qué se lee:** el JSON público que pide la propia web de resultados, sin sesión: `/api/DWWA/<año>/wines/search?country=Spain`, todos los vinos españoles de una edición en una sola respuesta (~2.000; productor, nombre, añada, región y subregión, color, estilo, código de medalla y puntos). Una petición por edición, a 10 s.
+- **Qué no se lee:** las fichas (notas de cata), los certificados ni nada que pida cuenta.
+- **Medallas:** Best in Show, Platinum y los trofeos se guardan como «gran oro» con la distinción exacta en la mención; Gold, Silver y Bronze como oro, plata y bronce; Commended sin medalla, con sus puntos.
+- **Otras guías comprobadas el 2026-11-30:** Guía Peñín pide cuenta para ver los puntos; Parker, Suckling y Vinous son de pago; los informes de España de Tim Atkin se venden en PDF. IWSC, Mundus Vini, Berliner Wein Trophy y Wine Enthusiast tienen muro antibots (Cloudflare, DataDome): no se eluden. Sus puntos solo entran citados por tiendas o bodegas (ver la fuente de puntos citados).
