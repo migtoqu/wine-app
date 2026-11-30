@@ -386,7 +386,8 @@ Escritura compartida de premios y puntuaciones (migración `20261127183538_premi
 
 - Un certamen (guía o concurso) tiene su fila en `certamenes`, ligada a la fuente que lo lee. Un premio cuelga de un vino con la añada premiada (`anio`) y la edición; la clave es (certamen, `id_externo`).
 - `EmparejadorPremios`: bodega por el productor (emparejador común, también las candidatas en revisión) y vino por nombre canónico dentro de ella. Sin bodega clara, vale un nombre de vino único en el catálogo y de la misma D.O.
-- Estados del registro: `emparejado` (hay premio), `revision` (bodega clara y vinos parecidos: el admin elige en `/admin/revision`), `pendiente` (vino o bodega fuera del catálogo; se reintenta en cada ejecución) y `descartado` (decisión del admin: se borra el premio).
+- Alta de vinos: si la bodega es inequívoca (vinculada, o primera candidata por nombre igual —no «contenido»— con ventaja sobre la segunda), el tipo se conoce y no hay ningún vino parecido en ella, el premio crea el vino (nombre del certamen, tipo, crianza por el nombre y D.O. si la clave casa con una sola) con `fuente_id` del certamen. Nunca crea bodegas. El Concours Mondial recorre el listado por color (`search[color]`) porque la tarjeta no lo dice; espumoso y generoso salen de la categoría.
+- Estados del registro: `emparejado` (hay premio), `revision` (bodega clara y vinos parecidos: el admin elige en `/admin/revision`), `pendiente` (bodega fuera del catálogo, o vino sin tipo conocido; se reintenta en cada ejecución) y `descartado` (decisión del admin: se borra el premio).
 - Un vínculo de una ejecución anterior se mantiene; `oculto_admin` lo decide el admin y ningún scraper lo toca. En una fusión de vinos, un trigger pasa los premios al superviviente.
 
 ```bash

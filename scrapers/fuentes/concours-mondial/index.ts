@@ -1,6 +1,8 @@
 // Concours Mondial de Bruxelles: medallas de vinos españoles por edición.
-// 1. Recorre el listado /es/resultados/<edición>?search[country]=Spain siguiendo rel="next".
-// 2. Empareja cada tarjeta con un vino del catálogo (bodega por productor + nombre del vino).
+// 1. Recorre el listado /es/resultados/<edición>?search[country]=Spain&search[color]=<color>
+//    siguiendo rel="next", un color tras otro: la tarjeta no dice el color y el filtro sí.
+// 2. Empareja cada tarjeta con un vino del catálogo (bodega por productor + nombre del vino); si la
+//    bodega es inequívoca y el vino no está, lo crea (lib/premios.ts).
 // 3. Guarda el premio (medalla, distinción y trofeo, añada, edición y enlace) y su registro.
 // Solo el listado: nunca las fichas (notas de cata) ni las imágenes. Crawl-delay de 10 s.
 import { readFile } from "node:fs/promises";
@@ -14,7 +16,7 @@ import {
   EmparejadorPremios, GuardadoPremios, separarAnada, tipoDeNombre, type PremioLeido, type ResultadoPremio, type VinoPremiable,
 } from "../../lib/premios.ts";
 import { LimitadorPorHost } from "../../lib/rate-limit.ts";
-import { parsearListado, urlListado, type TarjetaCmb } from "./parsear.ts";
+import { COLORES, parsearListado, urlListado, type ColorCmb, type TarjetaCmb } from "./parsear.ts";
 
 export const SLUG_FUENTE = "concours-mondial-bruxelles";
 export const SLUG_CERTAMEN = "concours-mondial-bruxelles";
@@ -39,7 +41,17 @@ export function edicionesDe(opcion: string | undefined, hoy = new Date()): numbe
   return [...out].sort();
 }
 
-export function premioDeTarjeta(t: TarjetaCmb, edicion: number): PremioLeido {
+/**
+ * Tipo del premio: espumoso o generoso por el nombre o la categoría; si no, el color del filtro
+ * por el que se llegó a la tarjeta; sin color, lo que diga el nombre.
+ */
+export function tipoPremio(nombre: string, categoria: string | null, color?: ColorCmb): PremioLeido["tipo"] {
+  const t = tipoDeNombre(nombre, categoria);
+  if (t === "espumoso" || t === "generoso") return t;
+  return color ? COLORES[color] : t;
+}
+
+export function premioDeTarjeta(t: TarjetaCmb, edicion: number, color?: ColorCmb): PremioLeido {
   const { nombre, anio } = separarAnada(t.titulo);
   return {
     idExterno: `${edicion}-${t.id}`,
@@ -53,8 +65,8 @@ export function premioDeTarjeta(t: TarjetaCmb, edicion: number): PremioLeido {
     mencion: t.mencion,
     productor: t.productor,
     denominacion: t.denominacion,
-    tipo: tipoDeNombre(nombre, t.categoria),
-    crudo: { ...t },
+    tipo: tipoPremio(nombre, t.categoria, color),
+    crudo: { ...t, color: color ?? null },
   };
 }
 
@@ -121,48 +133,56 @@ export async function scraperConcoursMondial(ctx: Contexto): Promise<void> {
 
   let leidos = 0;
   const vistos = new Set<string>();
+  const vinosNuevos = new Set<string>();
   for (const edicion of ediciones) {
-    let url: string | null = urlListado(edicion);
     let paginas = 0;
     let enEdicion = 0;
-    while (url && paginas < MAX_PAGINAS) {
-      paginas++;
-      const listado = parsearListado((await ctx.http.get(url)).texto);
-      if (paginas === 1 && listado.tarjetas.length === 0) {
-        ctx.log.warn(`Edición ${edicion}: sin resultados de España (¿aún no publicada?)`);
-        break;
-      }
-      const lote: { p: PremioLeido; r: ResultadoPremio | { estado: "descartado"; motivo: string } }[] = [];
-      for (const t of listado.tarjetas) {
-        if (ctx.limite != null && leidos >= ctx.limite) break;
-        const p = premioDeTarjeta(t, edicion);
-        if (vistos.has(p.idExterno)) continue;
-        vistos.add(p.idExterno);
-        leidos++;
-        enEdicion++;
-        if (!t.medalla && !/merit/i.test(t.distincion)) ctx.log.warn(`Distinción desconocida: «${t.distincion}» (${t.url})`);
-        const r = guardado ? guardado.resolver(p, emp) : emp.emparejar(p);
-        lote.push({ p, r });
-        if (!guardado) {
-          ctx.salida.push({ premio: { ...p, crudo: undefined }, emparejamiento: r });
-          if (r.estado === "emparejado") ctx.contadores.nuevos++;
-          else if (r.estado === "revision") ctx.contadores.revision++;
+    for (const color of Object.keys(COLORES) as ColorCmb[]) {
+      let url: string | null = urlListado(edicion, 1, color);
+      let enColor = 0;
+      while (url && enColor < MAX_PAGINAS) {
+        paginas++;
+        enColor++;
+        const listado = parsearListado((await ctx.http.get(url)).texto);
+        if (listado.tarjetas.length === 0) {
+          url = null;
+          break;
         }
-        ctx.log.debug(`${edicion} ${t.distincion}: ${t.titulo} (${t.productor ?? "?"}) → ${r.estado} (${r.motivo})`);
+        const lote: { p: PremioLeido; r: ResultadoPremio | { estado: "descartado"; motivo: string } }[] = [];
+        for (const t of listado.tarjetas) {
+          if (ctx.limite != null && leidos >= ctx.limite) break;
+          const p = premioDeTarjeta(t, edicion, color);
+          if (vistos.has(p.idExterno)) continue;
+          vistos.add(p.idExterno);
+          leidos++;
+          enEdicion++;
+          if (!t.medalla && !/merit/i.test(t.distincion)) ctx.log.warn(`Distinción desconocida: «${t.distincion}» (${t.url})`);
+          const r = guardado ? guardado.resolver(p, emp) : emp.emparejar(p);
+          lote.push({ p, r });
+          if (!guardado) {
+            ctx.salida.push({ premio: { ...p, crudo: undefined }, emparejamiento: r });
+            if (r.estado === "emparejado" || r.estado === "crear") ctx.contadores.nuevos++;
+            else if (r.estado === "revision") ctx.contadores.revision++;
+            if (r.estado === "crear") vinosNuevos.add(`${r.bodegaId}|${r.nuevo!.nombre}`);
+          }
+          ctx.log.debug(`${edicion} ${t.distincion}: ${t.titulo} (${t.productor ?? "?"}) → ${r.estado} (${r.motivo})`);
+        }
+        if (guardado) await guardado.guardarLote(lote);
+        if (ctx.limite != null && leidos >= ctx.limite) return;
+        url = listado.siguiente;
       }
-      if (guardado) await guardado.guardarLote(lote);
-      if (ctx.limite != null && leidos >= ctx.limite) return;
-      url = listado.siguiente;
+      if (url) ctx.marcarParcial(`Edición ${edicion} (${color}): más de ${MAX_PAGINAS} páginas; se corta`);
     }
-    if (url) ctx.marcarParcial(`Edición ${edicion}: más de ${MAX_PAGINAS} páginas; se corta`);
+    if (enEdicion === 0) ctx.log.warn(`Edición ${edicion}: sin resultados de España (¿aún no publicada?)`);
     ctx.log.info(`Edición ${edicion}: ${enEdicion} premios en ${paginas} páginas`);
   }
   if (guardado) {
-    ctx.log.info(`Resumen: ${leidos} premios leídos, ${guardado.resumen.emparejados} con vino del catálogo, ` +
+    ctx.log.info(`Resumen: ${leidos} premios leídos, ${guardado.resumen.emparejados} con vino del catálogo ` +
+      `(${guardado.resumen.vinosCreados} vinos creados), ` +
       `${ctx.contadores.revision} a revisión, ${guardado.resumen.pendientes} pendientes (vino o bodega fuera del catálogo)`);
   } else {
     const emparejados = ctx.contadores.nuevos;
-    ctx.log.info(`Resumen (dry-run): ${leidos} premios, ${emparejados} emparejados, ${ctx.contadores.revision} a revisión, ` +
+    ctx.log.info(`Resumen (dry-run): ${leidos} premios, ${emparejados} emparejados (${vinosNuevos.size} vinos a crear), ${ctx.contadores.revision} a revisión, ` +
       `${leidos - emparejados - ctx.contadores.revision} pendientes`);
   }
 }
