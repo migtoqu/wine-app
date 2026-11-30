@@ -15,6 +15,7 @@ import { scraperGooglePlaces, SLUG_FUENTE as SLUG_GOOGLE_PLACES } from "./fuente
 import { scraperNavarra, SLUG_FUENTE as SLUG_NAVARRA } from "./fuentes/consejos/navarra/index.ts";
 import { scraperWikimedia, SLUG_FUENTE as SLUG_WIKIMEDIA } from "./fuentes/wikimedia/index.ts";
 import { scraperConcoursMondial, SLUG_FUENTE as SLUG_CONCOURS_MONDIAL } from "./fuentes/concours-mondial/index.ts";
+import { scraperDecanter, SLUG_FUENTE as SLUG_DECANTER } from "./fuentes/decanter/index.ts";
 
 // Alias de línea de comandos → slug de `fuentes` + scraper.
 const FUENTES: Record<string, { slug: string; scraper: Scraper }> = {
@@ -40,6 +41,7 @@ const FUENTES: Record<string, { slug: string; scraper: Scraper }> = {
   "google-places": { slug: SLUG_GOOGLE_PLACES, scraper: scraperGooglePlaces },
   // Premios: medallas de vinos españoles en el Concours Mondial de Bruxelles.
   "concours-mondial": { slug: SLUG_CONCOURS_MONDIAL, scraper: scraperConcoursMondial },
+  decanter: { slug: SLUG_DECANTER, scraper: scraperDecanter },
 };
 
 const AYUDA = `Uso: node scrapers/cli.ts <fuente> [opciones]
@@ -71,6 +73,10 @@ Google Places (google-places), solo con GOOGLE_PLACES_API_KEY:
 
 Concours Mondial de Bruxelles (concours-mondial):
   --ediciones A[-B],…  ediciones a leer (2019-2026, 2025,2026 o «todas»); por defecto, la del año y la anterior
+  --bodegas RUTA       (dry-run) instantánea del catálogo {bodegas, vinos} para emparejar
+
+Decanter World Wine Awards (decanter):
+  --ediciones A[-B],…  ediciones a leer (2018-2026, 2025,2026 o «todas»); por defecto, la del año y la anterior
   --bodegas RUTA       (dry-run) instantánea del catálogo {bodegas, vinos} para emparejar
 
 Comprobador de enlaces (enlaces):

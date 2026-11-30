@@ -14,6 +14,7 @@ Llenan el catálogo con datos factuales de las fuentes del MVP (ver [`docs/SOURC
 | `webs-bodegas` | `webs-bodegas` (+ una fuente `web-<dominio>` por sitio) | `bodegas` (historia, enoturismo, redes), `vinos`, `anadas`, `anada_variedades`, `codigos_ean`, `servicios_bodega`, `resumenes`, `fuentes`, `registros_fuente` | `scrape-webs-bodegas.yml` (jueves y sábado 02:37 UTC, 4 lotes) |
 | `wikimedia` | `wikimedia-commons` | `imagenes` (fotos de bodega con licencia libre, enlazadas con atribución), `registros_fuente` | `scrape-wikimedia.yml` (día 8 de cada mes, 04:53 UTC) |
 | `concours-mondial` | `concours-mondial-bruxelles` | `premios`, `registros_fuente` (medallas de vinos españoles; no crea vinos) | `scrape-concours-mondial.yml` (día 15 de cada mes, 05:41 UTC) |
+| `decanter` | `decanter-wwa` | `premios`, `registros_fuente` (medallas y puntos de vinos españoles; crea el vino si la bodega es inequívoca) | `scrape-decanter.yml` (día 16 de cada mes, 05:47 UTC) |
 | `enlaces` | `comprobador-enlaces` (no es una fuente de datos) | `comprobaciones_enlace` (y `imagenes.estado_enlace` vía trigger) | `link-check.yml` (domingo 05:17 UTC) |
 
 Vinoselección empareja cada vino con una bodega ya cargada, así que **Ribera debe ejecutarse antes** (por eso va el lunes).
@@ -393,4 +394,5 @@ Escritura compartida de premios y puntuaciones (migración `20261127183538_premi
 ```bash
 # Dry-run de una edición con una instantánea del catálogo ({bodegas, vinos} con la D.O. de cada vino)
 node scrapers/cli.ts concours-mondial --dry-run --ediciones 2026 --bodegas catalogo.json
+node scrapers/cli.ts decanter --dry-run --ediciones 2025 --bodegas catalogo.json
 ```
