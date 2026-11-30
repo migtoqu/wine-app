@@ -16,7 +16,7 @@
 ## ✅ Hecho el 2026-11-30
 
 - **Decanter World Wine Awards** (#93): fuente `decanter` con el JSON público de resultados de España por edición. Carga histórica 2018–2026: 17.361 premios leídos, **7.261 enlazados** (2.891 vinos creados en bodegas inequívocas), 102 a revisión y 9.998 pendientes. Mensual el día 16.
-- **Puntos de guías citados por Vinatis** (#95): 284 citas leídas y **225 guardadas** con su vino (Parker 61, Suckling 49, Vinous 37, Wine Spectator 20, Peñín 17, Atkin 11, Jancis Robinson 11…), con «Según Vinatis» y enlace a la tienda. `premios.edicion` admite null.
+- **Puntos de guías citados por Vinatis** (#95): 284 citas leídas y **225 guardadas** con su vino (Parker 61, Suckling 49, Vinous 37, Wine Spectator 20, Peñín 17, Atkin 11, Jancis Robinson 11…), con «Según Vinatis» y enlace a la tienda. `premios.edicion` admite null. En las fichas, los puntos de guías van delante de las medallas (#97).
 
 ## ✅ Hecho el 2026-11-27
 
@@ -47,7 +47,6 @@
 
 - [ ] Premios y puntuaciones: **hecho** tablas (§6.3), Concours Mondial (#80), **Decanter World Wine Awards** (#93) y **puntos de guías citados por Vinatis** (#95: Peñín, Parker, Suckling, Atkin, Vinous, Wine Spectator, Decanter, Jancis Robinson…). Peñín, Parker, Suckling y Atkin no se pueden leer en origen (de pago o con cuenta); IWSC, Mundus Vini, Berliner y Wine Enthusiast tienen antibots (SOURCES §9.2). **Falta**: más tiendas que citen puntos, Premios Zarcillo y Bacchus (PDF), Wine Spectator Top 100 y ocultar premios desde el admin
 - [ ] Revisar los 2.891 vinos que creó Decanter: casi todos son marcas reales, pero hay nombres genéricos («Blanco Fermentado en Barrica», «Autor», «Edición») que quizá deban llevar delante el nombre de la bodega
-- [ ] En la ficha, los puntos citados (sin edición) salen al final, detrás de todas las medallas: valorar destacarlos arriba
 - [ ] Reseñas externas (extracto + enlace)
 - [ ] Ubicación de referencia guardada del usuario («cerca de mí» ya funciona en `/mapa`)
 - [ ] Filtros de tienda, puntuación, premios y servicios (precio ya hecho)

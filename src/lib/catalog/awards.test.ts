@@ -17,11 +17,18 @@ describe("premios en la ficha", () => {
     expect(sortPremios([a, b, c]).map((x) => x.id)).toEqual(["c", "b", "a"]);
   });
 
-  it("destaca primero la mejor distinción y luego los puntos", () => {
+  it("pone delante los puntos de guías, de mayor a menor, aunque no tengan edición", () => {
+    const a = p({ id: "a", edicion: 2025, medalla: "oro", puntos: 95 });
+    const b = p({ id: "b", edicion: null, certamen: guia, puntos: 91 });
+    const c = p({ id: "c", edicion: null, certamen: { ...guia, orden: 31 }, puntos: 94 });
+    expect(sortPremios([a, b, c]).map((x) => x.id)).toEqual(["c", "b", "a"]);
+  });
+
+  it("destaca primero los puntos de guías y luego la mejor distinción", () => {
     const a = p({ id: "a", edicion: 2025, medalla: "plata" });
     const b = p({ id: "b", edicion: 2019, medalla: "gran_oro" });
     const c = p({ id: "c", certamen: guia, puntos: 95 });
-    expect(destacarPremios([a, b, c], 2).map((x) => x.id)).toEqual(["b", "a"]);
+    expect(destacarPremios([a, b, c], 2).map((x) => x.id)).toEqual(["c", "b"]);
     expect(destacarPremios([c, p({ id: "d", certamen: guia, puntos: 97 })], 1)[0]!.id).toBe("d");
   });
 
