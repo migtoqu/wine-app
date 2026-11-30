@@ -180,3 +180,50 @@ export function cataFormLabels(dict: Dictionary): CataFormLabels {
   const { fields, errors, save, cancel, rating } = dict.catas;
   return { fields, errors, save, cancel, rating, picker: dict.cava.picker };
 }
+
+// --- Vista de calendario --------------------------------------------------------
+
+export const VISTAS_CATAS = ["lista", "calendario"] as const;
+export type VistaCatas = (typeof VISTAS_CATAS)[number];
+
+const MES_RE = /^(\d{4})-(0[1-9]|1[0-2])$/;
+
+// ?vista=calendario&mes=AAAA-MM. Un mes ausente o raro cae en `mesActual`.
+export function parseCatasParams(
+  params: Record<string, string | string[] | undefined>,
+  mesActual: string,
+): { vista: VistaCatas; mes: string } {
+  const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+  const vista = first(params.vista) === "calendario" ? "calendario" : "lista";
+  const mes = first(params.mes) ?? "";
+  const m = MES_RE.exec(mes);
+  const valido = m && Number(m[1]) >= 1900 && Number(m[1]) <= 2200;
+  return { vista, mes: valido ? mes : mesActual };
+}
+
+// Mes anterior o siguiente («2026-01» − 1 → «2025-12»).
+export function sumarMes(mes: string, delta: number): string {
+  const [y, m] = mes.split("-").map(Number);
+  const total = y * 12 + (m - 1) + delta;
+  return `${String(Math.floor(total / 12)).padStart(4, "0")}-${String((total % 12) + 1).padStart(2, "0")}`;
+}
+
+export type DiaCalendario = { fecha: string; delMes: boolean };
+
+// Semanas (de lunes a domingo) que cubren el mes, con los días de los meses
+// vecinos para completar la primera y la última.
+export function semanasDelMes(mes: string): DiaCalendario[][] {
+  const [y, m] = mes.split("-").map(Number);
+  const primero = new Date(Date.UTC(y, m - 1, 1));
+  const desfase = (primero.getUTCDay() + 6) % 7; // lunes = 0
+  const diasMes = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const celdas = Math.ceil((desfase + diasMes) / 7) * 7;
+  const semanas: DiaCalendario[][] = [];
+  for (let i = 0; i < celdas; i++) {
+    const d = new Date(Date.UTC(y, m - 1, 1 - desfase + i));
+    const fecha = d.toISOString().slice(0, 10);
+    if (i % 7 === 0) semanas.push([]);
+    semanas.at(-1)!.push({ fecha, delMes: fecha.startsWith(mes) });
+  }
+  return semanas;
+}
