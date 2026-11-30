@@ -11,10 +11,25 @@ function sobre100(p: Premio): number | null {
   return (p.puntos / max) * 100;
 }
 
-/** Más recientes primero (los puntos citados, sin edición, al final); en la misma edición, la mejor distinción. */
+/** Puntos de una guía (Peñín, Parker…): van delante de las medallas de los concursos. */
+function esPuntoGuia(p: Premio): boolean {
+  return p.certamen.tipo === "guia" && p.puntos !== null && p.medalla === null;
+}
+
+/** Guías primero (mejor puntuación arriba); después los concursos, de la edición más reciente a la más antigua. */
+function porGuia(a: Premio, b: Premio): number {
+  const ga = esPuntoGuia(a);
+  const gb = esPuntoGuia(b);
+  if (ga !== gb) return ga ? -1 : 1;
+  if (!ga) return 0;
+  return (sobre100(b) ?? 0) - (sobre100(a) ?? 0) || a.certamen.orden - b.certamen.orden || (b.anio ?? 0) - (a.anio ?? 0);
+}
+
+/** Puntos de guías primero; luego, más recientes primero y, en la misma edición, la mejor distinción. */
 export function sortPremios(premios: Premio[]): Premio[] {
   return [...premios].sort(
     (a, b) =>
+      porGuia(a, b) ||
       (b.edicion ?? 0) - (a.edicion ?? 0) ||
       (a.medalla ? RANGO[a.medalla] : 9) - (b.medalla ? RANGO[b.medalla] : 9) ||
       (sobre100(b) ?? 0) - (sobre100(a) ?? 0) ||
@@ -23,11 +38,12 @@ export function sortPremios(premios: Premio[]): Premio[] {
   );
 }
 
-/** Los mejores primero (para destacar en la ficha de bodega): distinción, puntos y edición. */
+/** Los mejores primero (para destacar en la ficha de bodega): puntos de guías, distinción, puntos y edición. */
 export function destacarPremios(premios: Premio[], n: number): Premio[] {
   return [...premios]
     .sort(
       (a, b) =>
+        porGuia(a, b) ||
         (a.medalla ? RANGO[a.medalla] : 9) - (b.medalla ? RANGO[b.medalla] : 9) ||
         (sobre100(b) ?? 0) - (sobre100(a) ?? 0) ||
         Number(Boolean(b.mencion)) - Number(Boolean(a.mencion)) ||
