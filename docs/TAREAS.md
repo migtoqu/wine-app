@@ -17,6 +17,7 @@
 
 - **D.O. con dominio real** (#88): parsers de Costers del Segre, Monterrei, Bullas, Arlanza, León, Yecla, Binissalem y Cariñena. Cargas reales del 2026-11-28: Monterrei 29 nuevas, Bullas 13 (+1 a revisión), Arlanza 25 (+2), León 34 (+1 vinculada), Yecla 6 (+1), Binissalem 9; en total 116 bodegas nuevas y 4 a revisión (catálogo: 1.687). Costers del Segre y Cariñena fallan desde Actions (listado vacío).
 - **Premios** (#80): tablas `certamenes` y `premios` (migración aplicada), scraper del Concours Mondial de Bruxelles (vinos españoles de 2019 a 2026, mensual) y bloques «Premios» en la ficha de vino y «Premios de sus vinos» en la de bodega. Carga real 2019–2026: 3.840 premios leídos, **468 enlazados** a 297 vinos de 138 bodegas, 3 a revisión y 3.369 pendientes (vino o bodega aún fuera del catálogo; se reintentan cada mes).
+- **Premios que crean el vino** (#91): si la bodega es inequívoca (nombre igual, sin rival), el tipo se conoce (el CMB se recorre por color) y no hay un vino parecido, el premio da de alta el vino; nunca la bodega, ni desalcoholizados. Carga real: **1.598 premios enlazados** a 1.181 vinos de 343 bodegas, **804 vinos creados** en 247 bodegas, 37 a revisión y 2.205 pendientes (casi todos de bodegas fuera del catálogo). Quedan una docena de posibles duplicados por grafía («Cossetània Brut Reserva» / «Cossetània Cava Brut Reserva»): se funden desde el admin y los premios siguen al superviviente.
 
 - Cooperativa de Cigales y Mazuela: no necesitaban navegador. Adaptadores nuevos (de 0 a 14 vinos en dry-run): en `bodegacigales.es` las fichas están por columnas en las dos páginas de gama Torondos (9 vinos; el «Torondos Verdejo Rueda» va a D.O. Rueda); en `bodegasmazuela.com` `/vinos/` redirige por JavaScript y el nombre solo está en el `<title>` con «Caja de 6» (5 vinos, con añada e imagen). Los adaptadores pueden dar ya la D.O. de una ficha que no trae la sigla. Se cargan en la próxima ejecución de webs.
 - AJV sin 429: las ejecuciones del 26 de noviembre leyeron la web entera (7 vinos en la BD, 11 servicios).
@@ -40,7 +41,6 @@
 ## 🟡 Producto — Fase 2
 
 - [ ] Premios y puntuaciones: **hecho** tablas (§6.3), concurso (Concours Mondial de Bruxelles, #80) y bloque en las fichas. **Falta una guía con puntos**: Peñín (tras registro) y Proensa (de pago) no son aptas; siguiente candidata, Premios Zarcillo (oro y plata en PDF). También ocultar premios desde el admin
-- [ ] Vinos premiados que no están en el catálogo (3.369 del CMB; en 2026, casi todos de bodegas que sí están): decidir si un certamen puede crear el vino cuando la bodega es inequívoca
 - [ ] Reseñas externas (extracto + enlace)
 - [ ] Ubicación de referencia guardada del usuario («cerca de mí» ya funciona en `/mapa`)
 - [ ] Filtros de tienda, puntuación, premios y servicios (precio ya hecho)
