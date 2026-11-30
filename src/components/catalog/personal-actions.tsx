@@ -27,6 +27,7 @@ export function VinoActions({
         lang={lang}
         labels={labels}
         cava={dict.cava}
+        catas={dict.catas}
         vinoId={vinoId}
         slug={slug}
         anadaIds={anadaIds}
@@ -39,6 +40,7 @@ async function VinoActionsInner({
   lang,
   labels,
   cava,
+  catas,
   vinoId,
   slug,
   anadaIds,
@@ -46,6 +48,7 @@ async function VinoActionsInner({
   lang: Locale;
   labels: Dictionary["catalog"]["userActions"];
   cava: Dictionary["cava"];
+  catas: Dictionary["catas"];
   vinoId: string;
   slug: string;
   anadaIds: string[];
@@ -70,6 +73,14 @@ async function VinoActionsInner({
         >
           {cava.addToCava}
           {enCava ? ` (${enCava})` : ""}
+        </NextLink>
+      )}
+      {state.signedIn && (
+        <NextLink
+          href={`${localePath(lang, "/yo/catas/nueva")}?vino=${encodeURIComponent(slug)}`}
+          className={buttonStyles({ variant: "secondary", size: "sm" })}
+        >
+          {catas.wineNotes.add}
         </NextLink>
       )}
     </UserActions>

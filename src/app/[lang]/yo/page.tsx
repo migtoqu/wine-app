@@ -37,6 +37,9 @@ export default async function YoPage({ searchParams }: PageProps<"/[lang]/yo">) 
             <NextLink href={localePath(lang, "/yo/cava")} className={buttonStyles({ size: "sm" })}>
               {auth.menu.cava}
             </NextLink>
+            <NextLink href={localePath(lang, "/yo/catas")} className={buttonStyles({ size: "sm" })}>
+              {auth.menu.catas}
+            </NextLink>
             <NextLink
               href={localePath(lang, "/yo/ajustes")}
               className={buttonStyles({ variant: "secondary", size: "sm" })}

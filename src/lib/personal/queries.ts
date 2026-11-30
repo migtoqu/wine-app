@@ -171,3 +171,102 @@ export async function getCavaDeVino(vinoId: string): Promise<number | null> {
   const { data } = await supabase.from("cava").select("cantidad").eq("vino_id", vinoId);
   return (data ?? []).reduce((sum, l) => sum + l.cantidad, 0);
 }
+
+// --- Diario de catas -----------------------------------------------------------
+
+export type CataResumen = {
+  id: string;
+  fecha: string;
+  titulo: string | null;
+  lugar: string | null;
+  bodegas: { nombre: string; orden: number }[];
+  vinos: { nombre: string; valoracion: number | null; orden: number }[];
+};
+
+export async function getCatas(): Promise<CataResumen[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("catas")
+    .select(
+      `id, fecha, titulo, lugar,
+       bodegas:cata_bodegas(nombre, orden),
+       vinos:cata_vinos(nombre, valoracion, orden)`,
+    )
+    .order("fecha", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(1000);
+  if (error) throw new Error(`getCatas: ${error.message}`);
+  return data.map((c) => ({
+    ...c,
+    bodegas: [...c.bodegas].sort((a, b) => a.orden - b.orden),
+    vinos: [...c.vinos].sort((a, b) => a.orden - b.orden),
+  }));
+}
+
+export type CataVino = {
+  id: string;
+  vino_id: string | null;
+  bodega_id: string | null;
+  nombre: string;
+  bodega_nombre: string | null;
+  anio: number | null;
+  comentario: string | null;
+  valoracion: number | null;
+  orden: number;
+  vino: { slug: string } | null;
+  bodega: { slug: string } | null;
+};
+
+export type CataDetalle = {
+  id: string;
+  fecha: string;
+  titulo: string | null;
+  lugar: string | null;
+  notas: string | null;
+  bodegas: { id: string; bodega_id: string | null; nombre: string; orden: number; bodega: { slug: string } | null }[];
+  vinos: CataVino[];
+};
+
+export async function getCata(id: string): Promise<CataDetalle | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("catas")
+    .select(
+      `id, fecha, titulo, lugar, notas,
+       bodegas:cata_bodegas(id, bodega_id, nombre, orden, bodega:bodegas(slug)),
+       vinos:cata_vinos(id, vino_id, bodega_id, nombre, bodega_nombre, anio, comentario, valoracion, orden,
+         vino:vinos(slug), bodega:bodegas(slug))`,
+    )
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(`getCata: ${error.message}`);
+  if (!data) return null;
+  return {
+    ...data,
+    bodegas: [...data.bodegas].sort((a, b) => a.orden - b.orden),
+    vinos: [...data.vinos].sort((a, b) => a.orden - b.orden),
+  };
+}
+
+export type NotaCataVino = {
+  id: string;
+  anio: number | null;
+  comentario: string | null;
+  valoracion: number | null;
+  cata: { id: string; fecha: string; titulo: string | null; lugar: string | null };
+};
+
+// Lo apuntado de un vino en el diario («Notas de la cata» de la ficha). Sin
+// sesión, null.
+export async function getNotasCataDeVino(vinoId: string): Promise<NotaCataVino[] | null> {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("cata_vinos")
+    .select("id, anio, comentario, valoracion, cata:catas!inner(id, fecha, titulo, lugar)")
+    .eq("vino_id", vinoId)
+    .limit(100);
+  if (error) return [];
+  return [...data].sort((a, b) => b.cata.fecha.localeCompare(a.cata.fecha));
+}
