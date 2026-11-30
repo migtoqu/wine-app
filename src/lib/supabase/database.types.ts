@@ -1191,7 +1191,7 @@ export type Database = {
           certamen_id: string
           created_at: string
           distincion: string | null
-          edicion: number
+          edicion: number | null
           fuente_id: string | null
           id: string
           id_externo: string
@@ -1210,7 +1210,7 @@ export type Database = {
           certamen_id: string
           created_at?: string
           distincion?: string | null
-          edicion: number
+          edicion?: number | null
           fuente_id?: string | null
           id?: string
           id_externo: string
@@ -1229,7 +1229,7 @@ export type Database = {
           certamen_id?: string
           created_at?: string
           distincion?: string | null
-          edicion?: number
+          edicion?: number | null
           fuente_id?: string | null
           id?: string
           id_externo?: string

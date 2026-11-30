@@ -1,6 +1,7 @@
 // Vinatis (PrestaShop a medida): el listado de cada categoría incrusta `var product_elastic = {…}`
 // con los productos de la página (nombre, bodega, D.O., color, añada, uvas, grado, formato,
 // precio y stock). Con eso basta: no se piden fichas. Las notas de cata del JSON no se leen.
+import { parsearCita, type PuntuacionCitada } from "../../lib/puntos-citados.ts";
 import type { FichaTienda, ListadoTienda } from "./tipos.ts";
 
 interface ProductoVinatis {
@@ -17,6 +18,8 @@ interface ProductoVinatis {
   cache_is_pack?: boolean;
   affichage_special_pack?: boolean;
   prices?: { price?: number | null } | null;
+  /** Recompensas: puntos de guías («94/100 Robert Parker») y medallas. */
+  rewards?: { detail?: { legend?: string | null; name?: string | null }[] | null } | null;
   features?: {
     colour?: string;
     type?: string;
@@ -73,6 +76,16 @@ export function partesNombre(nombre: string): { vino: string; resto: string[] } 
   return { vino: vino ?? nombre.trim(), resto };
 }
 
+/** Puntos de guías conocidas entre las recompensas (las medallas y «Mejor valorados» no). */
+export function puntuacionesVinatis(p: ProductoVinatis): PuntuacionCitada[] {
+  const out: PuntuacionCitada[] = [];
+  for (const r of p.rewards?.detail ?? []) {
+    const c = r.legend ? parsearCita(r.legend, r.name) : null;
+    if (c && !out.some((o) => o.certamen === c.certamen)) out.push(c);
+  }
+  return out;
+}
+
 export function fichaVinatis(p: ProductoVinatis, base: string): FichaTienda | null {
   if (!p.id || !p.link_rewrite || !p.name) return null;
   const f = p.features ?? {};
@@ -102,6 +115,7 @@ export function fichaVinatis(p: ProductoVinatis, base: string): FichaTienda | nu
     formatoMl: p.contenance && p.contenance > 0 ? Math.round(p.contenance * 1000) : null,
     grado: p.abv && p.abv > 0 && p.abv <= 25 ? p.abv : null,
     temperaturaTexto: f.service_temperature ?? null,
+    puntuaciones: puntuacionesVinatis(p),
     descripcion: "",
   };
 }

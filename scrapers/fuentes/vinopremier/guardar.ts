@@ -31,7 +31,7 @@ export { PREFIJO_SUPRIMIDA };
 
 /** Resultado de guardar un vino emparejado con su bodega. */
 export type ResultadoGuardado =
-  | { tipo: "guardado"; anadaId: string; resultado: "nuevo" | "actualizado" | "sin_cambios" }
+  | { tipo: "guardado"; vinoId: string; anadaId: string; registroId: string; resultado: "nuevo" | "actualizado" | "sin_cambios" }
   | { tipo: "revision"; vino: ResultadoVino }
   | { tipo: "suprimido"; supresionId: string };
 
@@ -384,7 +384,9 @@ export class GuardadoVinopremier {
       : false;
     return {
       tipo: "guardado",
+      vinoId,
       anadaId,
+      registroId,
       resultado: nuevo ? "nuevo" : cambios || datosCambiados ? "actualizado" : "sin_cambios",
     };
   }

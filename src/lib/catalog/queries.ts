@@ -287,7 +287,7 @@ const PREMIO_COLUMNAS = `id, anio, edicion, medalla, puntos, distincion, mencion
 type FilaPremio = {
   id: string;
   anio: number | null;
-  edicion: number;
+  edicion: number | null;
   medalla: Premio["medalla"];
   puntos: number | string | null;
   distincion: string | null;
@@ -311,7 +311,7 @@ export async function getPremiosVino(slug: string): Promise<Premio[]> {
     .from("premios")
     .select(`${PREMIO_COLUMNAS}, vino:vinos!inner(slug)`)
     .eq("vino.slug", slug)
-    .order("edicion", { ascending: false });
+    .order("edicion", { ascending: false, nullsFirst: false });
   if (error) throw new Error(`getPremiosVino(${slug}): ${error.message}`);
   return (data as unknown as FilaPremio[]).map((f) => {
     const premio = aPremio(f);
@@ -330,7 +330,7 @@ export async function getPremiosBodega(slug: string): Promise<Premio[]> {
     .from("premios")
     .select(`${PREMIO_COLUMNAS}, vino:vinos!inner(slug, nombre, bodega:bodegas!inner(slug))`)
     .eq("vino.bodega.slug", slug)
-    .order("edicion", { ascending: false })
+    .order("edicion", { ascending: false, nullsFirst: false })
     .limit(500);
   if (error) throw new Error(`getPremiosBodega(${slug}): ${error.message}`);
   return (data as unknown as (FilaPremio & { vino: { slug: string; nombre: string; bodega: unknown } })[]).map(

@@ -68,7 +68,7 @@ function AwardItem({
       )}
       <p className="flex flex-col">
         <span className="font-semibold">{premio.certamen.nombre}</span>
-        <span className="text-sm text-muted">{labels.edition(premio.edicion)}</span>
+        {premio.edicion !== null && <span className="text-sm text-muted">{labels.edition(premio.edicion)}</span>}
       </p>
       <p className="text-sm text-muted">
         {premio.anio !== null ? labels.vintage(premio.anio) : labels.noVintage}
