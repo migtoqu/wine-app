@@ -9,6 +9,7 @@ export type TipoVino = Enums<"tipo_vino">;
 export type CrianzaVino = Enums<"crianza_vino">;
 export type TipoDenominacion = Enums<"tipo_denominacion">;
 export type ColorUva = Enums<"color_uva">;
+export type TipoServicio = Enums<"tipo_servicio">;
 
 export type ListarVinosArgs = {
   q?: string;
@@ -25,6 +26,11 @@ export type ListarVinosArgs = {
   // Precio «desde» (75 cl) en euros.
   precio_min?: number;
   precio_max?: number;
+  // Slug de tienda o 'directa' (tiendas online de bodegas).
+  tienda?: string;
+  // Puntuación mínima en escala de 100.
+  puntos_min?: number;
+  medalla?: "cualquiera" | "oro";
 };
 
 export type VinoListItem = {
@@ -52,6 +58,7 @@ export type ListarBodegasArgs = {
   denominacion?: string;
   limite?: number;
   desplazamiento?: number;
+  servicios?: TipoServicio[];
 };
 
 export type BodegaListItem = {
@@ -81,7 +88,7 @@ export type SearchSuggestion = {
 };
 
 export type FilterOption = {
-  grupo: "denominacion" | "variedad" | "anio" | "bodega";
+  grupo: "denominacion" | "variedad" | "anio" | "bodega" | "tienda";
   valor: string;
   etiqueta: string;
   num: number;

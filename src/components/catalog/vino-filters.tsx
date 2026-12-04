@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Dictionary } from "@/i18n/dictionaries/es";
-import { CRIANZAS, TIPOS_VINO, type SearchFilters } from "@/lib/catalog/filters";
+import { CRIANZAS, PUNTOS, TIENDA_DIRECTA, TIPOS_VINO, type SearchFilters } from "@/lib/catalog/filters";
 import type { FilterOption } from "@/lib/catalog/types";
 import { cn } from "@/lib/cn";
 
@@ -100,6 +100,7 @@ export function VinoFilters({ filters, options, dict }: Props) {
   const variedades = byGroup("variedad");
   const anios = byGroup("anio");
   const bodegas = byGroup("bodega");
+  const tiendas = byGroup("tienda");
   const anadaValue = filters.anada === null ? "" : String(filters.anada);
 
   return (
@@ -192,6 +193,52 @@ export function VinoFilters({ filters, options, dict }: Props) {
           </label>
         </div>
       </fieldset>
+
+      {tiendas.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <label htmlFor="filtro-tienda" className="text-sm font-semibold">
+            {search.filterShop}
+          </label>
+          <select
+            id="filtro-tienda"
+            name="tienda"
+            defaultValue={filters.tienda ?? ""}
+            className={cn(selectClass, "truncate")}
+          >
+            <option value="">{search.anyShop}</option>
+            {tiendas.map((o) => (
+              <option key={o.valor} value={o.valor}>
+                {o.valor === TIENDA_DIRECTA ? search.shopDirect : o.etiqueta} ({o.num})
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      <div className="flex flex-col gap-2">
+        <label htmlFor="filtro-puntos" className="text-sm font-semibold">
+          {search.filterScore}
+        </label>
+        <select id="filtro-puntos" name="puntos" defaultValue={filters.puntos ?? ""} className={selectClass}>
+          <option value="">{search.anyScore}</option>
+          {PUNTOS.map((n) => (
+            <option key={n} value={n}>
+              {search.scoreMin(n)}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <label htmlFor="filtro-medalla" className="text-sm font-semibold">
+          {search.filterMedal}
+        </label>
+        <select id="filtro-medalla" name="medalla" defaultValue={filters.medalla ?? ""} className={selectClass}>
+          <option value="">{search.anyMedal}</option>
+          <option value="cualquiera">{search.medalAny}</option>
+          <option value="oro">{search.medalGold}</option>
+        </select>
+      </div>
 
       {bodegas.length > 0 && (
         <div className="flex flex-col gap-2">

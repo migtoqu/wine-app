@@ -472,10 +472,21 @@ export async function getOpcionesFiltro(): Promise<FilterOption[]> {
   "use cache";
   cacheLife("catalogo");
   cacheTag(CATALOG_TAG);
-  const { data, error } = await createPublicClient().rpc("opciones_filtro_vinos");
-  if (error) throw new Error(`opciones_filtro_vinos: ${error.message}`);
-  return data;
+  // PostgREST corta en 1.000 filas (y solo las bodegas ya pasan de mil): se lee en
+  // páginas; la función devuelve un orden estable.
+  const client = createPublicClient();
+  const out: FilterOption[] = [];
+  for (let from = 0; ; from += OPCIONES_PAGINA) {
+    const { data, error } = await client
+      .rpc("opciones_filtro_vinos")
+      .range(from, from + OPCIONES_PAGINA - 1);
+    if (error) throw new Error(`opciones_filtro_vinos: ${error.message}`);
+    out.push(...data);
+    if (data.length < OPCIONES_PAGINA || from >= 20 * OPCIONES_PAGINA) return out;
+  }
 }
+
+const OPCIONES_PAGINA = 1000;
 
 // ¿Hay algo en el catálogo? Para distinguir "sin resultados" de "catálogo vacío".
 export async function catalogoVacio(): Promise<boolean> {

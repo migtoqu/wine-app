@@ -24,9 +24,34 @@ describe("parseSearchFilters", () => {
       bodega: null,
       precioMin: null,
       precioMax: null,
+      tienda: null,
+      puntos: null,
+      medalla: null,
+      servicios: [],
       orden: "nombre",
       pagina: 1,
     });
+  });
+
+  it("tienda, puntuación, medalla y servicios", () => {
+    const f = parseSearchFilters({
+      tienda: "Vinoseleccion",
+      puntos: "92",
+      medalla: "oro",
+      servicio: ["restaurante", "visita", "nada", "visita"],
+    });
+    expect(f).toMatchObject({ tienda: "vinoseleccion", puntos: 92, medalla: "oro", servicios: ["visita", "restaurante"] });
+    expect(countActiveFilters(f)).toBe(3);
+    expect(parseSearchFilters({ puntos: "101" }).puntos).toBeNull();
+    expect(parseSearchFilters({ puntos: "9x" }).puntos).toBeNull();
+    expect(parseSearchFilters({ medalla: "plata" }).medalla).toBeNull();
+    expect(parseSearchFilters({ tienda: "../x" }).tienda).toBeNull();
+    expect(serializeSearchFilters(f)).toBe("?tienda=vinoseleccion&puntos=92&medalla=oro&servicio=visita&servicio=restaurante");
+    expect(toListarVinosArgs(f)).toMatchObject({ tienda: "vinoseleccion", puntos_min: 92, medalla: "oro" });
+    expect(toListarVinosArgs(f)).not.toHaveProperty("servicios");
+    expect(toListarBodegasArgs(f)).toMatchObject({ servicios: ["visita", "restaurante"] });
+    expect(toListarBodegasArgs(f)).not.toHaveProperty("tienda");
+    expect(clearFilters(f)).toMatchObject({ tienda: null, puntos: null, medalla: null });
   });
 
   it("precio: euros enteros, rango ordenado y 0 como sin mínimo", () => {

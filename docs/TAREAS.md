@@ -59,7 +59,7 @@
 - [ ] Revisar los 2.891 vinos que creó Decanter: casi todos son marcas reales, pero hay nombres genéricos («Blanco Fermentado en Barrica», «Autor», «Edición») que quizá deban llevar delante el nombre de la bodega
 - [ ] Reseñas externas (extracto + enlace)
 - [ ] Ubicación de referencia guardada del usuario («cerca de mí» ya funciona en `/mapa`)
-- [ ] Filtros de tienda, puntuación, premios y servicios (precio ya hecho)
+- [x] Filtros de tienda, puntuación, premios y servicios (migraciones `20261204140000` y `20261204140100`): en vinos, «Dónde comprar» (tiendas especializadas o la tienda online de la bodega), puntuación mínima en guías (normalizada a 100) y medallas (cualquiera u oro); en bodegas, chips de enoturismo. Arreglado de paso el desplegable de bodegas, que perdía las últimas por el límite de 1.000 filas de PostgREST.
 
 ## 🟡 Producto — Fase 3
 
