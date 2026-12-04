@@ -28,6 +28,7 @@ describe("isPublicPath", () => {
     "/es/legal",
     "/en/legal/cookies",
     "/es/legal/privacidad/",
+    "/es/lista/abcDEF0123456789_-xyzAB",
   ])("%s es pública", (path) => {
     expect(isPublicPath(path)).toBe(true);
   });
@@ -42,6 +43,8 @@ describe("isPublicPath", () => {
     "/es/legalidades",
     "/es/login-falso",
     "/es/no-existe",
+    "/es/listas",
+    "/es/yo/listas",
   ])("%s es privada", (path) => {
     expect(isPublicPath(path)).toBe(false);
   });

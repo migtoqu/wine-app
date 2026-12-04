@@ -26,6 +26,7 @@ export async function UserMenu({ lang, labels }: Props) {
     { href: localePath(lang, "/yo"), label: labels.mySpace },
     { href: localePath(lang, "/yo/cava"), label: labels.cava },
     { href: localePath(lang, "/yo/catas"), label: labels.catas },
+    { href: localePath(lang, "/yo/listas"), label: labels.listas },
     { href: localePath(lang, "/yo/ajustes"), label: labels.settings },
   ];
   if (profile?.rol === "admin") links.push({ href: localePath(lang, "/admin"), label: labels.admin });

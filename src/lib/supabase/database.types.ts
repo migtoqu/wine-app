@@ -1113,6 +1113,74 @@ export type Database = {
           },
         ]
       }
+      lista_vinos: {
+        Row: {
+          created_at: string
+          lista_id: string
+          orden: number
+          vino_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          lista_id: string
+          orden?: number
+          vino_id: string
+        }
+        Update: {
+          created_at?: string
+          lista_id?: string
+          orden?: number
+          vino_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lista_vinos_lista_id_fkey"
+            columns: ["lista_id"]
+            isOneToOne: false
+            referencedRelation: "listas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lista_vinos_vino_id_fkey"
+            columns: ["vino_id"]
+            isOneToOne: false
+            referencedRelation: "vinos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      listas: {
+        Row: {
+          created_at: string
+          descripcion: string | null
+          id: string
+          nombre: string
+          token_compartir: string | null
+          updated_at: string
+          usuario_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          descripcion?: string | null
+          id?: string
+          nombre: string
+          token_compartir?: string | null
+          updated_at?: string
+          usuario_id: string
+        }
+        Update: {
+          created_at?: string
+          descripcion?: string | null
+          id?: string
+          nombre?: string
+          token_compartir?: string | null
+          updated_at?: string
+          usuario_id?: string
+        }
+        Relationships: []
+      }
       perfiles: {
         Row: {
           created_at: string
@@ -1933,6 +2001,11 @@ export type Database = {
       borrar_mi_cuenta: { Args: never; Returns: undefined }
       detalle_denominacion: { Args: { p_slug: string }; Returns: Json }
       detalle_variedad: { Args: { p_slug: string }; Returns: Json }
+      compartir_lista: {
+        Args: { p_compartir: boolean; p_lista: string }
+        Returns: string
+      }
+      lista_compartida: { Args: { p_token: string }; Returns: Json }
       dominio_web: { Args: { url: string }; Returns: string }
       enlaces_ocultos:
         | {

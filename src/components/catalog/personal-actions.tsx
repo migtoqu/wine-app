@@ -4,8 +4,9 @@ import { buttonStyles } from "@/components/ui";
 import { localePath, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/server";
 import { loginPathWithNext } from "@/lib/auth/routes";
+import { AddToList } from "@/components/personal/add-to-list";
 import { RatingInput } from "@/components/personal/rating-input";
-import { getBodegaPersonal, getCavaDeVino, getValoracionVino, getVinoPersonal } from "@/lib/personal/queries";
+import { getBodegaPersonal, getCavaDeVino, getListasConVino, getValoracionVino, getVinoPersonal } from "@/lib/personal/queries";
 import { NoteEditor, UserActions, UserActionsFallback } from "./user-actions";
 
 // Server Components que leen el estado del usuario (favorito y notas). Las
@@ -30,6 +31,7 @@ export function VinoActions({
         cava={dict.cava}
         catas={dict.catas}
         ratingLabels={dict.catalog.rating}
+        listaLabels={dict.listas.add}
         vinoId={vinoId}
         slug={slug}
         anadaIds={anadaIds}
@@ -44,6 +46,7 @@ async function VinoActionsInner({
   cava,
   catas,
   ratingLabels,
+  listaLabels,
   vinoId,
   slug,
   anadaIds,
@@ -53,14 +56,16 @@ async function VinoActionsInner({
   cava: Dictionary["cava"];
   catas: Dictionary["catas"];
   ratingLabels: Dictionary["catalog"]["rating"];
+  listaLabels: Dictionary["listas"]["add"];
   vinoId: string;
   slug: string;
   anadaIds: string[];
 }) {
-  const [state, enCava, valoracion] = await Promise.all([
+  const [state, enCava, valoracion, listas] = await Promise.all([
     getVinoPersonal(vinoId, anadaIds),
     getCavaDeVino(vinoId),
     getValoracionVino(vinoId),
+    getListasConVino(vinoId),
   ]);
   return (
     <div className="flex flex-col gap-3">
@@ -94,6 +99,15 @@ async function VinoActionsInner({
           </NextLink>
         )}
       </UserActions>
+      {state.signedIn && listas && (
+        <AddToList
+          lang={lang}
+          vinoId={vinoId}
+          initial={listas}
+          manageHref={localePath(lang, "/yo/listas")}
+          labels={listaLabels}
+        />
+      )}
     </div>
   );
 }

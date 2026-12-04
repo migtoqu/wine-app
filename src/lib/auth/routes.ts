@@ -5,7 +5,8 @@ import { defaultLocale, localeFromPathname, localePath, type Locale } from "@/i1
 
 // Rutas bajo /[lang] accesibles sin sesión. "/" es la landing; legal incluye sus subrutas.
 const PUBLIC_EXACT = new Set(["/", "/login", "/registro", "/recuperar", "/restablecer"]);
-const PUBLIC_PREFIXES = ["/legal"];
+// /lista/<token>: listas compartidas por enlace (el token es la llave).
+const PUBLIC_PREFIXES = ["/legal", "/lista"];
 
 // Con sesión no tiene sentido verlas: se redirige al destino o a /yo.
 const GUEST_ONLY = new Set(["/login", "/registro", "/recuperar"]);

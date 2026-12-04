@@ -11,7 +11,7 @@ export const EXPORT_VERSION = 1;
 export async function exportarMisDatos(user: SessionUser) {
   const supabase = await createClient();
   const vino = "vino:vinos(slug, nombre, bodega:bodegas(nombre))";
-  const [perfil, preferencias, favoritos, notas, valoraciones, cava, catas] = await Promise.all([
+  const [perfil, preferencias, favoritos, notas, valoraciones, cava, catas, listas] = await Promise.all([
     supabase.from("perfiles").select("nombre, idioma, tema, prefs_email, mayor_de_edad_confirmado, rol, created_at, updated_at").eq("id", user.id).maybeSingle(),
     supabase.from("preferencias_vino").select("tipos, crianzas, variedad_uva_ids, denominacion_ids, precio_min, precio_max, created_at, updated_at").maybeSingle(),
     supabase.from("favoritos").select(`created_at, ${vino}, bodega:bodegas(slug, nombre)`).order("created_at"),
@@ -25,8 +25,12 @@ export async function exportarMisDatos(user: SessionUser) {
       .from("catas")
       .select("*, cata_bodegas(*, bodega:bodegas(slug, nombre)), cata_vinos(*, vino:vinos(slug, nombre))")
       .order("fecha"),
+    supabase
+      .from("listas")
+      .select("nombre, descripcion, token_compartir, created_at, updated_at, lista_vinos(orden, created_at, vino:vinos(slug, nombre))")
+      .order("created_at"),
   ]);
-  for (const [nombre, r] of Object.entries({ perfil, preferencias, favoritos, notas, valoraciones, cava, catas })) {
+  for (const [nombre, r] of Object.entries({ perfil, preferencias, favoritos, notas, valoraciones, cava, catas, listas })) {
     if (r.error) throw new Error(`exportarMisDatos(${nombre}): ${r.error.message}`);
   }
   return {
@@ -41,5 +45,6 @@ export async function exportarMisDatos(user: SessionUser) {
     valoraciones: valoraciones.data,
     cava: cava.data,
     catas: catas.data,
+    listas: listas.data,
   };
 }
