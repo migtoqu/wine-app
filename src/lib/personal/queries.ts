@@ -363,3 +363,83 @@ export async function getCatasDeBodega(bodegaId: string): Promise<CataDeBodega[]
       .map(({ id, nombre, anio, valoracion, comentario }) => ({ id, nombre, anio, valoracion, comentario })),
   }));
 }
+
+// --- Listas ----------------------------------------------------------------------
+
+export type ListaResumen = {
+  id: string;
+  nombre: string;
+  descripcion: string | null;
+  compartida: boolean;
+  num_vinos: number;
+  updated_at: string;
+};
+
+export async function getListas(): Promise<ListaResumen[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("listas")
+    .select("id, nombre, descripcion, token_compartir, updated_at, lista_vinos(count)")
+    .order("updated_at", { ascending: false })
+    .limit(200);
+  if (error) throw new Error(`getListas: ${error.message}`);
+  return data.map((l) => ({
+    id: l.id,
+    nombre: l.nombre,
+    descripcion: l.descripcion,
+    compartida: l.token_compartir !== null,
+    num_vinos: l.lista_vinos[0]?.count ?? 0,
+    updated_at: l.updated_at,
+  }));
+}
+
+export type ListaVino = {
+  vino_id: string;
+  orden: number;
+  vino: {
+    slug: string;
+    nombre: string;
+    tipo: string;
+    bodega: { slug: string; nombre: string };
+    denominacion: { nombre: string } | null;
+  };
+};
+
+export type ListaDetalle = {
+  id: string;
+  nombre: string;
+  descripcion: string | null;
+  token_compartir: string | null;
+  vinos: ListaVino[];
+};
+
+export async function getLista(id: string): Promise<ListaDetalle | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("listas")
+    .select(
+      `id, nombre, descripcion, token_compartir,
+       vinos:lista_vinos(vino_id, orden, created_at,
+         vino:vinos!inner(slug, nombre, tipo, bodega:bodegas!inner(slug, nombre), denominacion:denominaciones(nombre)))`,
+    )
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(`getLista: ${error.message}`);
+  if (!data) return null;
+  const vinos = [...data.vinos].sort((a, b) => a.orden - b.orden || a.created_at.localeCompare(b.created_at));
+  return { ...data, vinos: vinos.map((v) => ({ vino_id: v.vino_id, orden: v.orden, vino: v.vino })) };
+}
+
+// Listas del usuario y si este vino está en cada una (para «Añadir a lista»). Sin sesión, null.
+export async function getListasConVino(vinoId: string): Promise<{ id: string; nombre: string; contiene: boolean }[] | null> {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const supabase = await createClient();
+  const [listas, con] = await Promise.all([
+    supabase.from("listas").select("id, nombre").order("updated_at", { ascending: false }).limit(200),
+    supabase.from("lista_vinos").select("lista_id").eq("vino_id", vinoId),
+  ]);
+  if (listas.error) return [];
+  const ids = new Set((con.data ?? []).map((r) => r.lista_id));
+  return listas.data.map((l) => ({ id: l.id, nombre: l.nombre, contiene: ids.has(l.id) }));
+}

@@ -99,8 +99,8 @@ Objetivo: el grupo de invitados puede buscar vinos y bodegas reales y guardar fa
 ## Fase 3 — Espacio personal completo y comunidad (P1)
 
 - [x] Rating 1–5 y media comunitaria
-- [ ] Listas personalizadas (crear, ordenar, renombrar, borrar)
-- [ ] Compartir lista por enlace revocable (`/lista/[token]`)
+- [x] Listas personalizadas (crear, ordenar, renombrar, borrar)
+- [x] Compartir lista por enlace revocable (`/lista/[token]`)
 - [ ] Diario de catas con foto (Supabase Storage, privada, comprimida)
 - [x] Mi cava: inventario (`/yo/cava`): cantidad, formato, compra, tienda, ubicación, ventana de consumo, «Abrir una»; vinos del catálogo o fuera de él. Desde una cata se descuenta una botella con «Descontar una botella»
 - [ ] Recomendaciones por reglas en `/yo`
