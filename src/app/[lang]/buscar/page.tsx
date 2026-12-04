@@ -21,6 +21,7 @@ import {
   countActiveFilters,
   parseSearchFilters,
   serializeSearchFilters,
+  SERVICIOS,
   TIPOS_VINO,
   totalPages,
   type SearchFilters,
@@ -33,7 +34,7 @@ import {
   listarVinos,
   type Paged,
 } from "@/lib/catalog/queries";
-import type { BodegaListItem, FilterOption, VinoListItem } from "@/lib/catalog/types";
+import type { BodegaListItem, FilterOption, TipoServicio, VinoListItem } from "@/lib/catalog/types";
 import { cn } from "@/lib/cn";
 
 // Buscador global y listado de vinos con filtros (§5.3). Todo el estado va en
@@ -311,8 +312,41 @@ function WineryResults({
   const { search, catalog } = dict;
   const pages = totalPages(total);
 
+  const toggle = (s: TipoServicio) =>
+    hrefWith({
+      servicios: filters.servicios.includes(s)
+        ? filters.servicios.filter((x) => x !== s)
+        : SERVICIOS.filter((x) => x === s || filters.servicios.includes(x)),
+    });
+
   return (
     <section aria-labelledby="results-heading" className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <h3 className="text-sm font-semibold">{search.filterServices}</h3>
+        <ul className="flex flex-wrap gap-2" aria-label={search.servicesHint}>
+          {SERVICIOS.map((s) => {
+            const on = filters.servicios.includes(s);
+            return (
+              <li key={s}>
+                <NextLink
+                  href={toggle(s)}
+                  scroll={false}
+                  aria-pressed={on}
+                  className={cn(
+                    "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm",
+                    on
+                      ? "border-primary bg-primary-soft font-medium text-primary-soft-fg"
+                      : "border-border bg-surface hover:bg-surface-2",
+                  )}
+                >
+                  {on && <span aria-hidden="true">✓</span>}
+                  {catalog.winery.serviceTypes[s]}
+                </NextLink>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
       <h2 id="results-heading" className="font-sans text-base font-medium text-muted">
         {search.resultsCount(formatNumber(lang, total), total)}
       </h2>
@@ -365,14 +399,17 @@ function NoResults({
       />
     );
   }
-  const canClear = filters.ver === "vinos" && countActiveFilters(filters) > 0;
+  const clearHref =
+    filters.ver === "vinos"
+      ? countActiveFilters(filters) > 0 && hrefWith(clearFilters(filters))
+      : filters.servicios.length > 0 && hrefWith({ servicios: [] });
   return (
     <EmptyState
       title={search.noResultsTitle}
       description={search.noResultsText}
       action={
-        canClear && (
-          <NextLink href={hrefWith(clearFilters(filters))} className={buttonStyles({ variant: "secondary" })}>
+        clearHref && (
+          <NextLink href={clearHref} className={buttonStyles({ variant: "secondary" })}>
             {search.clearFilters}
           </NextLink>
         )

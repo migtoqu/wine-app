@@ -1,6 +1,6 @@
 import NextLink from "next/link";
 import type { Dictionary } from "@/i18n/dictionaries/es";
-import { clearFilters, countActiveFilters, type SearchFilters } from "@/lib/catalog/filters";
+import { clearFilters, countActiveFilters, TIENDA_DIRECTA, type SearchFilters } from "@/lib/catalog/filters";
 import type { FilterOption } from "@/lib/catalog/types";
 import { CloseIcon } from "./icons";
 
@@ -60,6 +60,30 @@ export function ActiveFilters({ filters, options, dict, hrefWith }: Props) {
             key: "precio",
             text: search.priceChip(filters.precioMin, filters.precioMax),
             href: hrefWith({ precioMin: null, precioMax: null }),
+          },
+        ]
+      : []),
+    ...(filters.tienda
+      ? [
+          {
+            key: "tienda",
+            text:
+              filters.tienda === TIENDA_DIRECTA
+                ? search.shopDirect
+                : search.shopChip(label("tienda", filters.tienda)),
+            href: hrefWith({ tienda: null }),
+          },
+        ]
+      : []),
+    ...(filters.puntos !== null
+      ? [{ key: "puntos", text: search.scoreMin(filters.puntos), href: hrefWith({ puntos: null }) }]
+      : []),
+    ...(filters.medalla
+      ? [
+          {
+            key: "medalla",
+            text: filters.medalla === "oro" ? search.medalGold : search.medalAny,
+            href: hrefWith({ medalla: null }),
           },
         ]
       : []),

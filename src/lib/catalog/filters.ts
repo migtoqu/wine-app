@@ -1,4 +1,4 @@
-import type { CrianzaVino, ListarBodegasArgs, ListarVinosArgs, TipoVino } from "./types";
+import type { CrianzaVino, ListarBodegasArgs, ListarVinosArgs, TipoServicio, TipoVino } from "./types";
 
 // Filtros del buscador en la URL (compartible y sin JS: un <form method="get">
 // con checkboxes genera claves repetidas, p. ej. ?tipo=tinto&tipo=blanco).
@@ -22,6 +22,26 @@ export const CRIANZAS = [
   "gran_reserva",
   "otra",
 ] as const satisfies readonly CrianzaVino[];
+
+// Puntuación mínima (escala de 100) que ofrece el filtro.
+export const PUNTOS = [85, 90, 92, 95] as const;
+
+// Medalla en concurso: cualquiera u oro (incluye gran oro).
+export const MEDALLAS = ["cualquiera", "oro"] as const;
+export type MedallaFiltro = (typeof MEDALLAS)[number];
+
+// Valor de `tienda` que agrupa las tiendas online de las propias bodegas.
+export const TIENDA_DIRECTA = "directa";
+
+// Servicios de enoturismo (filtro de la pestaña de bodegas).
+export const SERVICIOS = [
+  "visita",
+  "cata",
+  "restaurante",
+  "alojamiento",
+  "actividad",
+  "evento",
+] as const satisfies readonly TipoServicio[];
 
 export const ORDENES = ["relevancia", "nombre", "novedad", "precio"] as const;
 export type Orden = (typeof ORDENES)[number];
@@ -50,6 +70,12 @@ export type SearchFilters = {
   // Precio «desde» en 75 cl, en euros enteros (null = sin límite).
   precioMin: number | null;
   precioMax: number | null;
+  // Slug de tienda o TIENDA_DIRECTA.
+  tienda: string | null;
+  // Puntuación mínima en una guía, escala de 100.
+  puntos: number | null;
+  medalla: MedallaFiltro | null;
+  servicios: TipoServicio[];
   orden: Orden;
   pagina: number;
 };
@@ -68,6 +94,10 @@ export const PARAM = {
   bodega: "bodega",
   precioMin: "pmin",
   precioMax: "pmax",
+  tienda: "tienda",
+  puntos: "puntos",
+  medalla: "medalla",
+  servicios: "servicio",
   orden: "orden",
   pagina: "pagina",
 } as const satisfies Record<keyof SearchFilters, string>;
@@ -116,6 +146,14 @@ export function parsePrecio(raw: string | string[] | undefined): number | null {
   return n >= 0 && n <= MAX_PRECIO ? n : null;
 }
 
+// Puntuación mínima entera entre 50 y 100; cualquier otra cosa, sin filtro.
+export function parsePuntos(raw: string | string[] | undefined): number | null {
+  const value = first(raw)?.trim();
+  if (!value || !/^\d{2,3}$/.test(value)) return null;
+  const n = Number(value);
+  return n >= 50 && n <= 100 ? n : null;
+}
+
 // El orden por relevancia solo tiene sentido con texto de búsqueda.
 export function defaultOrden(q: string): Orden {
   return q ? "relevancia" : "nombre";
@@ -144,6 +182,10 @@ export function parseSearchFilters(params: RawSearchParams): SearchFilters {
     bodega,
     precioMin: precioMin === 0 ? null : precioMin,
     precioMax,
+    tienda: pickSlugs(params[PARAM.tienda])[0] ?? null,
+    puntos: parsePuntos(params[PARAM.puntos]),
+    medalla: pickAll(params[PARAM.medalla], MEDALLAS)[0] ?? null,
+    servicios: pickAll(params[PARAM.servicios], SERVICIOS),
     orden:
       orden && ORDENES.includes(orden) && !(orden === "relevancia" && !q)
         ? orden
@@ -176,6 +218,10 @@ export function serializeSearchFilters(
   if (f.bodega) params.set(PARAM.bodega, f.bodega);
   if (f.precioMin !== null) params.set(PARAM.precioMin, String(f.precioMin));
   if (f.precioMax !== null) params.set(PARAM.precioMax, String(f.precioMax));
+  if (f.tienda) params.set(PARAM.tienda, f.tienda);
+  if (f.puntos !== null) params.set(PARAM.puntos, String(f.puntos));
+  if (f.medalla) params.set(PARAM.medalla, f.medalla);
+  for (const v of f.servicios) params.append(PARAM.servicios, v);
   if (f.orden !== defaultOrden(f.q)) params.set(PARAM.orden, f.orden);
   if (f.pagina > 1) params.set(PARAM.pagina, String(f.pagina));
   const query = params.toString();
@@ -191,7 +237,10 @@ export function countActiveFilters(f: SearchFilters): number {
     f.variedades.length +
     (f.anada !== null ? 1 : 0) +
     (f.bodega ? 1 : 0) +
-    (f.precioMin !== null || f.precioMax !== null ? 1 : 0)
+    (f.precioMin !== null || f.precioMax !== null ? 1 : 0) +
+    (f.tienda ? 1 : 0) +
+    (f.puntos !== null ? 1 : 0) +
+    (f.medalla ? 1 : 0)
   );
 }
 
@@ -206,6 +255,9 @@ export function clearFilters(f: SearchFilters): Partial<SearchFilters> {
     bodega: null,
     precioMin: null,
     precioMax: null,
+    tienda: null,
+    puntos: null,
+    medalla: null,
   };
 }
 
@@ -231,14 +283,18 @@ export function toListarVinosArgs(f: SearchFilters, pageSize = PAGE_SIZE): Lista
   if (f.bodega) args.bodega = f.bodega;
   if (f.precioMin !== null) args.precio_min = f.precioMin;
   if (f.precioMax !== null) args.precio_max = f.precioMax;
+  if (f.tienda) args.tienda = f.tienda;
+  if (f.puntos !== null) args.puntos_min = f.puntos;
+  if (f.medalla) args.medalla = f.medalla;
   return args;
 }
 
-// La pestaña de bodegas solo filtra por texto y D.O. (la primera elegida).
+// La pestaña de bodegas filtra por texto, D.O. (la primera elegida) y servicios.
 export function toListarBodegasArgs(f: SearchFilters, pageSize = PAGE_SIZE): ListarBodegasArgs {
   const args: ListarBodegasArgs = { limite: pageSize, desplazamiento: (f.pagina - 1) * pageSize };
   if (f.q) args.q = f.q;
   if (f.denominaciones[0]) args.denominacion = f.denominaciones[0];
+  if (f.servicios.length) args.servicios = f.servicios;
   return args;
 }
 
