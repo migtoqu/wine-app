@@ -37,3 +37,12 @@ export function validateNote(
   if (texto.length > NOTA_MAX) return { ok: false, error: "tooLong" };
   return { ok: true, texto };
 }
+
+// Valoración 1–5 (entero); null quita la valoración. Cualquier otra cosa no es válida.
+export function parsePuntuacion(value: unknown): { ok: true; puntuacion: number | null } | { ok: false } {
+  if (value === null) return { ok: true, puntuacion: null };
+  if (typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 5) {
+    return { ok: true, puntuacion: value };
+  }
+  return { ok: false };
+}

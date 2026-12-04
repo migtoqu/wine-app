@@ -451,6 +451,17 @@ const en = {
         generic: "Could not save. Please try again.",
       },
     },
+    rating: {
+      yours: "Your rating",
+      star: "{n} out of 5",
+      clear: "Remove rating",
+      community: "Community average",
+      communityOne: "{media} out of 5 · 1 rating",
+      communityMany: "{media} out of 5 · {num} ratings",
+      none: "No one has rated it yet",
+      saved: "Rating saved",
+      error: "Couldn't save the rating.",
+    },
     notFoundWine: {
       title: "Wine not found",
       text: "We couldn't find this wine. The link may be wrong or it may no longer be in the catalogue.",
@@ -699,6 +710,10 @@ const en = {
       emptyTitle: "No notes yet",
       emptyText: "Open the page of a wine, a vintage or a winery and press “Private note”.",
       updatedOn: (date: string) => `Edited on ${date}`,
+    },
+    ratings: {
+      title: "My ratings",
+      stars: (n: number) => `${n} out of 5`,
     },
     loadError: "We could not load your space. Please try again in a few minutes.",
   },

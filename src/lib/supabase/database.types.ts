@@ -1674,6 +1674,41 @@ export type Database = {
           },
         ]
       }
+      valoraciones: {
+        Row: {
+          created_at: string
+          id: string
+          puntuacion: number
+          updated_at: string
+          usuario_id: string
+          vino_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          puntuacion: number
+          updated_at?: string
+          usuario_id: string
+          vino_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          puntuacion?: number
+          updated_at?: string
+          usuario_id?: string
+          vino_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "valoraciones_vino_id_fkey"
+            columns: ["vino_id"]
+            isOneToOne: false
+            referencedRelation: "vinos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       variedades_uva: {
         Row: {
           color: Database["public"]["Enums"]["color_uva"] | null
@@ -2108,6 +2143,10 @@ export type Database = {
           sinonimos: string[]
           slug: string
         }[]
+      }
+      valoracion_comunidad: {
+        Args: { p_vino: string }
+        Returns: { media: number; num: number }[]
       }
       sincronizar_comprobaciones_enlace: {
         Args: never

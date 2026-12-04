@@ -4,6 +4,7 @@ import {
   ENTIDADES_NOTA,
   NOTA_MAX,
   parseEntity,
+  parsePuntuacion,
   validateNote,
 } from "./validation";
 
@@ -38,5 +39,16 @@ describe("validateNote", () => {
   it("acepta hasta el máximo y rechaza más", () => {
     expect(validateNote("x".repeat(NOTA_MAX)).ok).toBe(true);
     expect(validateNote("x".repeat(NOTA_MAX + 1))).toEqual({ ok: false, error: "tooLong" });
+  });
+});
+
+describe("parsePuntuacion", () => {
+  it("acepta enteros de 1 a 5 y null", () => {
+    expect(parsePuntuacion(1)).toEqual({ ok: true, puntuacion: 1 });
+    expect(parsePuntuacion(5)).toEqual({ ok: true, puntuacion: 5 });
+    expect(parsePuntuacion(null)).toEqual({ ok: true, puntuacion: null });
+  });
+  it("rechaza el resto", () => {
+    for (const v of [0, 6, 2.5, "3", undefined, Number.NaN]) expect(parsePuntuacion(v)).toEqual({ ok: false });
   });
 });

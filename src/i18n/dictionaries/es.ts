@@ -452,6 +452,17 @@ const es = {
         generic: "No se ha podido guardar. Inténtalo de nuevo.",
       },
     },
+    rating: {
+      yours: "Tu valoración",
+      star: "{n} de 5",
+      clear: "Quitar valoración",
+      community: "Media de la comunidad",
+      communityOne: "{media} de 5 · 1 valoración",
+      communityMany: "{media} de 5 · {num} valoraciones",
+      none: "Aún nadie lo ha valorado",
+      saved: "Valoración guardada",
+      error: "No se ha podido guardar la valoración.",
+    },
     notFoundWine: {
       title: "Vino no encontrado",
       text: "No encontramos este vino. Puede que el enlace sea incorrecto o que ya no esté en el catálogo.",
@@ -703,6 +714,10 @@ const es = {
       emptyTitle: "Aún no has escrito notas",
       emptyText: "Abre la ficha de un vino, una añada o una bodega y pulsa «Nota privada».",
       updatedOn: (date: string) => `Editada el ${date}`,
+    },
+    ratings: {
+      title: "Mis valoraciones",
+      stars: (n: number) => `${n} de 5`,
     },
     loadError: "No hemos podido cargar tu espacio. Inténtalo de nuevo en unos minutos.",
   },
