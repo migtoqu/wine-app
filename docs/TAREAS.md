@@ -11,7 +11,7 @@
 ## 🟠 Siguiente (datos)
 
 - [ ] Ampliar **cobertura de D.O.**: hoy 25 cargadas, 27 con scraper (el 2026-11-27 se añadieron Penedès, Jerez, Ribeiro, Cava, La Mancha, Jumilla, Somontano, Empordà, Ribera del Guadiana, Calatayud, Alicante, Costers del Segre, Monterrei, Bullas, Arlanza, León, Yecla, Binissalem y Cariñena). Aplazadas por no tener directorio con datos en el HTML: Valdepeñas, Utiel-Requena, Campo de Borja, Montilla-Moriles y Montsant. Manchuela perdió su dominio (hoy es spam). Rías Baixas sigue dando 403 a nuestro UA. **Costers del Segre y Cariñena** funcionan desde aquí pero desde GitHub Actions devuelven un listado vacío (200 sin bodegas: probable filtro a IPs de nube); no se elude: queda pendiente ver si es pasajero o pedir acceso.
-- [ ] Nombres alternativos de bodega en el buscador (marca vs. razón social).
+- [x] Nombres alternativos de bodega en el buscador (migración `20261204150000`): `bodega_nombres` guarda cómo publican la bodega las fuentes emparejadas (razón social, nombre en el consejo) y sus marcas; un trigger en `registros_fuente` la mantiene al día y sigue a las fusiones. Búsqueda rápida, listado de bodegas y de vinos buscan también ahí; la ficha muestra «También aparece como…». Carga inicial: 45 nombres y 606 marcas.
 
 ## ✅ Hecho el 2026-12-04
 

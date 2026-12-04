@@ -464,6 +464,7 @@ const es = {
       imageAlt: (winery: string) => `Imagen de ${winery}`,
       placeholderAlt: "Ilustración de una bodega entre viñedos",
       noAbout: "Todavía no tenemos una descripción de esta bodega.",
+      alsoKnownAs: (names: string) => `También aparece como ${names}`,
       tourism: "Enoturismo",
       tourismEmpty: "Todavía no tenemos información de visitas ni catas de esta bodega.",
       tourismWeb: "Reservas y visitas",
