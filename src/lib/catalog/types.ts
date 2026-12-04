@@ -281,3 +281,35 @@ export type Premio = {
   // Solo en las listas de bodega: el vino premiado.
   vino?: { slug: string; nombre: string };
 };
+
+// Páginas de D.O. y de uva (resumen_denominaciones, detalle_denominacion,
+// resumen_variedades y detalle_variedad).
+export type RecuentoTipo = { tipo: TipoVino; num: number };
+
+export type DenominacionResumen = DenominacionRef & {
+  comunidad: string | null;
+  num_bodegas: number;
+  num_vinos: number;
+};
+
+export type DenominacionDetalle = DenominacionResumen & {
+  descripcion: string | null;
+  web: string | null;
+  num_premiados: number;
+  tipos: RecuentoTipo[];
+  variedades: { slug: string; nombre: string; color: ColorUva | null; num: number }[];
+};
+
+export type VariedadResumen = {
+  slug: string;
+  nombre: string;
+  color: ColorUva | null;
+  sinonimos: string[];
+  num_vinos: number;
+};
+
+export type VariedadDetalle = VariedadResumen & {
+  num_bodegas: number;
+  tipos: RecuentoTipo[];
+  denominaciones: (DenominacionRef & { num: number })[];
+};

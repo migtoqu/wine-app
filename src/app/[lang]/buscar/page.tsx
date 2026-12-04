@@ -266,6 +266,14 @@ function WineResults({
                 </li>
               ))}
             </ul>
+            <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+              <NextLink href={localePath(lang, "/denominaciones")} className="font-medium text-primary underline underline-offset-4">
+                {search.browseRegions}
+              </NextLink>
+              <NextLink href={localePath(lang, "/uvas")} className="font-medium text-primary underline underline-offset-4">
+                {search.browseGrapes}
+              </NextLink>
+            </p>
           </div>
         )}
 

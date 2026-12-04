@@ -1895,6 +1895,8 @@ export type Database = {
           tipo: Database["public"]["Enums"]["tipo_vino"]
         }[]
       }
+      detalle_denominacion: { Args: { p_slug: string }; Returns: Json }
+      detalle_variedad: { Args: { p_slug: string }; Returns: Json }
       dominio_web: { Args: { url: string }; Returns: string }
       enlaces_ocultos:
         | {
@@ -2085,6 +2087,27 @@ export type Database = {
       relevancia_nombre: {
         Args: { nombre: string; qn: string }
         Returns: number
+      }
+      resumen_denominaciones: {
+        Args: never
+        Returns: {
+          comunidad: string
+          nombre: string
+          num_bodegas: number
+          num_vinos: number
+          slug: string
+          tipo: Database["public"]["Enums"]["tipo_denominacion"]
+        }[]
+      }
+      resumen_variedades: {
+        Args: never
+        Returns: {
+          color: Database["public"]["Enums"]["color_uva"]
+          nombre: string
+          num_vinos: number
+          sinonimos: string[]
+          slug: string
+        }[]
       }
       sincronizar_comprobaciones_enlace: {
         Args: never

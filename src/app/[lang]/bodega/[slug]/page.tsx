@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import NextLink from "next/link";
 import { notFound } from "next/navigation";
 import { Attribution } from "@/components/catalog/attribution";
 import { WineryAwards } from "@/components/catalog/awards";
@@ -11,6 +12,7 @@ import { BodegaActions } from "@/components/catalog/personal-actions";
 import { wineCardLabels } from "@/components/catalog/wine-card";
 import { Container } from "@/components/layout/container";
 import { Badge, EmptyState } from "@/components/ui";
+import { localePath } from "@/i18n/config";
 import { formatNumber } from "@/i18n/format";
 import { getDictionary, getLocale } from "@/i18n/server";
 import {
@@ -133,9 +135,11 @@ export default async function WineryPage({ params }: Props) {
               )}
               <div className="flex flex-wrap gap-2">
                 {bodega.denominaciones.map((d) => (
-                  <Badge key={d.slug} tone="primary">
-                    {catalog.appellationTypes[d.tipo]} {d.nombre}
-                  </Badge>
+                  <NextLink key={d.slug} href={localePath(lang, `/denominacion/${d.slug}`)} className="rounded-full hover:opacity-80">
+                    <Badge tone="primary">
+                      {catalog.appellationTypes[d.tipo]} {d.nombre}
+                    </Badge>
+                  </NextLink>
                 ))}
                 {bodega.estado === "cerrada" && <Badge tone="warning">{winery.closed}</Badge>}
               </div>
