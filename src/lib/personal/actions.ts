@@ -7,7 +7,9 @@ import { createClient } from "@/lib/supabase/server";
 import {
   ENTIDADES_FAVORITO,
   ENTIDADES_NOTA,
+  isUuid,
   parseEntity,
+  parsePuntuacion,
   validateNote,
   type NoteErrorKey,
 } from "./validation";
@@ -116,4 +118,49 @@ export async function saveNote(_prev: NoteState, form: FormData): Promise<NoteSt
 
   refresh();
   return { status: "saved", texto: parsed.texto };
+}
+
+// Fija (1–5) o quita (null) la valoración del usuario sobre un vino. Devuelve la
+// media de la comunidad ya actualizada para pintarla sin recargar.
+export async function setRating(input: {
+  lang: string;
+  vinoId: string;
+  puntuacion: number | null;
+}): Promise<{ ok: true; media: number | null; num: number } | { ok: false }> {
+  const parsed = parsePuntuacion(input.puntuacion);
+  if (!parsed.ok || !isUuid(input.vinoId)) return { ok: false };
+  const user = await requireUser({ lang: toLocale(input.lang) });
+  const supabase = await createClient();
+  const vinoId = input.vinoId.toLowerCase();
+
+  if (parsed.puntuacion === null) {
+    const { error } = await supabase
+      .from("valoraciones")
+      .delete()
+      .eq("usuario_id", user.id)
+      .eq("vino_id", vinoId);
+    if (error) return { ok: false };
+  } else {
+    // Como en las notas: la RLS solo deja editar la puntuación, así que update y, si no hay fila, insert.
+    const update = () =>
+      supabase
+        .from("valoraciones")
+        .update({ puntuacion: parsed.puntuacion! })
+        .eq("usuario_id", user.id)
+        .eq("vino_id", vinoId)
+        .select("id");
+    let result = await update();
+    if (!result.error && result.data.length === 0) {
+      const insert = await supabase
+        .from("valoraciones")
+        .insert({ usuario_id: user.id, vino_id: vinoId, puntuacion: parsed.puntuacion });
+      if (insert.error?.code === "23505") result = await update();
+      else if (insert.error) return { ok: false };
+    }
+    if (result.error) return { ok: false };
+  }
+
+  const media = await supabase.rpc("valoracion_comunidad", { p_vino: vinoId }).single();
+  if (media.error) return { ok: true, media: null, num: 0 };
+  return { ok: true, media: media.data.media === null ? null : Number(media.data.media), num: media.data.num };
 }

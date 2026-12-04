@@ -4,7 +4,8 @@ import { buttonStyles } from "@/components/ui";
 import { localePath, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/server";
 import { loginPathWithNext } from "@/lib/auth/routes";
-import { getBodegaPersonal, getCavaDeVino, getVinoPersonal } from "@/lib/personal/queries";
+import { RatingInput } from "@/components/personal/rating-input";
+import { getBodegaPersonal, getCavaDeVino, getValoracionVino, getVinoPersonal } from "@/lib/personal/queries";
 import { NoteEditor, UserActions, UserActionsFallback } from "./user-actions";
 
 // Server Components que leen el estado del usuario (favorito y notas). Las
@@ -28,6 +29,7 @@ export function VinoActions({
         labels={labels}
         cava={dict.cava}
         catas={dict.catas}
+        ratingLabels={dict.catalog.rating}
         vinoId={vinoId}
         slug={slug}
         anadaIds={anadaIds}
@@ -41,6 +43,7 @@ async function VinoActionsInner({
   labels,
   cava,
   catas,
+  ratingLabels,
   vinoId,
   slug,
   anadaIds,
@@ -49,50 +52,53 @@ async function VinoActionsInner({
   labels: Dictionary["catalog"]["userActions"];
   cava: Dictionary["cava"];
   catas: Dictionary["catas"];
+  ratingLabels: Dictionary["catalog"]["rating"];
   vinoId: string;
   slug: string;
   anadaIds: string[];
 }) {
-  const [state, enCava] = await Promise.all([getVinoPersonal(vinoId, anadaIds), getCavaDeVino(vinoId)]);
+  const [state, enCava, valoracion] = await Promise.all([
+    getVinoPersonal(vinoId, anadaIds),
+    getCavaDeVino(vinoId),
+    getValoracionVino(vinoId),
+  ]);
   return (
-    <UserActions
-      tipo="vino"
-      id={vinoId}
-      favorite={state.favorite}
-      note={state.note}
-      lang={lang}
-      signedIn={state.signedIn}
-      loginHref={loginPathWithNext(lang, localePath(lang, `/vino/${slug}`))}
-      labels={labels}
-    >
-      {state.signedIn && (
-        <NextLink
-          href={`${localePath(lang, "/yo/cava/nueva")}?vino=${encodeURIComponent(slug)}`}
-          className={buttonStyles({ variant: "secondary", size: "sm" })}
-          title={enCava ? cava.inCava(enCava) : undefined}
-        >
-          {cava.addToCava}
-          {enCava ? ` (${enCava})` : ""}
-        </NextLink>
-      )}
-      {state.signedIn && (
-        <NextLink
-          href={`${localePath(lang, "/yo/catas/nueva")}?vino=${encodeURIComponent(slug)}`}
-          className={buttonStyles({ variant: "secondary", size: "sm" })}
-        >
-          {catas.wineNotes.add}
-        </NextLink>
-      )}
-    </UserActions>
+    <div className="flex flex-col gap-3">
+      {valoracion && <RatingInput lang={lang} vinoId={vinoId} initial={valoracion} labels={ratingLabels} />}
+      <UserActions
+        tipo="vino"
+        id={vinoId}
+        favorite={state.favorite}
+        note={state.note}
+        lang={lang}
+        signedIn={state.signedIn}
+        loginHref={loginPathWithNext(lang, localePath(lang, `/vino/${slug}`))}
+        labels={labels}
+      >
+        {state.signedIn && (
+          <NextLink
+            href={`${localePath(lang, "/yo/cava/nueva")}?vino=${encodeURIComponent(slug)}`}
+            className={buttonStyles({ variant: "secondary", size: "sm" })}
+            title={enCava ? cava.inCava(enCava) : undefined}
+          >
+            {cava.addToCava}
+            {enCava ? ` (${enCava})` : ""}
+          </NextLink>
+        )}
+        {state.signedIn && (
+          <NextLink
+            href={`${localePath(lang, "/yo/catas/nueva")}?vino=${encodeURIComponent(slug)}`}
+            className={buttonStyles({ variant: "secondary", size: "sm" })}
+          >
+            {catas.wineNotes.add}
+          </NextLink>
+        )}
+      </UserActions>
+    </div>
   );
 }
 
-export function BodegaActions({
-  lang,
-  dict,
-  bodegaId,
-  slug,
-}: Props & { bodegaId: string; slug: string }) {
+export function BodegaActions({ lang, dict, bodegaId, slug }: Props & { bodegaId: string; slug: string }) {
   const labels = dict.catalog.userActions;
   return (
     <Suspense fallback={<UserActionsFallback labels={labels} />}>

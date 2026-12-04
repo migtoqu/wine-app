@@ -15,7 +15,15 @@ import {
   type Orden,
   type TipoFiltro,
 } from "@/lib/personal/favorites";
-import { getFavoritos, getNotasRecientes, type FavoritoItem, type NotaItem } from "@/lib/personal/queries";
+import { RatingStars } from "@/components/personal/rating-stars";
+import {
+  getFavoritos,
+  getMisValoraciones,
+  getNotasRecientes,
+  type FavoritoItem,
+  type NotaItem,
+  type ValoracionItem,
+} from "@/lib/personal/queries";
 
 // Mi espacio (§5.6): favoritos y notas recientes. Todo depende de la sesión, así
 // que la cabecera es estática y el resto va en <Suspense>.
@@ -71,11 +79,16 @@ async function Space({ searchParams }: Pick<PageProps<"/[lang]/yo">, "searchPara
   await requireUser({ next: localePath(lang, "/yo") });
   const [dict, params] = await Promise.all([getDictionary(), searchParams]);
   const view = parseFavoritesParams(params);
-  const [favoritos, notas] = await Promise.all([getFavoritos(), getNotasRecientes()]);
+  const [favoritos, notas, valoraciones] = await Promise.all([
+    getFavoritos(),
+    getNotasRecientes(),
+    getMisValoraciones(),
+  ]);
 
   return (
     <>
       <Favorites lang={lang} dict={dict} view={view} items={favoritos} />
+      <Ratings lang={lang} dict={dict} items={valoraciones} />
       <Notes lang={lang} dict={dict} items={notas} />
     </>
   );
@@ -224,6 +237,35 @@ function FavoriteRow({ lang, dict, item }: { lang: Locale; dict: Dictionary; ite
       </Link>
       {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
     </div>
+  );
+}
+
+// Solo aparece si hay alguna: se valora desde la ficha del vino.
+function Ratings({ lang, dict, items }: { lang: Locale; dict: Dictionary; items: ValoracionItem[] }) {
+  if (items.length === 0) return null;
+  const t = dict.space.ratings;
+  return (
+    <section aria-labelledby="ratings-heading" className="flex flex-col gap-4">
+      <h2 id="ratings-heading" className="text-2xl font-semibold">
+        {t.title}
+      </h2>
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {items.map((v) => (
+          <li
+            key={v.id}
+            className="flex items-center justify-between gap-3 rounded-card border border-border bg-surface px-4 py-3"
+          >
+            <span className="flex min-w-0 flex-col">
+              <Link href={localePath(lang, `/vino/${v.vino.slug}`)} className="truncate font-semibold">
+                {v.vino.nombre}
+              </Link>
+              <span className="truncate text-sm text-muted">{v.vino.bodega.nombre}</span>
+            </span>
+            <RatingStars value={v.puntuacion} label={t.stars(v.puntuacion)} className="text-lg" />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

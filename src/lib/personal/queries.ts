@@ -36,6 +36,31 @@ export async function getVinoPersonal(vinoId: string, anadaIds: string[]): Promi
   };
 }
 
+export type ValoracionVino = {
+  // La del usuario (null si no ha valorado).
+  mia: number | null;
+  // Media de la comunidad (redondeada a una décima) y número de valoraciones.
+  media: number | null;
+  num: number;
+};
+
+// Valoración del usuario y media de la comunidad. Sin sesión, null (la media
+// solo la ven los usuarios con sesión, como el resto del espacio personal).
+export async function getValoracionVino(vinoId: string): Promise<ValoracionVino | null> {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const supabase = await createClient();
+  const [mia, media] = await Promise.all([
+    supabase.from("valoraciones").select("puntuacion").eq("vino_id", vinoId).maybeSingle(),
+    supabase.rpc("valoracion_comunidad", { p_vino: vinoId }).single(),
+  ]);
+  return {
+    mia: mia.data?.puntuacion ?? null,
+    media: media.data?.media == null ? null : Number(media.data.media),
+    num: media.data?.num ?? 0,
+  };
+}
+
 export async function getBodegaPersonal(bodegaId: string): Promise<PersonalState> {
   const user = await getCurrentUser();
   if (!user) return SIGNED_OUT;
@@ -269,4 +294,23 @@ export async function getNotasCataDeVino(vinoId: string): Promise<NotaCataVino[]
     .limit(100);
   if (error) return [];
   return [...data].sort((a, b) => b.cata.fecha.localeCompare(a.cata.fecha));
+}
+
+export type ValoracionItem = {
+  id: string;
+  puntuacion: number;
+  updated_at: string;
+  vino: { slug: string; nombre: string; bodega: { nombre: string } };
+};
+
+// Valoraciones del usuario, las más recientes primero.
+export async function getMisValoraciones(): Promise<ValoracionItem[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("valoraciones")
+    .select("id, puntuacion, updated_at, vino:vinos!inner(slug, nombre, bodega:bodegas!inner(nombre))")
+    .order("updated_at", { ascending: false })
+    .limit(200);
+  if (error) throw new Error(`getMisValoraciones: ${error.message}`);
+  return data;
 }

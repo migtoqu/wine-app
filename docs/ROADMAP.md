@@ -98,7 +98,7 @@ Objetivo: el grupo de invitados puede buscar vinos y bodegas reales y guardar fa
 
 ## Fase 3 — Espacio personal completo y comunidad (P1)
 
-- [ ] Rating 1–5 y media comunitaria
+- [x] Rating 1–5 y media comunitaria
 - [ ] Listas personalizadas (crear, ordenar, renombrar, borrar)
 - [ ] Compartir lista por enlace revocable (`/lista/[token]`)
 - [ ] Diario de catas con foto (Supabase Storage, privada, comprimida)

@@ -15,6 +15,8 @@
 
 ## ✅ Hecho el 2026-12-04
 
+- **Valoraciones 1–5 y media de la comunidad**: tabla `valoraciones` (una por usuario y vino, RLS propia) y `valoracion_comunidad()` (solo agregados, con sesión). En la ficha del vino, cinco estrellas optimistas (pulsar la marcada la quita) y «Media de la comunidad: 4,0 de 5 · 3 valoraciones»; en `/yo`, «Mis valoraciones». Las fusiones de vinos las mueven al superviviente. Migración `20261204110000` aplicada.
+
 - **Páginas de D.O. y de uva**: `/denominaciones` (las 149, por tipo; las que no tienen bodegas, en gris), `/denominacion/[slug]` (bodegas, vinos y premiados; vinos por tipo; uvas más usadas; muestra de bodegas y vinos con enlace al buscador), `/uvas` (por color) y `/uva/[slug]` (sinónimos, tipos de vino, D.O. donde más aparece y muestra de vinos). Las D.O. y uvas de las fichas enlazan a ellas, y el buscador ofrece «Explorar por D.O.» y «por uva». Migración `20261204100000` (cuatro funciones de lectura) aplicada.
 
 ## ✅ Hecho el 2026-11-30
@@ -58,7 +60,6 @@
 ## 🟡 Producto — Fase 3
 
 - [ ] Diario de catas: **hecha la primera versión** (`/yo/catas`, migraciones `20261130100000` y `20261130100100` aplicadas): fecha, lugar, nombre opcional, bodegas participantes, vinos con comentario y valoración 1–5 opcional, notas generales; lista por meses, calendario mensual en cuadrícula (`?vista=calendario`) y bloque «Notas de la cata» en la ficha del vino con botón «Apuntar en una cata». **Falta**: foto, descontar la botella de Mi cava al catar y mostrar las catas en la ficha de bodega
-- [ ] Rating 1–5 y media comunitaria
 - [ ] Listas personalizadas y compartir por enlace revocable
 - [ ] Recomendaciones por reglas en `/yo`
 - [ ] Sugerir correcciones / vino o bodega nuevos + moderación en admin
