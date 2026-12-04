@@ -563,6 +563,8 @@ export async function getMuestraVinos(
   "use cache";
   cacheLife("catalogo");
   cacheTag(CATALOG_TAG);
+  const slug = filtro.denominacion ?? filtro.variedad;
+  if (!slug || !isValidSlug(slug)) return { items: [], total: 0 };
   const { data, error } = await createPublicClient().rpc("listar_vinos", {
     ...(filtro.denominacion ? { denominaciones: [filtro.denominacion] } : {}),
     ...(filtro.variedad ? { variedades: [filtro.variedad] } : {}),
@@ -577,6 +579,7 @@ export async function getMuestraBodegas(denominacion: string, limite = 6): Promi
   "use cache";
   cacheLife("catalogo");
   cacheTag(CATALOG_TAG);
+  if (!isValidSlug(denominacion)) return [];
   const { data, error } = await createPublicClient().rpc("listar_bodegas", { denominacion, limite });
   if (error) throw new Error(`listar_bodegas(muestra): ${error.message}`);
   return data;
