@@ -15,6 +15,8 @@
 
 ## ✅ Hecho el 2026-12-04
 
+- **RGPD**: en Ajustes, «Tus datos». «Descargar mis datos» (`/api/yo/exportar`) baja un JSON con perfil, preferencias, favoritos, notas, valoraciones, Mi cava y catas (con los nombres del catálogo). «Borrar mi cuenta» pide escribir BORRAR, borra las fotos de Mi cava en Storage y llama a `borrar_mi_cuenta()` (migración `20261204120000`, aplicada): en cascada se va todo lo suyo y la invitación con su email; no deja borrarse al último admin.
+
 - **Valoraciones 1–5 y media de la comunidad**: tabla `valoraciones` (una por usuario y vino, RLS propia) y `valoracion_comunidad()` (solo agregados, con sesión). En la ficha del vino, cinco estrellas optimistas (pulsar la marcada la quita) y «Media de la comunidad: 4,0 de 5 · 3 valoraciones»; en `/yo`, «Mis valoraciones». Las fusiones de vinos las mueven al superviviente. Migración `20261204110000` aplicada.
 
 - **Páginas de D.O. y de uva**: `/denominaciones` (las 149, por tipo; las que no tienen bodegas, en gris), `/denominacion/[slug]` (bodegas, vinos y premiados; vinos por tipo; uvas más usadas; muestra de bodegas y vinos con enlace al buscador), `/uvas` (por color) y `/uva/[slug]` (sinónimos, tipos de vino, D.O. donde más aparece y muestra de vinos). Las D.O. y uvas de las fichas enlazan a ellas, y el buscador ofrece «Explorar por D.O.» y «por uva». Migración `20261204100000` (cuatro funciones de lectura) aplicada.
@@ -63,7 +65,6 @@
 - [ ] Listas personalizadas y compartir por enlace revocable
 - [ ] Recomendaciones por reglas en `/yo`
 - [ ] Sugerir correcciones / vino o bodega nuevos + moderación en admin
-- [ ] RGPD: exportar mis datos y borrar mi cuenta
 - [ ] **Reconocimiento de botellas**: hacer una foto con el móvil y que la app identifique la botella. Dos vías posibles para la primera iteración:
   1. OCR: leer el nombre del vino y la bodega en la etiqueta y buscarlos en el buscador.
   2. ML de imagen: buscar la botella más parecida entre las que ya tenemos registradas.

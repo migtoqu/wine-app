@@ -765,6 +765,24 @@ const en = {
     precioMax: "Maximum",
     save: "Save",
     saved: "Changes saved.",
+    data: {
+      title: "Your data",
+      exportText:
+        "Download everything we store about you as a JSON file: profile, preferences, favourites, notes, ratings, My cellar and tasting diary.",
+      exportCta: "Download my data",
+      deleteTitle: "Delete my account",
+      deleteText:
+        "Your account and everything in it are deleted for good: favourites, notes, ratings, My cellar (with its photos) and the tasting diary. This can't be undone.",
+      deleteConfirmLabel: "Type DELETE to confirm",
+      deleteWord: "DELETE",
+      deleteCta: "Delete my account for good",
+      deleting: "Deleting…",
+      errors: {
+        confirm: "Type DELETE, in capitals, to confirm.",
+        lastAdmin: "You're the only admin: make someone else an admin in /admin/usuarios first.",
+        generic: "We couldn't delete the account. Please try again.",
+      },
+    },
   },
 } satisfies Dictionary;
 

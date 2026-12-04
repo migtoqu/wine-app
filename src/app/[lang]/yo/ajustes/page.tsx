@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AccountData } from "@/components/auth/account-data";
 import { ProfileForm, WinePrefsForm, type SettingsLabels } from "@/components/auth/settings-forms";
 import { FormFallback } from "@/components/auth/auth-shell";
 import { Container } from "@/components/layout/container";
@@ -91,6 +92,11 @@ async function SettingsContent({ lang, labels }: { lang: Locale; labels: Setting
             variedades={variedades.data ?? []}
             denominaciones={denominaciones.data ?? []}
           />
+        </CardBody>
+      </Card>
+      <Card>
+        <CardBody>
+          <AccountData lang={lang} labels={labels.data} />
         </CardBody>
       </Card>
     </div>

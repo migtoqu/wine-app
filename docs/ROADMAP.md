@@ -106,7 +106,7 @@ Objetivo: el grupo de invitados puede buscar vinos y bodegas reales y guardar fa
 - [ ] Recomendaciones por reglas en `/yo`
 - [ ] Sugerir corrección y proponer vino/bodega nuevo
 - [ ] Moderación de sugerencias en admin; el usuario ve su estado
-- [ ] RGPD: exportar mis datos y borrar mi cuenta
+- [x] RGPD: exportar mis datos y borrar mi cuenta (Ajustes → Tus datos)
 
 **Criterio de salida:** un usuario puede usar la app como su diario y cava de vinos de forma habitual.
 
