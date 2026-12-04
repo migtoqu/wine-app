@@ -102,7 +102,7 @@ Objetivo: el grupo de invitados puede buscar vinos y bodegas reales y guardar fa
 - [ ] Listas personalizadas (crear, ordenar, renombrar, borrar)
 - [ ] Compartir lista por enlace revocable (`/lista/[token]`)
 - [ ] Diario de catas con foto (Supabase Storage, privada, comprimida)
-- [x] Mi cava: inventario (`/yo/cava`): cantidad, formato, compra, tienda, ubicación, ventana de consumo, «Abrir una»; vinos del catálogo o fuera de él. Falta descontar al registrar una cata (llegará con el diario)
+- [x] Mi cava: inventario (`/yo/cava`): cantidad, formato, compra, tienda, ubicación, ventana de consumo, «Abrir una»; vinos del catálogo o fuera de él. Desde una cata se descuenta una botella con «Descontar una botella»
 - [ ] Recomendaciones por reglas en `/yo`
 - [ ] Sugerir corrección y proponer vino/bodega nuevo
 - [ ] Moderación de sugerencias en admin; el usuario ve su estado

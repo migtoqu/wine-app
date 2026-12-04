@@ -184,6 +184,18 @@ const es = {
       day: (fecha: string, n: number) => (n === 0 ? fecha : `${fecha}: ${n === 1 ? "1 cata" : `${n} catas`}`),
       more: (n: number) => `+${n} más`,
     },
+    cellar: {
+      inCellar: "En Mi cava: {n}",
+      discount: "Descontar una botella",
+      discountLabel: "Descontar una botella de {vino} de Mi cava",
+      discounted: "Descontada. En Mi cava: {n}",
+      error: "No se ha podido descontar.",
+    },
+    winery: {
+      title: "Tus catas en esta bodega",
+      hint: "Catas de tu diario en las que estuvo esta bodega o probaste sus vinos. Solo lo ves tú.",
+      add: "Apuntar una cata",
+    },
     wineNotes: {
       title: "Notas de la cata",
       hint: "Lo que apuntaste de este vino en tu diario de catas. Solo lo ves tú.",

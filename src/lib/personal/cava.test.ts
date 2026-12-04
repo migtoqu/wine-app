@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cavaTotals, drinkWindow, parseFoto, validateCava } from "./cava";
+import { cavaTotals, drinkWindow, elegirLote, parseFoto, validateCava } from "./cava";
 
 function form(values: Record<string, string>) {
   const f = new FormData();
@@ -121,5 +121,25 @@ describe("parseFoto", () => {
     expect(parseFoto(withFile(new File(["x"], "a.gif", { type: "image/gif" })))).toEqual({ ok: false, error: "photo" });
     const big = new File([new Uint8Array(2 * 1024 * 1024 + 1)], "a.jpg", { type: "image/jpeg" });
     expect(parseFoto(withFile(big))).toEqual({ ok: false, error: "photo" });
+  });
+});
+
+describe("elegirLote", () => {
+  const lotes = [
+    { id: "a", vino_id: "v1", anio: 2018, cantidad: 2 },
+    { id: "b", vino_id: "v1", anio: 2020, cantidad: 1 },
+    { id: "c", vino_id: "v1", anio: null, cantidad: 6 },
+    { id: "d", vino_id: "v2", anio: 2020, cantidad: 3 },
+  ];
+  it("prefiere la misma añada", () => {
+    expect(elegirLote(lotes, "v1", 2020)?.id).toBe("b");
+  });
+  it("sin esa añada (o sin añada), el lote con más botellas del vino", () => {
+    expect(elegirLote(lotes, "v1", 2015)?.id).toBe("c");
+    expect(elegirLote(lotes, "v1", null)?.id).toBe("c");
+  });
+  it("null si el vino no está en la cava o no quedan botellas", () => {
+    expect(elegirLote(lotes, "v3", null)).toBeNull();
+    expect(elegirLote([{ id: "x", vino_id: "v1", anio: null, cantidad: 0 }], "v1", null)).toBeNull();
   });
 });

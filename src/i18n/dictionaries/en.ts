@@ -184,6 +184,18 @@ const en = {
       day: (fecha: string, n: number) => (n === 0 ? fecha : `${fecha}: ${n === 1 ? "1 tasting" : `${n} tastings`}`),
       more: (n: number) => `+${n} more`,
     },
+    cellar: {
+      inCellar: "In My cellar: {n}",
+      discount: "Take one bottle out",
+      discountLabel: "Take one bottle of {vino} out of My cellar",
+      discounted: "Taken out. In My cellar: {n}",
+      error: "Couldn't update My cellar.",
+    },
+    winery: {
+      title: "Your tastings at this winery",
+      hint: "Tastings from your diary where this winery was present or you tried its wines. Only you can see this.",
+      add: "Log a tasting",
+    },
     wineNotes: {
       title: "Tasting notes",
       hint: "What you wrote about this wine in your tasting diary. Only you can see it.",

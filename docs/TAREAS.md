@@ -15,6 +15,8 @@
 
 ## ✅ Hecho el 2026-12-04
 
+- **Diario de catas y Mi cava**: «Descontar una botella» en los vinos de una cata que están en Mi cava; «Tus catas en esta bodega» y «Apuntar una cata» en la ficha de bodega.
+
 - **RGPD**: en Ajustes, «Tus datos». «Descargar mis datos» (`/api/yo/exportar`) baja un JSON con perfil, preferencias, favoritos, notas, valoraciones, Mi cava y catas (con los nombres del catálogo). «Borrar mi cuenta» pide escribir BORRAR, borra las fotos de Mi cava en Storage y llama a `borrar_mi_cuenta()` (migración `20261204120000`, aplicada): en cascada se va todo lo suyo y la invitación con su email; no deja borrarse al último admin.
 
 - **Valoraciones 1–5 y media de la comunidad**: tabla `valoraciones` (una por usuario y vino, RLS propia) y `valoracion_comunidad()` (solo agregados, con sesión). En la ficha del vino, cinco estrellas optimistas (pulsar la marcada la quita) y «Media de la comunidad: 4,0 de 5 · 3 valoraciones»; en `/yo`, «Mis valoraciones». Las fusiones de vinos las mueven al superviviente. Migración `20261204110000` aplicada.
@@ -61,7 +63,7 @@
 
 ## 🟡 Producto — Fase 3
 
-- [ ] Diario de catas: **hecha la primera versión** (`/yo/catas`, migraciones `20261130100000` y `20261130100100` aplicadas): fecha, lugar, nombre opcional, bodegas participantes, vinos con comentario y valoración 1–5 opcional, notas generales; lista por meses, calendario mensual en cuadrícula (`?vista=calendario`) y bloque «Notas de la cata» en la ficha del vino con botón «Apuntar en una cata». **Falta**: foto, descontar la botella de Mi cava al catar y mostrar las catas en la ficha de bodega
+- [ ] Diario de catas: **hecha la primera versión** (`/yo/catas`, migraciones `20261130100000` y `20261130100100` aplicadas): fecha, lugar, nombre opcional, bodegas participantes, vinos con comentario y valoración 1–5 opcional, notas generales; lista por meses, calendario mensual en cuadrícula (`?vista=calendario`) y bloque «Notas de la cata» en la ficha del vino con botón «Apuntar en una cata». en cada vino de una cata que esté en Mi cava, «Descontar una botella» (del lote de la misma añada o el que más tenga); «Tus catas en esta bodega» en la ficha de bodega y botón «Apuntar una cata» (`/yo/catas/nueva?bodega=slug`). **Falta**: foto
 - [ ] Listas personalizadas y compartir por enlace revocable
 - [ ] Recomendaciones por reglas en `/yo`
 - [ ] Sugerir correcciones / vino o bodega nuevos + moderación en admin

@@ -1,5 +1,6 @@
 import "server-only";
 import { getCurrentUser } from "@/lib/auth/server";
+import type { LoteCava } from "./cava";
 import { createClient } from "@/lib/supabase/server";
 
 // Lecturas del espacio personal. Usan el cliente con la sesión del usuario, así
@@ -313,4 +314,52 @@ export async function getMisValoraciones(): Promise<ValoracionItem[]> {
     .limit(200);
   if (error) throw new Error(`getMisValoraciones: ${error.message}`);
   return data;
+}
+
+
+// Lotes de Mi cava de estos vinos, también los vacíos (para «Descontar de Mi cava» en una cata).
+export async function getLotesCava(vinoIds: string[]): Promise<LoteCava[]> {
+  if (vinoIds.length === 0) return [];
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("cava")
+    .select("id, vino_id, anio, cantidad")
+    .in("vino_id", vinoIds);
+  if (error) return [];
+  return data.flatMap((l) => (l.vino_id ? [{ ...l, vino_id: l.vino_id }] : []));
+}
+
+export type CataDeBodega = {
+  id: string;
+  fecha: string;
+  titulo: string | null;
+  lugar: string | null;
+  vinos: { id: string; nombre: string; anio: number | null; valoracion: number | null; comentario: string | null }[];
+};
+
+// Catas del usuario en las que estuvo la bodega o se cató alguno de sus vinos. Sin sesión, null.
+export async function getCatasDeBodega(bodegaId: string): Promise<CataDeBodega[] | null> {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const supabase = await createClient();
+  const [porBodega, porVino] = await Promise.all([
+    supabase.from("cata_bodegas").select("cata_id").eq("bodega_id", bodegaId).limit(200),
+    supabase.from("cata_vinos").select("cata_id").eq("bodega_id", bodegaId).limit(500),
+  ]);
+  const ids = [...new Set([...(porBodega.data ?? []), ...(porVino.data ?? [])].map((r) => r.cata_id))];
+  if (ids.length === 0) return [];
+  const { data, error } = await supabase
+    .from("catas")
+    .select("id, fecha, titulo, lugar, vinos:cata_vinos(id, nombre, anio, valoracion, comentario, bodega_id, orden)")
+    .in("id", ids)
+    .order("fecha", { ascending: false })
+    .limit(50);
+  if (error) return [];
+  return data.map(({ vinos, ...c }) => ({
+    ...c,
+    vinos: [...vinos]
+      .filter((v) => v.bodega_id === bodegaId)
+      .sort((a, b) => a.orden - b.orden)
+      .map(({ id, nombre, anio, valoracion, comentario }) => ({ id, nombre, anio, valoracion, comentario })),
+  }));
 }

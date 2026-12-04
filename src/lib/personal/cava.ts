@@ -251,3 +251,14 @@ export function cavaFormLabels(dict: Dictionary): CavaFormLabels {
     agings: catalog.agings,
   };
 }
+
+export type LoteCava = { id: string; vino_id: string; anio: number | null; cantidad: number };
+
+// El lote del que descontar al catar un vino: el de la misma añada si lo hay; si no, el que más tenga.
+export function elegirLote(lotes: LoteCava[], vinoId: string, anio: number | null): LoteCava | null {
+  const delVino = lotes.filter((l) => l.vino_id === vinoId && l.cantidad > 0);
+  if (delVino.length === 0) return null;
+  const mismaAnada = anio === null ? [] : delVino.filter((l) => l.anio === anio);
+  const pool = mismaAnada.length > 0 ? mismaAnada : delVino;
+  return [...pool].sort((a, b) => b.cantidad - a.cantidad || a.id.localeCompare(b.id))[0];
+}
