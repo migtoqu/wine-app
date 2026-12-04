@@ -21,6 +21,11 @@ export function formatNumber(
   return new Intl.NumberFormat(intlLocale[lang], options).format(value);
 }
 
+// "A, B y C" / "A, B and C".
+export function formatList(lang: Locale, items: string[]): string {
+  return new Intl.ListFormat(intlLocale[lang], { style: "long", type: "conjunction" }).format(items);
+}
+
 export function formatDate(
   lang: Locale,
   date: Date | string | number,

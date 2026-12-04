@@ -8,7 +8,9 @@ import type {
   BodegaMapa,
   BodegaListItem,
   CatalogImage,
+  DenominacionDetalle,
   DenominacionRef,
+  DenominacionResumen,
   FilterOption,
   Oferta,
   Premio,
@@ -16,6 +18,8 @@ import type {
   Resumen,
   SearchSuggestion,
   ServicioBodega,
+  VariedadDetalle,
+  VariedadResumen,
   VinoFicha,
   VinoListItem,
 } from "./types";
@@ -508,5 +512,72 @@ export async function getMapaBodegas(): Promise<BodegaMapa[]> {
     if (error.code === "PGRST202") return [];
     throw new Error(`mapa_bodegas: ${error.message}`);
   }
+  return data;
+}
+
+// Índice de D.O. con sus recuentos (≈150 filas).
+export async function getDenominaciones(): Promise<DenominacionResumen[]> {
+  "use cache";
+  cacheLife("catalogo");
+  cacheTag(CATALOG_TAG, "denominaciones");
+  const { data, error } = await createPublicClient().rpc("resumen_denominaciones");
+  if (error) throw new Error(`resumen_denominaciones: ${error.message}`);
+  return data;
+}
+
+export async function getDenominacion(slug: string): Promise<DenominacionDetalle | null> {
+  "use cache";
+  cacheLife("catalogo");
+  cacheTag(CATALOG_TAG, `denominacion:${slug}`);
+  if (!isValidSlug(slug)) return null;
+  const { data, error } = await createPublicClient().rpc("detalle_denominacion", { p_slug: slug });
+  if (error) throw new Error(`detalle_denominacion(${slug}): ${error.message}`);
+  return (data as DenominacionDetalle | null) ?? null;
+}
+
+// Índice de variedades de uva con el número de vinos que las llevan (≈60 filas).
+export async function getVariedades(): Promise<VariedadResumen[]> {
+  "use cache";
+  cacheLife("catalogo");
+  cacheTag(CATALOG_TAG, "variedades");
+  const { data, error } = await createPublicClient().rpc("resumen_variedades");
+  if (error) throw new Error(`resumen_variedades: ${error.message}`);
+  return data;
+}
+
+export async function getVariedad(slug: string): Promise<VariedadDetalle | null> {
+  "use cache";
+  cacheLife("catalogo");
+  cacheTag(CATALOG_TAG, `variedad:${slug}`);
+  if (!isValidSlug(slug)) return null;
+  const { data, error } = await createPublicClient().rpc("detalle_variedad", { p_slug: slug });
+  if (error) throw new Error(`detalle_variedad(${slug}): ${error.message}`);
+  return (data as VariedadDetalle | null) ?? null;
+}
+
+// Muestra de vinos o bodegas para una página de D.O. o de uva (la lista completa va al buscador).
+export async function getMuestraVinos(
+  filtro: { denominacion?: string; variedad?: string },
+  limite = 8,
+): Promise<Paged<VinoListItem>> {
+  "use cache";
+  cacheLife("catalogo");
+  cacheTag(CATALOG_TAG);
+  const { data, error } = await createPublicClient().rpc("listar_vinos", {
+    ...(filtro.denominacion ? { denominaciones: [filtro.denominacion] } : {}),
+    ...(filtro.variedad ? { variedades: [filtro.variedad] } : {}),
+    orden: "novedad",
+    limite,
+  });
+  if (error) throw new Error(`listar_vinos(muestra): ${error.message}`);
+  return { items: data, total: data[0]?.total ?? 0 };
+}
+
+export async function getMuestraBodegas(denominacion: string, limite = 6): Promise<BodegaListItem[]> {
+  "use cache";
+  cacheLife("catalogo");
+  cacheTag(CATALOG_TAG);
+  const { data, error } = await createPublicClient().rpc("listar_bodegas", { denominacion, limite });
+  if (error) throw new Error(`listar_bodegas(muestra): ${error.message}`);
   return data;
 }

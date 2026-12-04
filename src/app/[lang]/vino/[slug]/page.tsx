@@ -91,9 +91,11 @@ export default async function WinePage({ params, searchParams }: Props) {
                 <Badge tone="primary">{catalog.wineTypes[vino.tipo]}</Badge>
                 {vino.crianza && <Badge tone="accent">{catalog.agings[vino.crianza]}</Badge>}
                 {vino.denominacion && (
-                  <Badge>
-                    {catalog.appellationTypes[vino.denominacion.tipo]} {vino.denominacion.nombre}
-                  </Badge>
+                  <NextLink href={localePath(lang, `/denominacion/${vino.denominacion.slug}`)} className="rounded-full hover:opacity-80">
+                    <Badge>
+                      {catalog.appellationTypes[vino.denominacion.tipo]} {vino.denominacion.nombre}
+                    </Badge>
+                  </NextLink>
                 )}
               </div>
             </header>
@@ -369,12 +371,14 @@ function VintageDetails({
             <ul className="flex flex-wrap gap-2">
               {anada.variedades.map((v) => (
                 <li key={v.slug}>
-                  <Badge className="text-sm">
-                    {v.nombre}
-                    {v.porcentaje !== null && (
-                      <span className="ml-1.5 font-normal">{formatPercent(lang, v.porcentaje)}</span>
-                    )}
-                  </Badge>
+                  <NextLink href={localePath(lang, `/uva/${v.slug}`)} className="rounded-full hover:opacity-80">
+                    <Badge className="text-sm">
+                      {v.nombre}
+                      {v.porcentaje !== null && (
+                        <span className="ml-1.5 font-normal">{formatPercent(lang, v.porcentaje)}</span>
+                      )}
+                    </Badge>
+                  </NextLink>
                 </li>
               ))}
             </ul>

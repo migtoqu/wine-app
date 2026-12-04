@@ -13,6 +13,10 @@
 - [ ] Ampliar **cobertura de D.O.**: hoy 25 cargadas, 27 con scraper (el 2026-11-27 se añadieron Penedès, Jerez, Ribeiro, Cava, La Mancha, Jumilla, Somontano, Empordà, Ribera del Guadiana, Calatayud, Alicante, Costers del Segre, Monterrei, Bullas, Arlanza, León, Yecla, Binissalem y Cariñena). Aplazadas por no tener directorio con datos en el HTML: Valdepeñas, Utiel-Requena, Campo de Borja, Montilla-Moriles y Montsant. Manchuela perdió su dominio (hoy es spam). Rías Baixas sigue dando 403 a nuestro UA. **Costers del Segre y Cariñena** funcionan desde aquí pero desde GitHub Actions devuelven un listado vacío (200 sin bodegas: probable filtro a IPs de nube); no se elude: queda pendiente ver si es pasajero o pedir acceso.
 - [ ] Nombres alternativos de bodega en el buscador (marca vs. razón social).
 
+## ✅ Hecho el 2026-12-04
+
+- **Páginas de D.O. y de uva**: `/denominaciones` (las 149, por tipo; las que no tienen bodegas, en gris), `/denominacion/[slug]` (bodegas, vinos y premiados; vinos por tipo; uvas más usadas; muestra de bodegas y vinos con enlace al buscador), `/uvas` (por color) y `/uva/[slug]` (sinónimos, tipos de vino, D.O. donde más aparece y muestra de vinos). Las D.O. y uvas de las fichas enlazan a ellas, y el buscador ofrece «Explorar por D.O.» y «por uva». Migración `20261204100000` (cuatro funciones de lectura) aplicada.
+
 ## ✅ Hecho el 2026-11-30
 
 - **Decanter World Wine Awards** (#93): fuente `decanter` con el JSON público de resultados de España por edición. Carga histórica 2018–2026: 17.361 premios leídos, **7.261 enlazados** (2.891 vinos creados en bodegas inequívocas), 102 a revisión y 9.998 pendientes. Mensual el día 16.
@@ -50,7 +54,6 @@
 - [ ] Reseñas externas (extracto + enlace)
 - [ ] Ubicación de referencia guardada del usuario («cerca de mí» ya funciona en `/mapa`)
 - [ ] Filtros de tienda, puntuación, premios y servicios (precio ya hecho)
-- [ ] Páginas de D.O. y de variedad de uva
 
 ## 🟡 Producto — Fase 3
 
