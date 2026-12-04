@@ -54,14 +54,14 @@ declare
   got text[];
   esperado text[];
   casos jsonb := jsonb_build_array(
-    jsonb_build_object('n', 'sin filtros', 'args', '{}', 'ok', '{filtros-a,filtros-b,filtros-c,filtros-d}'),
-    jsonb_build_object('n', 'puntos 90', 'args', '{"puntos_min":90}', 'ok', '{filtros-a}'),
-    jsonb_build_object('n', 'puntos 85 (17/20)', 'args', '{"puntos_min":85}', 'ok', '{filtros-a,filtros-b}'),
-    jsonb_build_object('n', 'medalla cualquiera', 'args', '{"medalla":"cualquiera"}', 'ok', '{filtros-a,filtros-b}'),
-    jsonb_build_object('n', 'medalla oro', 'args', '{"medalla":"oro"}', 'ok', '{filtros-a}'),
-    jsonb_build_object('n', 'tienda', 'args', '{"tienda":"filtros-tienda"}', 'ok', '{filtros-a}'),
-    jsonb_build_object('n', 'tienda directa', 'args', '{"tienda":"directa"}', 'ok', '{filtros-b}'),
-    jsonb_build_object('n', 'tienda desactivada', 'args', '{"tienda":"filtros-tienda-off"}', 'ok', '{}')
+    jsonb_build_object('n', 'sin filtros', 'args', '{}'::jsonb, 'ok', '{filtros-a,filtros-b,filtros-c,filtros-d}'),
+    jsonb_build_object('n', 'puntos 90', 'args', '{"puntos_min":90}'::jsonb, 'ok', '{filtros-a}'),
+    jsonb_build_object('n', 'puntos 85 (17/20)', 'args', '{"puntos_min":85}'::jsonb, 'ok', '{filtros-a,filtros-b}'),
+    jsonb_build_object('n', 'medalla cualquiera', 'args', '{"medalla":"cualquiera"}'::jsonb, 'ok', '{filtros-a,filtros-b}'),
+    jsonb_build_object('n', 'medalla oro', 'args', '{"medalla":"oro"}'::jsonb, 'ok', '{filtros-a}'),
+    jsonb_build_object('n', 'tienda', 'args', '{"tienda":"filtros-tienda"}'::jsonb, 'ok', '{filtros-a}'),
+    jsonb_build_object('n', 'tienda directa', 'args', '{"tienda":"directa"}'::jsonb, 'ok', '{filtros-b}'),
+    jsonb_build_object('n', 'tienda desactivada', 'args', '{"tienda":"filtros-tienda-off"}'::jsonb, 'ok', '{}')
   );
   c jsonb;
 begin
