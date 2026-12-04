@@ -235,6 +235,8 @@ export type BodegaFicha = {
   enoturismo_email: string | null;
   enoturismo_telefono: string | null;
   servicios: ServicioBodega[];
+  // Otros nombres con que la publican las fuentes (razón social, consejo regulador).
+  otros_nombres: string[];
   procedencia: Procedencias;
   resumenes: Resumen[];
   updated_at: string;

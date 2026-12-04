@@ -15,7 +15,7 @@ import { wineCardLabels } from "@/components/catalog/wine-card";
 import { Container } from "@/components/layout/container";
 import { Badge, EmptyState } from "@/components/ui";
 import { localePath } from "@/i18n/config";
-import { formatNumber } from "@/i18n/format";
+import { formatList, formatNumber } from "@/i18n/format";
 import { getDictionary, getLocale } from "@/i18n/server";
 import {
   displayHost,
@@ -128,6 +128,11 @@ export default async function WineryPage({ params }: Props) {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="flex flex-col gap-3">
               <h1 className="text-display font-semibold">{bodega.nombre}</h1>
+              {bodega.otros_nombres.length > 0 && (
+                <p className="text-sm text-muted">
+                  {catalog.winery.alsoKnownAs(formatList(lang, bodega.otros_nombres))}
+                </p>
+              )}
               {(bodega.municipio || bodega.provincia) && (
                 <p className="text-lg text-muted">
                   {[bodega.municipio, bodega.provincia !== bodega.municipio ? bodega.provincia : null, region]

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  nombreLegible,
+  otrosNombres,
   anadaKey,
   parseCataResumen,
   displayHost,
@@ -179,5 +181,24 @@ describe("parseCataResumen", () => {
 
   it("un texto sin etiquetas queda en resto", () => {
     expect(parseCataResumen("Vino muy expresivo.")).toEqual({ vista: null, nariz: null, boca: null, maridaje: null, resto: "Vino muy expresivo." });
+  });
+});
+
+describe("otros nombres de bodega", () => {
+  it("nombreLegible quita la forma jurídica y arregla las mayúsculas", () => {
+    expect(nombreLegible("BODEGAS CRUZ DE ALBA, S.L.")).toBe("Bodegas Cruz de Alba");
+    expect(nombreLegible("Montero & Rey, S.A.T.")).toBe("Montero & Rey");
+    expect(nombreLegible("Bodega San Roque de la Encina, SDAD. COOP")).toBe("Bodega San Roque de la Encina");
+    expect(nombreLegible("Covides Sccl")).toBe("Covides");
+    expect(nombreLegible("Velvety Wines")).toBe("Velvety Wines");
+    expect(nombreLegible("Selección de Torres, S.L. (BODEGA MAGARÍN)")).toBe("Selección de Torres, S.L. (BODEGA MAGARÍN)");
+    expect(nombreLegible("VITIVINÍCOLA DE VALBUENA, S.L.")).toBe("Vitivinícola de Valbuena");
+  });
+
+  it("otrosNombres no repite ni incluye el de la ficha", () => {
+    expect(
+      otrosNombres("Bodegas Cruz de Alba", ["BODEGAS CRUZ DE ALBA, S.L.", "Velvety Wines", "velvety wines", "X"]),
+    ).toEqual(["Velvety Wines"]);
+    expect(otrosNombres("A", ["Uno", "Dos", "Tres"], 2)).toEqual(["Uno", "Dos"]);
   });
 });

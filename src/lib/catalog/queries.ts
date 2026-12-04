@@ -1,7 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { isValidSlug, PAGE_SIZE, toListarBodegasArgs, toListarVinosArgs, type SearchFilters } from "./filters";
-import { sortAnadas } from "./format";
+import { otrosNombres, sortAnadas } from "./format";
 import { createPublicClient } from "./public-client";
 import type {
   BodegaFicha,
@@ -361,6 +361,7 @@ export async function getBodega(slug: string): Promise<BodegaFicha | null> {
                         horario, url_reserva, activo, enlaces_ocultos),
        fuente:fuentes(nombre, url_base),
        bodega_denominaciones(principal, denominacion:denominaciones(slug, nombre, tipo)),
+       bodega_nombres(tipo, nombre),
        imagenes(${IMAGE_FIELDS})`,
     )
     .eq("slug", slug)
@@ -414,6 +415,11 @@ export async function getBodega(slug: string): Promise<BodegaFicha | null> {
     enoturismo_email: data.enoturismo_email,
     enoturismo_telefono: data.enoturismo_telefono,
     servicios,
+    // Las marcas no: solo cómo publican la bodega otras fuentes.
+    otros_nombres: otrosNombres(
+      data.nombre,
+      data.bodega_nombres.filter((n) => n.tipo === "nombre").map((n) => n.nombre).sort(),
+    ),
     procedencia: extra.procedencia.get(data.id) ?? {},
     resumenes: extra.resumenes.get(data.id) ?? [],
     updated_at: data.updated_at,

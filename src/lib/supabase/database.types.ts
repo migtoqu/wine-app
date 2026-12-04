@@ -152,6 +152,48 @@ export type Database = {
           },
         ]
       }
+      bodega_nombres: {
+        Row: {
+          bodega_id: string
+          created_at: string
+          id: string
+          nombre: string
+          registro_id: string
+          tipo: string
+        }
+        Insert: {
+          bodega_id: string
+          created_at?: string
+          id?: string
+          nombre: string
+          registro_id: string
+          tipo: string
+        }
+        Update: {
+          bodega_id?: string
+          created_at?: string
+          id?: string
+          nombre?: string
+          registro_id?: string
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bodega_nombres_bodega_id_fkey"
+            columns: ["bodega_id"]
+            isOneToOne: false
+            referencedRelation: "bodegas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bodega_nombres_registro_id_fkey"
+            columns: ["registro_id"]
+            isOneToOne: false
+            referencedRelation: "registros_fuente"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bodegas: {
         Row: {
           anio_fundacion: number | null

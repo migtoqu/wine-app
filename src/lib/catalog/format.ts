@@ -221,3 +221,48 @@ export function parseCataResumen(texto: string): CataResumen {
   out.resto = resto.filter(Boolean).join(" ") || null;
   return out;
 }
+
+// --- Otros nombres de una bodega ------------------------------------------
+
+const FORMA_JURIDICA =
+  /[\s,]+(s\.?\s?l\.?\s?u\.?|s\.?\s?l\.?|s\.?\s?a\.?\s?t\.?|s\.?\s?a\.?\s?u\.?|s\.?\s?a\.?|s\.?\s?c\.?\s?a\.?|s\.?\s?c\.?|sccl|c\.?\s?b\.?|sdad\.?\s+coop\.?(\s+ltda\.?)?|soc\.?\s+coop\.?|s\.?\s+coop\.?)\s*$/i;
+const MINUSCULAS = new Set(["de", "del", "la", "las", "los", "el", "y", "e", "i", "d", "da", "do", "dos", "das", "en"]);
+
+function clave(nombre: string): string {
+  return nombre
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}&]+/gu, " ")
+    .trim();
+}
+
+// Nombre para mostrar: sin la forma jurídica final y, si viene todo en mayúsculas
+// («BODEGAS CRUZ DE ALBA, S.L.»), en mayúsculas iniciales («Bodegas Cruz de Alba»).
+export function nombreLegible(nombre: string): string {
+  let n = nombre.replace(/\s+/g, " ").trim();
+  for (let i = 0; i < 2; i++) n = n.replace(FORMA_JURIDICA, "").replace(/[\s,]+$/, "");
+  if (n === n.toLocaleUpperCase("es") && /\p{Lu}{2}/u.test(n)) {
+    n = n
+      .toLocaleLowerCase("es")
+      .split(" ")
+      .map((w, i) => (i > 0 && MINUSCULAS.has(w) ? w : w.charAt(0).toLocaleUpperCase("es") + w.slice(1)))
+      .join(" ");
+  }
+  return n;
+}
+
+// «También conocida como»: nombres legibles, sin repetir ni repetir el de la ficha.
+export function otrosNombres(nombre: string, alternativos: string[], max = 5): string[] {
+  const vistos = new Set([clave(nombre)]);
+  const out: string[] = [];
+  for (const alt of alternativos) {
+    const legible = nombreLegible(alt);
+    const k = clave(legible);
+    if (k.length < 2 || vistos.has(k)) continue;
+    vistos.add(k);
+    out.push(legible);
+    if (out.length >= max) break;
+  }
+  return out;
+}

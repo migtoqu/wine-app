@@ -463,6 +463,7 @@ const en = {
       imageAlt: (winery: string) => `Image of ${winery}`,
       placeholderAlt: "Illustration of a winery among vineyards",
       noAbout: "We don't have a description of this winery yet.",
+      alsoKnownAs: (names: string) => `Also listed as ${names}`,
       tourism: "Wine tourism",
       tourismEmpty: "We don't have information about visits or tastings at this winery yet.",
       tourismWeb: "Bookings and visits",
