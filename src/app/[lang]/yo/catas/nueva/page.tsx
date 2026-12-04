@@ -7,11 +7,12 @@ import { Card, CardBody } from "@/components/ui";
 import { localePath } from "@/i18n/config";
 import { getDictionary, getLocale } from "@/i18n/server";
 import { requireUser } from "@/lib/auth/server";
-import { getVino } from "@/lib/catalog/queries";
+import { getBodega, getVino } from "@/lib/catalog/queries";
 import { cataFormLabels } from "@/lib/personal/catas";
 
 // Alta de una cata. Con ?vino=slug (botón «Apuntar en una cata» de la ficha)
-// empieza con ese vino y su bodega ya enlazados.
+// empieza con ese vino y su bodega ya enlazados; con ?bodega=slug (ficha de
+// bodega), con la bodega.
 export async function generateMetadata(): Promise<Metadata> {
   const { catas } = await getDictionary();
   return { title: catas.newTitle };
@@ -36,11 +37,14 @@ export default async function NuevaCataPage({ searchParams }: PageProps<"/[lang]
 
 async function NuevaForm({ searchParams }: Pick<PageProps<"/[lang]/yo/catas/nueva">, "searchParams">) {
   const lang = await getLocale();
-  const { vino: slug } = await searchParams;
+  const { vino: slug, bodega: bodegaSlug } = await searchParams;
   await requireUser({ next: localePath(lang, "/yo/catas/nueva") });
-  const [dict, ficha] = await Promise.all([
+  const [dict, ficha, bodega] = await Promise.all([
     getDictionary(),
     typeof slug === "string" && slug.length <= 200 ? getVino(slug) : null,
+    typeof bodegaSlug === "string" && bodegaSlug.length <= 200 && typeof slug !== "string"
+      ? getBodega(bodegaSlug)
+      : null,
   ]);
 
   const values: CataFormValues = {
@@ -48,7 +52,11 @@ async function NuevaForm({ searchParams }: Pick<PageProps<"/[lang]/yo/catas/nuev
     titulo: null,
     lugar: null,
     notas: null,
-    bodegas: ficha ? [{ bodega_id: ficha.bodega.id, nombre: ficha.bodega.nombre }] : [],
+    bodegas: ficha
+      ? [{ bodega_id: ficha.bodega.id, nombre: ficha.bodega.nombre }]
+      : bodega
+        ? [{ bodega_id: bodega.id, nombre: bodega.nombre }]
+        : [],
     vinos: ficha
       ? [
           {

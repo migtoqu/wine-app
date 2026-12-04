@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import NextLink from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { Attribution } from "@/components/catalog/attribution";
 import { WineryAwards } from "@/components/catalog/awards";
 import { BodegaWines } from "@/components/catalog/bodega-wines";
@@ -9,6 +10,7 @@ import { FieldSources, SummarySources } from "@/components/catalog/field-sources
 import { ImageCredit } from "@/components/catalog/image-credit";
 import { ExternalIcon } from "@/components/catalog/icons";
 import { BodegaActions } from "@/components/catalog/personal-actions";
+import { WineryTastings } from "@/components/personal/winery-tastings";
 import { wineCardLabels } from "@/components/catalog/wine-card";
 import { Container } from "@/components/layout/container";
 import { Badge, EmptyState } from "@/components/ui";
@@ -366,6 +368,11 @@ export default async function WineryPage({ params }: Props) {
         </section>
 
         <WineryAwards lang={lang} dict={dict} premios={premios} />
+
+        {/* Diario de catas del usuario: depende de la sesión. */}
+        <Suspense fallback={null}>
+          <WineryTastings lang={lang} dict={dict} bodegaId={bodega.id} />
+        </Suspense>
 
         <Attribution
           lang={lang}

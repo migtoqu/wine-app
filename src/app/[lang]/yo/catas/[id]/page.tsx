@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import NextLink from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { CavaDiscount } from "@/components/personal/cava-discount";
 import { RatingStars } from "@/components/personal/rating-stars";
 import { Container } from "@/components/layout/container";
 import { buttonStyles, Link, Skeleton } from "@/components/ui";
@@ -11,7 +12,8 @@ import { getDictionary, getLocale } from "@/i18n/server";
 import { requireUser } from "@/lib/auth/server";
 import { mediaValoracion } from "@/lib/personal/catas";
 import { deleteCata } from "@/lib/personal/catas-actions";
-import { getCata } from "@/lib/personal/queries";
+import { elegirLote } from "@/lib/personal/cava";
+import { getCata, getLotesCava } from "@/lib/personal/queries";
 import { isUuid } from "@/lib/personal/validation";
 
 // Una cata del diario: fecha, lugar, bodegas, vinos con su comentario y
@@ -47,6 +49,7 @@ async function CataDetalle({ params }: Pick<PageProps<"/[lang]/yo/catas/[id]">, 
   if (!cata) notFound();
   const { catas } = dict;
   const media = mediaValoracion(cata.vinos);
+  const lotes = await getLotesCava([...new Set(cata.vinos.flatMap((v) => (v.vino_id ? [v.vino_id] : [])))]);
   const fecha = formatDate(lang, cata.fecha, { dateStyle: "full" });
 
   return (
@@ -126,6 +129,15 @@ async function CataDetalle({ params }: Pick<PageProps<"/[lang]/yo/catas/[id]">, 
                     )}
                   </div>
                   {v.comentario && <p className="max-w-prose whitespace-pre-line">{v.comentario}</p>}
+                  {v.vino_id && lotes.some((l) => l.vino_id === v.vino_id) && (
+                    <CavaDiscount
+                      lang={lang}
+                      loteId={elegirLote(lotes, v.vino_id, v.anio)?.id ?? null}
+                      total={lotes.filter((l) => l.vino_id === v.vino_id).reduce((n, l) => n + l.cantidad, 0)}
+                      vino={titulo}
+                      labels={catas.cellar}
+                    />
+                  )}
                 </li>
               );
             })}

@@ -102,7 +102,13 @@ export function BodegaActions({ lang, dict, bodegaId, slug }: Props & { bodegaId
   const labels = dict.catalog.userActions;
   return (
     <Suspense fallback={<UserActionsFallback labels={labels} />}>
-      <BodegaActionsInner lang={lang} labels={labels} bodegaId={bodegaId} slug={slug} />
+      <BodegaActionsInner
+        lang={lang}
+        labels={labels}
+        addTasting={dict.catas.winery.add}
+        bodegaId={bodegaId}
+        slug={slug}
+      />
     </Suspense>
   );
 }
@@ -110,11 +116,13 @@ export function BodegaActions({ lang, dict, bodegaId, slug }: Props & { bodegaId
 async function BodegaActionsInner({
   lang,
   labels,
+  addTasting,
   bodegaId,
   slug,
 }: {
   lang: Locale;
   labels: Dictionary["catalog"]["userActions"];
+  addTasting: string;
   bodegaId: string;
   slug: string;
 }) {
@@ -129,7 +137,16 @@ async function BodegaActionsInner({
       signedIn={state.signedIn}
       loginHref={loginPathWithNext(lang, localePath(lang, `/bodega/${slug}`))}
       labels={labels}
-    />
+    >
+      {state.signedIn && (
+        <NextLink
+          href={`${localePath(lang, "/yo/catas/nueva")}?bodega=${encodeURIComponent(slug)}`}
+          className={buttonStyles({ variant: "secondary", size: "sm" })}
+        >
+          {addTasting}
+        </NextLink>
+      )}
+    </UserActions>
   );
 }
 
