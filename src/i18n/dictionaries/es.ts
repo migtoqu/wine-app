@@ -769,6 +769,24 @@ const es = {
     precioMax: "Máximo",
     save: "Guardar",
     saved: "Cambios guardados.",
+    data: {
+      title: "Tus datos",
+      exportText:
+        "Descarga en un archivo JSON todo lo que guardamos de ti: perfil, preferencias, favoritos, notas, valoraciones, Mi cava y diario de catas.",
+      exportCta: "Descargar mis datos",
+      deleteTitle: "Borrar mi cuenta",
+      deleteText:
+        "Se borran para siempre tu cuenta y todo lo tuyo: favoritos, notas, valoraciones, Mi cava (con sus fotos) y el diario de catas. No se puede deshacer.",
+      deleteConfirmLabel: "Escribe BORRAR para confirmar",
+      deleteWord: "BORRAR",
+      deleteCta: "Borrar mi cuenta para siempre",
+      deleting: "Borrando…",
+      errors: {
+        confirm: "Escribe BORRAR, en mayúsculas, para confirmar.",
+        lastAdmin: "Eres el único administrador: nombra antes a otro admin en /admin/usuarios.",
+        generic: "No se ha podido borrar la cuenta. Inténtalo de nuevo.",
+      },
+    },
   },
 };
 

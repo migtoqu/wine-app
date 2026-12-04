@@ -1930,6 +1930,7 @@ export type Database = {
           tipo: Database["public"]["Enums"]["tipo_vino"]
         }[]
       }
+      borrar_mi_cuenta: { Args: never; Returns: undefined }
       detalle_denominacion: { Args: { p_slug: string }; Returns: Json }
       detalle_variedad: { Args: { p_slug: string }; Returns: Json }
       dominio_web: { Args: { url: string }; Returns: string }
