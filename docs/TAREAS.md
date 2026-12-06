@@ -55,7 +55,7 @@
 
 ## 🟡 Producto — Fase 2
 
-- [ ] Premios y puntuaciones: **hecho** tablas (§6.3), Concours Mondial (#80), **Decanter World Wine Awards** (#93) y **puntos de guías citados por Vinatis** (#95: Peñín, Parker, Suckling, Atkin, Vinous, Wine Spectator, Decanter, Jancis Robinson…). Peñín, Parker, Suckling y Atkin no se pueden leer en origen (de pago o con cuenta); IWSC, Mundus Vini, Berliner y Wine Enthusiast tienen antibots (SOURCES §9.2). **Falta**: más tiendas que citen puntos, Premios Zarcillo y Bacchus (PDF), Wine Spectator Top 100 y ocultar premios desde el admin
+- [ ] Premios y puntuaciones: **hecho** tablas (§6.3), Concours Mondial (#80), **Decanter World Wine Awards** (#93) y **puntos de guías citados por Vinatis** (#95: Peñín, Parker, Suckling, Atkin, Vinous, Wine Spectator, Decanter, Jancis Robinson…). Peñín, Parker, Suckling y Atkin no se pueden leer en origen (de pago o con cuenta); IWSC, Mundus Vini, Berliner y Wine Enthusiast tienen antibots (SOURCES §9.2). **Falta**: más tiendas que citen puntos, Premios Zarcillo y Bacchus (PDF) y Wine Spectator Top 100. **Hecho**: ocultar o volver a mostrar premios desde la ficha del vino en el admin
 - [ ] Revisar los 2.891 vinos que creó Decanter: casi todos son marcas reales, pero hay nombres genéricos («Blanco Fermentado en Barrica», «Autor», «Edición») que quizá deban llevar delante el nombre de la bodega
 - [ ] Reseñas externas (extracto + enlace)
 - [ ] Ubicación de referencia guardada del usuario («cerca de mí» ya funciona en `/mapa`)

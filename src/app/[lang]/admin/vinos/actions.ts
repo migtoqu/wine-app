@@ -58,3 +58,22 @@ export async function borrarVino(form: FormData): Promise<void> {
     data ? adminPath(lang, `/bodegas/${data.bodega_id}`, { ok: "vinoBorrado" }) : adminPath(lang, PATH, { ok: "borrado" }),
   );
 }
+
+// Oculta o vuelve a mostrar un premio del vino (oculto_admin: ningún scraper lo cambia).
+export async function ocultarPremio(form: FormData): Promise<void> {
+  const { lang, supabase } = await adminAction(form, `/admin${PATH}`);
+  const id = text(form, "id");
+  const premio = text(form, "premio");
+  const ocultar = text(form, "ocultar") === "1";
+  if (!isUuid(id) || !isUuid(premio)) redirect(adminPath(lang, PATH, { error: "notFound" }));
+  const { data, error } = await supabase
+    .from("premios")
+    .update({ oculto_admin: ocultar })
+    .eq("id", premio)
+    .eq("vino_id", id)
+    .select("id");
+  if (error) redirect(adminPath(lang, `${PATH}/${id}`, { error: dbErrorKey(error) }));
+  if (data.length === 0) redirect(adminPath(lang, `${PATH}/${id}`, { error: "notFound" }));
+  catalogChanged();
+  redirect(adminPath(lang, `${PATH}/${id}`, { ok: ocultar ? "premioOculto" : "premioVisible" }));
+}
