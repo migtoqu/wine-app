@@ -33,10 +33,17 @@ export async function identificarEtiqueta(texto: unknown): Promise<IdentificarRe
     console.error("identificar_etiqueta", error.message);
     return { status: "error", message: "generic" };
   }
+  const anada = detectarAnada(limpio);
+  // El texto leído ya no se enseña en la UI: queda en el log para afinar el
+  // reconocimiento.
+  console.info(
+    "identificar_etiqueta",
+    JSON.stringify({ texto: limpio, anada, coincidencias: data?.length ?? 0 }),
+  );
   return {
     status: "ok",
     texto: limpio,
-    anada: detectarAnada(limpio),
+    anada,
     coincidencias: (data ?? []).map((r) => ({
       vinoSlug: r.vino_slug,
       vinoNombre: r.vino_nombre,
