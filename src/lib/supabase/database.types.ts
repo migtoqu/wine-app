@@ -158,6 +158,7 @@ export type Database = {
           created_at: string
           id: string
           nombre: string
+          nombre_nucleo: string | null
           registro_id: string
           tipo: string
         }
@@ -216,6 +217,7 @@ export type Database = {
           municipio: string | null
           nif: string | null
           nombre: string
+          nombre_nucleo: string | null
           provincia: string | null
           redes: Json
           registro_embotellador: string | null
@@ -1945,6 +1947,8 @@ export type Database = {
           denominacion_id: string | null
           descripcion: string | null
           elaboracion: string | null
+          etiqueta_nombres: string[] | null
+          etiqueta_nucleos: string[] | null
           fuente_id: string | null
           id: string
           nombre: string
@@ -2348,6 +2352,19 @@ export type Database = {
           num_vinos: number
           sinonimos: string[]
           slug: string
+        }[]
+      }
+      identificar_etiqueta: {
+        Args: { texto: string; limite?: number }
+        Returns: {
+          bodega_nombre: string
+          bodega_reconocida: boolean
+          bodega_slug: string
+          puntuacion: number
+          tipo: Database["public"]["Enums"]["tipo_vino"]
+          vino_id: string
+          vino_nombre: string
+          vino_slug: string
         }[]
       }
       recomendaciones_vinos: {

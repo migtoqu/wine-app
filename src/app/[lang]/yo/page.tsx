@@ -56,6 +56,12 @@ export default async function YoPage({ searchParams }: PageProps<"/[lang]/yo">) 
               {auth.menu.listas}
             </NextLink>
             <NextLink
+              href={localePath(lang, "/identificar")}
+              className={buttonStyles({ variant: "secondary", size: "sm" })}
+            >
+              {dict.identificar.open}
+            </NextLink>
+            <NextLink
               href={localePath(lang, "/yo/sugerencias")}
               className={buttonStyles({ variant: "secondary", size: "sm" })}
             >

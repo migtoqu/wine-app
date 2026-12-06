@@ -67,9 +67,9 @@
 - [x] Listas personalizadas (`/yo/listas`, migración `20261204130000`): crear, renombrar, describir, ordenar y borrar; «Añadir a lista» en la ficha del vino; compartir con un enlace revocable `/lista/[token]` que se ve sin cuenta (noindex). Entran en la exportación RGPD y se mueven al fusionar vinos.
 - [x] Recomendaciones por reglas en `/yo` (migración `20261206120000`, aplicada): «Para ti» con hasta 8 vinos que el usuario no conoce, puntuados por D.O., uvas, bodegas y tipos de sus favoritos, valoraciones (las de 1–2 restan), Mi cava, catas y preferencias de Ajustes; dos por bodega como mucho, rotan cada día y cada uno dice por qué se sugiere
 - [x] Sugerir correcciones / vino o bodega nuevos + moderación en admin (migración `20261206130000`, aplicada): «Sugerir una corrección» en cada ficha de vino y bodega (qué parte, explicación y enlace opcional), «Sugerir un vino / una bodega» en `/yo/sugerencias` y en el buscador sin resultados; el usuario ve el estado y la respuesta y puede retirar las pendientes (máximo 30 pendientes). `/admin/sugerencias` por estado: aceptar, rechazar o reabrir con respuesta, y enlaces a la ficha y a su edición. Entran en la exportación RGPD
-- [ ] **Reconocimiento de botellas**: hacer una foto con el móvil y que la app identifique la botella. Dos vías posibles para la primera iteración:
-  1. OCR: leer el nombre del vino y la bodega en la etiqueta y buscarlos en el buscador.
-  2. ML de imagen: buscar la botella más parecida entre las que ya tenemos registradas.
+- [ ] **Reconocimiento de botellas**: hacer una foto con el móvil y que la app identifique la botella.
+  1. **Hecho, OCR** (`/identificar`, migración `20261206170000`): la foto se reduce y se pasa a grises en el navegador, tesseract.js (worker, núcleo y modelo de español servidos desde `public/vendor/`, copiados en predev/prebuild; ~6 MB la primera vez) lee la etiqueta en el propio móvil y solo el texto va al servidor. `identificar_etiqueta` reconoce la bodega si su nombre (o uno alternativo, sin «Bodegas», «Celler», «S.L.»…) aparece casi entero y puntúa sus vinos por el nombre o alias; sin bodega solo sugiere vinos con nombre propio, nunca genéricos («Reserva», «Crianza»). ~0,2 s con nombres precalculados en columnas generadas. Texto leído editable, añada detectada, «Ver ficha» y «Añadir a Mi cava». Acceso desde el buscador y desde `/yo`
+  2. Pendiente, ML de imagen: buscar la botella más parecida entre las fotos que ya tenemos.
 
 ## ⚪ Rendimiento y menores
 
