@@ -1,5 +1,6 @@
 import NextLink from "next/link";
 import { localePath, type Locale } from "@/i18n/config";
+import { formatCountry, formatOrigin } from "@/lib/catalog/format";
 import type { BodegaListItem } from "@/lib/catalog/types";
 import { CatalogImage } from "./catalog-image";
 
@@ -10,9 +11,12 @@ type Props = {
 };
 
 export function WineryCard({ lang, winery, labels }: Props) {
-  const place = [winery.municipio, winery.provincia !== winery.municipio ? winery.provincia : null]
-    .filter(Boolean)
-    .join(", ");
+  const pais = winery.pais_iso && winery.pais_iso !== "ES" ? formatCountry(lang, winery.pais_iso) : null;
+  const address = [winery.municipio, winery.provincia !== winery.municipio ? winery.provincia : null].filter(Boolean);
+  // Sin dirección (bodegas de certámenes extranjeros): región y país.
+  const place = address.length
+    ? [...address, pais].filter(Boolean).join(", ")
+    : formatOrigin(lang, { pais: winery.pais_iso, region: winery.region });
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-card border border-border bg-surface shadow-card transition-colors hover:border-border-strong has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ring">
       {/* Sin foto propia, la botella de uno de sus vinos: entera (contain), nunca recortada. */}

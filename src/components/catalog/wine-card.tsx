@@ -3,6 +3,7 @@ import type { Dictionary } from "@/i18n/dictionaries/es";
 import { localePath, type Locale } from "@/i18n/config";
 import { formatPrice } from "@/i18n/format";
 import { TIPOS_VINO } from "@/lib/catalog/filters";
+import { formatOrigin } from "@/lib/catalog/format";
 import type { CrianzaVino, TipoVino, VinoListItem } from "@/lib/catalog/types";
 import { cn } from "@/lib/cn";
 import { Badge } from "@/components/ui";
@@ -48,6 +49,9 @@ type Props = {
 
 export function WineCard({ lang, wine, labels, showWinery = true, className }: Props) {
   const vintages = vintagesSummary(wine.anios, labels.noVintage);
+  // Sin D.O. (vinos de fuera de España o sin denominación): la región y el país de la bodega.
+  const origin =
+    wine.denominacion_nombre ?? formatOrigin(lang, { pais: wine.bodega_pais, region: wine.bodega_region });
   return (
     <article
       className={cn(
@@ -78,9 +82,9 @@ export function WineCard({ lang, wine, labels, showWinery = true, className }: P
           <Badge tone="primary">{labels.wineTypes[wine.tipo]}</Badge>
           {wine.crianza && <Badge tone="accent">{labels.agings[wine.crianza]}</Badge>}
         </div>
-        {(wine.denominacion_nombre || vintages) && (
+        {(origin || vintages) && (
           <p className="text-sm text-muted">
-            {[wine.denominacion_nombre, vintages].filter(Boolean).join(" · ")}
+            {[origin, vintages].filter(Boolean).join(" · ")}
           </p>
         )}
         {wine.precio_desde != null && (

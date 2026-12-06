@@ -43,6 +43,17 @@ export const SERVICIOS = [
   "evento",
 ] as const satisfies readonly TipoServicio[];
 
+// Valor de `pais` que agrupa las bodegas de fuera de España.
+export const PAIS_FUERA = "fuera";
+const PAIS_RE = /^[a-z]{2}$/;
+
+// Código ISO de país en minúsculas ("fr") o PAIS_FUERA; cualquier otra cosa, sin filtro.
+export function parsePais(raw: string | string[] | undefined): string | null {
+  const value = first(raw)?.trim().toLowerCase();
+  if (!value) return null;
+  return value === PAIS_FUERA || PAIS_RE.test(value) ? value : null;
+}
+
 export const ORDENES = ["relevancia", "nombre", "novedad", "precio"] as const;
 export type Orden = (typeof ORDENES)[number];
 
@@ -75,6 +86,8 @@ export type SearchFilters = {
   // Puntuación mínima en una guía, escala de 100.
   puntos: number | null;
   medalla: MedallaFiltro | null;
+  // País de la bodega (ISO en minúsculas) o PAIS_FUERA.
+  pais: string | null;
   servicios: TipoServicio[];
   orden: Orden;
   pagina: number;
@@ -97,6 +110,7 @@ export const PARAM = {
   tienda: "tienda",
   puntos: "puntos",
   medalla: "medalla",
+  pais: "pais",
   servicios: "servicio",
   orden: "orden",
   pagina: "pagina",
@@ -185,6 +199,7 @@ export function parseSearchFilters(params: RawSearchParams): SearchFilters {
     tienda: pickSlugs(params[PARAM.tienda])[0] ?? null,
     puntos: parsePuntos(params[PARAM.puntos]),
     medalla: pickAll(params[PARAM.medalla], MEDALLAS)[0] ?? null,
+    pais: parsePais(params[PARAM.pais]),
     servicios: pickAll(params[PARAM.servicios], SERVICIOS),
     orden:
       orden && ORDENES.includes(orden) && !(orden === "relevancia" && !q)
@@ -221,6 +236,7 @@ export function serializeSearchFilters(
   if (f.tienda) params.set(PARAM.tienda, f.tienda);
   if (f.puntos !== null) params.set(PARAM.puntos, String(f.puntos));
   if (f.medalla) params.set(PARAM.medalla, f.medalla);
+  if (f.pais) params.set(PARAM.pais, f.pais);
   for (const v of f.servicios) params.append(PARAM.servicios, v);
   if (f.orden !== defaultOrden(f.q)) params.set(PARAM.orden, f.orden);
   if (f.pagina > 1) params.set(PARAM.pagina, String(f.pagina));
@@ -240,7 +256,8 @@ export function countActiveFilters(f: SearchFilters): number {
     (f.precioMin !== null || f.precioMax !== null ? 1 : 0) +
     (f.tienda ? 1 : 0) +
     (f.puntos !== null ? 1 : 0) +
-    (f.medalla ? 1 : 0)
+    (f.medalla ? 1 : 0) +
+    (f.pais ? 1 : 0)
   );
 }
 
@@ -258,6 +275,7 @@ export function clearFilters(f: SearchFilters): Partial<SearchFilters> {
     tienda: null,
     puntos: null,
     medalla: null,
+    pais: null,
   };
 }
 
@@ -286,15 +304,17 @@ export function toListarVinosArgs(f: SearchFilters, pageSize = PAGE_SIZE): Lista
   if (f.tienda) args.tienda = f.tienda;
   if (f.puntos !== null) args.puntos_min = f.puntos;
   if (f.medalla) args.medalla = f.medalla;
+  if (f.pais) args.pais = f.pais;
   return args;
 }
 
-// La pestaña de bodegas filtra por texto, D.O. (la primera elegida) y servicios.
+// La pestaña de bodegas filtra por texto, D.O. (la primera elegida), país y servicios.
 export function toListarBodegasArgs(f: SearchFilters, pageSize = PAGE_SIZE): ListarBodegasArgs {
   const args: ListarBodegasArgs = { limite: pageSize, desplazamiento: (f.pagina - 1) * pageSize };
   if (f.q) args.q = f.q;
   if (f.denominaciones[0]) args.denominacion = f.denominaciones[0];
   if (f.servicios.length) args.servicios = f.servicios;
+  if (f.pais) args.pais = f.pais;
   return args;
 }
 

@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 import type { Dictionary } from "@/i18n/dictionaries/es";
-import { CRIANZAS, PUNTOS, TIENDA_DIRECTA, TIPOS_VINO, type SearchFilters } from "@/lib/catalog/filters";
+import { CRIANZAS, PAIS_FUERA, PUNTOS, TIENDA_DIRECTA, TIPOS_VINO, type SearchFilters } from "@/lib/catalog/filters";
+import { formatCountry } from "@/lib/catalog/format";
 import type { FilterOption } from "@/lib/catalog/types";
 import { cn } from "@/lib/cn";
 
 type Props = {
+  lang: string;
   filters: SearchFilters;
   options: FilterOption[];
   dict: Dictionary;
@@ -93,7 +95,7 @@ function CheckList({
 
 // Controles de filtro de vinos. Van dentro de un <FilterForm>: los nombres de
 // los campos son los parámetros de la URL (ver PARAM en filters.ts).
-export function VinoFilters({ filters, options, dict }: Props) {
+export function VinoFilters({ lang, filters, options, dict }: Props) {
   const { search, catalog } = dict;
   const byGroup = (g: FilterOption["grupo"]) => options.filter((o) => o.grupo === g);
   const denominaciones = byGroup("denominacion");
@@ -101,6 +103,8 @@ export function VinoFilters({ filters, options, dict }: Props) {
   const anios = byGroup("anio");
   const bodegas = byGroup("bodega");
   const tiendas = byGroup("tienda");
+  const paises = byGroup("pais");
+  const numFuera = paises.filter((o) => o.valor !== "ES").reduce((n, o) => n + o.num, 0);
   const anadaValue = filters.anada === null ? "" : String(filters.anada);
 
   return (
@@ -239,6 +243,25 @@ export function VinoFilters({ filters, options, dict }: Props) {
           <option value="oro">{search.medalGold}</option>
         </select>
       </div>
+
+      {paises.length > 1 && (
+        <div className="flex flex-col gap-2">
+          <label htmlFor="filtro-pais" className="text-sm font-semibold">
+            {search.filterCountry}
+          </label>
+          <select id="filtro-pais" name="pais" defaultValue={filters.pais ?? ""} className={selectClass}>
+            <option value="">{search.anyCountry}</option>
+            <option value={PAIS_FUERA}>
+              {search.countryOutside} ({numFuera})
+            </option>
+            {paises.map((o) => (
+              <option key={o.valor} value={o.valor.toLowerCase()}>
+                {formatCountry(lang, o.valor)} ({o.num})
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       {bodegas.length > 0 && (
         <div className="flex flex-col gap-2">

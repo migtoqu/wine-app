@@ -727,6 +727,9 @@ const es = {
     anyMedal: "Indiferente",
     medalAny: "Con alguna medalla",
     medalGold: "Oro o gran oro",
+    filterCountry: "País de la bodega",
+    anyCountry: "Cualquier país",
+    countryOutside: "Fuera de España",
     filterServices: "Enoturismo",
     servicesHint: "Bodegas que ofrecen:",
     resultsCount: (n: string, total: number) =>
