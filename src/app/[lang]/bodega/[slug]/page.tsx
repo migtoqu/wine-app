@@ -133,7 +133,11 @@ export default async function WineryPage({ params }: Props) {
                   {catalog.winery.alsoKnownAs(formatList(lang, bodega.otros_nombres))}
                 </p>
               )}
-              {(bodega.municipio || bodega.provincia) && (
+              {bodega.sedes.length > 1 ? (
+                <p className="text-lg text-muted">
+                  {formatList(lang, bodega.sedes.map((s) => s.municipio))}
+                </p>
+              ) : (bodega.municipio || bodega.provincia) && (
                 <p className="text-lg text-muted">
                   {[bodega.municipio, bodega.provincia !== bodega.municipio ? bodega.provincia : null, region]
                     .filter(Boolean)
@@ -292,11 +296,50 @@ export default async function WineryPage({ params }: Props) {
             )}
             {facts.length > 0 && sources(["anio_fundacion", "hectareas"])}
 
-            {address && (
+            {bodega.sedes.length > 1 ? (
+              <div className="flex flex-col gap-2">
+                <h2 className="font-sans text-sm font-semibold">{winery.locations(bodega.sedes.length)}</h2>
+                <ul className="flex flex-col gap-3">
+                  {bodega.sedes.map((s) => (
+                    <li key={s.municipio} className="flex flex-col gap-1">
+                      <address className="not-italic">
+                        {formatAddress(s) ?? s.municipio}
+                      </address>
+                      {s.denominacion && (
+                        <NextLink
+                          href={localePath(lang, `/denominacion/${s.denominacion.slug}`)}
+                          className="self-start rounded-full hover:opacity-80"
+                        >
+                          <Badge tone="primary">
+                            {catalog.appellationTypes[s.denominacion.tipo]} {s.denominacion.nombre}
+                          </Badge>
+                        </NextLink>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : address && (
               <div className="flex flex-col gap-1">
                 <h2 className="font-sans text-sm font-semibold">{winery.address}</h2>
                 <address className="not-italic">{address}</address>
                 {sources(["direccion", "codigo_postal", "municipio", "provincia", "ubicacion"])}
+              </div>
+            )}
+
+            {bodega.grupo.length > 0 && (
+              <div className="flex flex-col gap-2">
+                <h2 className="font-sans text-sm font-semibold">{winery.sameGroup}</h2>
+                <ul className="flex flex-col gap-1">
+                  {bodega.grupo.map((g) => (
+                    <li key={g.slug}>
+                      <NextLink href={localePath(lang, `/bodega/${g.slug}`)} className={externalLink}>
+                        {g.nombre}
+                      </NextLink>
+                      {g.municipio && <span className="text-sm text-muted"> · {g.municipio}</span>}
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
 

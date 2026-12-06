@@ -442,6 +442,8 @@ const es = {
       about: "Sobre la bodega",
       appellations: "Denominaciones de origen",
       address: "Dirección",
+      locations: (n: number) => `Sus ${n} bodegas`,
+      sameGroup: "Del mismo grupo",
       contact: "Contacto",
       website: "Web",
       phone: "Teléfono",

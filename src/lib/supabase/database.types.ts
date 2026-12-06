@@ -209,6 +209,7 @@ export type Database = {
           enoturismo_web: string | null
           estado: Database["public"]["Enums"]["estado_bodega"]
           fuente_id: string | null
+          grupo_id: string | null
           hectareas: number | null
           historia: string | null
           id: string
@@ -239,6 +240,7 @@ export type Database = {
           enoturismo_web?: string | null
           estado?: Database["public"]["Enums"]["estado_bodega"]
           fuente_id?: string | null
+          grupo_id?: string | null
           hectareas?: number | null
           historia?: string | null
           id?: string
@@ -268,6 +270,7 @@ export type Database = {
           enoturismo_web?: string | null
           estado?: Database["public"]["Enums"]["estado_bodega"]
           fuente_id?: string | null
+          grupo_id?: string | null
           hectareas?: number | null
           historia?: string | null
           id?: string
