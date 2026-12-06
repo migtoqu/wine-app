@@ -111,6 +111,7 @@ export type BodegaMapa = {
 
 type CatalogFunctions = {
   mapa_bodegas: { Args: never; Returns: BodegaMapa[] };
+  sedes_de_bodegas: { Args: { p_bodegas: string[] }; Returns: FilaSede[] };
   buscar_catalogo: {
     Args: { q: string; limite?: number };
     Returns: SearchSuggestion[];
@@ -213,6 +214,31 @@ export type VinoFicha = {
   anadas: Anada[];
 };
 
+export type SedeBodega = {
+  municipio: string;
+  provincia: string | null;
+  direccion: string | null;
+  codigo_postal: string | null;
+  lat: number | null;
+  lng: number | null;
+  denominacion: DenominacionRef | null;
+  principal: boolean;
+};
+
+export type FilaSede = {
+  bodega_id: string;
+  municipio: string;
+  provincia: string | null;
+  direccion: string | null;
+  codigo_postal: string | null;
+  lat: number | null;
+  lng: number | null;
+  denominacion_slug: string | null;
+  denominacion_nombre: string | null;
+  denominacion_tipo: string | null;
+  principal: boolean;
+};
+
 export type BodegaFicha = {
   id: string;
   slug: string;
@@ -237,6 +263,10 @@ export type BodegaFicha = {
   servicios: ServicioBodega[];
   // Otros nombres con que la publican las fuentes (razón social, consejo regulador).
   otros_nombres: string[];
+  // Instalaciones que publican los consejos (una por municipio); vacío si solo hay una.
+  sedes: SedeBodega[];
+  // Otras bodegas del mismo grupo (mismo dominio web o asignadas por el admin).
+  grupo: { slug: string; nombre: string; municipio: string | null }[];
   procedencia: Procedencias;
   resumenes: Resumen[];
   updated_at: string;

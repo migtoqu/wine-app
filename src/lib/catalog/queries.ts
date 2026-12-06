@@ -10,6 +10,7 @@ import type {
   CatalogImage,
   DenominacionDetalle,
   DenominacionRef,
+  SedeBodega,
   DenominacionResumen,
   FilterOption,
   Oferta,
@@ -362,6 +363,7 @@ export async function getBodega(slug: string): Promise<BodegaFicha | null> {
        fuente:fuentes(nombre, url_base),
        bodega_denominaciones(principal, denominacion:denominaciones(slug, nombre, tipo)),
        bodega_nombres(tipo, nombre),
+       grupo_id,
        imagenes(${IMAGE_FIELDS})`,
     )
     .eq("slug", slug)
@@ -369,7 +371,11 @@ export async function getBodega(slug: string): Promise<BodegaFicha | null> {
   if (error) throw new Error(`getBodega(${slug}): ${error.message}`);
   if (!data) return null;
   const ocultas = new Set(data.enlaces_ocultos ?? []);
-  const extra = await procedenciaYResumenes("bodega", [data.id], ocultosPorId([data]));
+  const [extra, sedes, grupo] = await Promise.all([
+    procedenciaYResumenes("bodega", [data.id], ocultosPorId([data])),
+    sedesDeBodega(data.id),
+    grupoDeBodega(data.id, data.grupo_id),
+  ]);
   const servicios: ServicioBodega[] = data.servicios_bodega
     .filter((s) => s.activo)
     .sort((a, b) => a.tipo.localeCompare(b.tipo) || a.titulo.localeCompare(b.titulo))
@@ -422,12 +428,50 @@ export async function getBodega(slug: string): Promise<BodegaFicha | null> {
     ),
     procedencia: extra.procedencia.get(data.id) ?? {},
     resumenes: extra.resumenes.get(data.id) ?? [],
+    sedes,
+    grupo,
     updated_at: data.updated_at,
     fuente: data.fuente,
     denominaciones,
     imagenes: visibleImages(data.imagenes, "bodega"),
     vinos: await vinosP,
   };
+}
+
+// Sedes de la bodega según los consejos. Con una sola no aporta nada a la ficha.
+async function sedesDeBodega(id: string): Promise<SedeBodega[]> {
+  const { data, error } = await createPublicClient().rpc("sedes_de_bodegas", { p_bodegas: [id] });
+  if (error) {
+    if (error.code === "PGRST202") return []; // migración aún no aplicada
+    throw new Error(`sedes_de_bodegas(${id}): ${error.message}`);
+  }
+  if (data.length < 2) return [];
+  return data.map((f) => ({
+    municipio: f.municipio,
+    provincia: f.provincia,
+    direccion: f.direccion,
+    codigo_postal: f.codigo_postal,
+    lat: f.lat,
+    lng: f.lng,
+    denominacion:
+      f.denominacion_slug && f.denominacion_nombre
+        ? ({ slug: f.denominacion_slug, nombre: f.denominacion_nombre, tipo: f.denominacion_tipo } as DenominacionRef)
+        : null,
+    principal: f.principal,
+  }));
+}
+
+async function grupoDeBodega(id: string, grupoId: string | null): Promise<BodegaFicha["grupo"]> {
+  if (!grupoId) return [];
+  const { data, error } = await createPublicClient()
+    .from("bodegas")
+    .select("slug, nombre, municipio")
+    .eq("grupo_id", grupoId)
+    .neq("id", id)
+    .order("nombre")
+    .limit(50);
+  if (error) throw new Error(`grupoDeBodega(${id}): ${error.message}`);
+  return data;
 }
 
 export type Paged<T> = { items: T[]; total: number };

@@ -441,6 +441,8 @@ const en = {
       about: "About the winery",
       appellations: "Designations of origin",
       address: "Address",
+      locations: (n: number) => `Its ${n} wineries`,
+      sameGroup: "Same group",
       contact: "Contact",
       website: "Website",
       phone: "Phone",
