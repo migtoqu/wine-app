@@ -130,6 +130,18 @@ describe("clasificación y huella", () => {
 describe("extracción: bodega", () => {
   const municipios = ["La Aguilera", "Valbuena de Duero", "Roa", "Pesquera de Duero", "Quintanilla de Arriba"];
 
+  it("«Familia Fundada en…» o «familia empresaria» no son apellidos; un monseñor no funda la bodega", () => {
+    const h = extraerBodega(
+      "FAMILIA MUGA\nLa Familia Muga. Familia Fundada en 1932. Una familia empresaria. " +
+        "La asociación fue fundada por Monseñor Kike Figaredo. Hoy la tercera generación de la familia Muga sigue al frente.",
+      { municipios, esHistoria: true, anioActual: HOY },
+    );
+    expect(h.familia).toBe("Muga");
+    expect(h.fundadores).toEqual([]);
+    expect(extraerBodega("Bodega fundada en 1950 por Pedro Peciña Crespo.", { municipios, esHistoria: true, anioActual: HOY }).fundadores)
+      .toEqual(["Pedro Peciña Crespo"]);
+  });
+
   it("Aalto (WordPress + Divi por la API): fundación, sin confundir la primera cosecha del enólogo en otra bodega", () => {
     const paginas = JSON.parse(fx("aalto-wp-pages-contenido.json")) as { link: string; content: { rendered: string } }[];
     const bodega = paginas.find((p) => p.link.endsWith("/la-bodega/"))!;
