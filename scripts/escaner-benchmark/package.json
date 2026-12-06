@@ -1,0 +1,15 @@
+{
+  "name": "escaner-benchmark",
+  "private": true,
+  "type": "module",
+  "description": "Banco de pruebas del escáner de etiquetas (no forma parte de la app).",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@electric-sql/pglite": "^0.6.1",
+    "@huggingface/transformers": "^4.3.2",
+    "@tesseract.js-data/spa": "^1.0.0",
+    "sharp": "^0.35.6",
+    "tesseract.js": "^7.0.0",
+    "zod": "^4.6.7"
+  }
+}

@@ -49,3 +49,7 @@ next-env.d.ts
 
 # worker de MapLibre copiado en predev/prebuild
 /public/vendor/
+
+# banco de pruebas del escáner: dependencias propias y datos descargados
+/scripts/escaner-benchmark/node_modules/
+/scripts/escaner-benchmark/.datos/
