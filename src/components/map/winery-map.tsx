@@ -9,16 +9,30 @@ import { Button } from "@/components/ui";
 import { localePath, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/es";
 import type { BodegaMapa } from "@/lib/catalog/types";
-import { aGeoJson, cercanas, esAproximada, type BodegaCercana } from "@/lib/map/geo";
+import {
+  aGeoJson,
+  cercanas,
+  esAproximada,
+  nombreReferencia,
+  type BodegaCercana,
+  type Punto,
+  type Referencia,
+} from "@/lib/map/geo";
+import { guardarUbicacion } from "@/lib/personal/ubicacion-actions";
 
 // Mapa de bodegas con MapLibre sobre teselas de OpenStreetMap (atribución obligatoria) y
 // agrupación (clustering) de la propia fuente GeoJSON. «Cerca de mí» se calcula aquí, con
-// los puntos ya cargados: la posición del usuario no se envía a ningún servidor.
+// los puntos ya cargados: la posición del usuario solo se envía al servidor si pide
+// guardarla como ubicación de referencia (redondeada a ≈1 km).
 
 // Solo cadenas: un Client Component no puede recibir funciones del diccionario.
 export type MapLabels = Omit<Dictionary["map"], "intro">;
 type Labels = MapLabels;
-type Props = { lang: Locale; bodegas: BodegaMapa[]; labels: Labels };
+type Props = { lang: Locale; bodegas: BodegaMapa[]; labels: Labels; referencia?: Referencia | null };
+
+type Cerca =
+  | { estado: "inactivo" | "buscando" | "error"; lista: BodegaCercana[] }
+  | { estado: "ok"; lista: BodegaCercana[]; origen: "actual" | "referencia"; punto: Punto };
 
 const ESPANA: [number, number] = [-3.7, 40.1];
 const OSM_ATRIBUCION =
@@ -46,16 +60,19 @@ function colorPrimario(): string {
   return v || "#7a1f3d";
 }
 
-export function WineryMap({ lang, bodegas, labels }: Props) {
+export function WineryMap({ lang, bodegas, labels, referencia = null }: Props) {
   const contenedor = useRef<HTMLDivElement>(null);
   const mapa = useRef<MapLibreMap | null>(null);
   const marcador = useRef<Marker | null>(null);
   const router = useRouter();
   const [estado, setEstado] = useState<"cargando" | "listo" | "error">("cargando");
-  const [cerca, setCerca] = useState<{ estado: "inactivo" | "buscando" | "error" | "ok"; lista: BodegaCercana[] }>({
-    estado: "inactivo",
-    lista: [],
-  });
+  // Con ubicación de referencia guardada, la lista de cercanas sale ya al entrar.
+  const [cerca, setCerca] = useState<Cerca>(() =>
+    referencia
+      ? { estado: "ok", lista: cercanas(bodegas, referencia, 10, 150), origen: "referencia", punto: referencia }
+      : { estado: "inactivo", lista: [] },
+  );
+  const [guardado, setGuardado] = useState<"inactivo" | "guardando" | "ok" | "error">("inactivo");
   const geojson = useMemo(() => aGeoJson(bodegas), [bodegas]);
 
   useEffect(() => {
@@ -165,29 +182,54 @@ export function WineryMap({ lang, bodegas, labels }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  async function mostrarEnMapa(punto: Punto, lista: BodegaCercana[]) {
+    const m = mapa.current;
+    if (!m) return;
+    const maplibre = await import("maplibre-gl");
+    marcador.current?.remove();
+    marcador.current = new maplibre.Marker({ color: "#2563eb" }).setLngLat([punto.lng, punto.lat]).addTo(m);
+    if (lista.length > 0) {
+      const limites = new maplibre.LngLatBounds([punto.lng, punto.lat], [punto.lng, punto.lat]);
+      for (const b of lista) limites.extend([b.lng, b.lat]);
+      m.fitBounds(limites, { padding: 48, maxZoom: 13 });
+    } else {
+      m.easeTo({ center: [punto.lng, punto.lat], zoom: 9 });
+    }
+  }
+
+  // La referencia guardada se pinta en cuanto el mapa está listo (una vez).
+  const referenciaPintada = useRef(false);
+  useEffect(() => {
+    if (estado !== "listo" || referenciaPintada.current || cerca.estado !== "ok" || cerca.origen !== "referencia") return;
+    referenciaPintada.current = true;
+    void mostrarEnMapa(cerca.punto, cerca.lista);
+  }, [estado, cerca]);
+
+  async function guardarReferencia() {
+    if (cerca.estado !== "ok") return;
+    setGuardado("guardando");
+    const r = await guardarUbicacion({
+      lang,
+      lat: cerca.punto.lat,
+      lng: cerca.punto.lng,
+      nombre: nombreReferencia(bodegas, cerca.punto),
+    }).catch(() => ({ ok: false }));
+    setGuardado(r.ok ? "ok" : "error");
+  }
+
   function buscarCerca() {
     if (!("geolocation" in navigator)) {
       setCerca({ estado: "error", lista: [] });
       return;
     }
     setCerca({ estado: "buscando", lista: [] });
+    setGuardado("inactivo");
     navigator.geolocation.getCurrentPosition(
-      async (pos) => {
+      (pos) => {
         const yo = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         const lista = cercanas(bodegas, yo, 10, 150);
-        setCerca({ estado: "ok", lista });
-        const m = mapa.current;
-        if (!m) return;
-        const maplibre = await import("maplibre-gl");
-        marcador.current?.remove();
-        marcador.current = new maplibre.Marker({ color: "#2563eb" }).setLngLat([yo.lng, yo.lat]).addTo(m);
-        if (lista.length > 0) {
-          const limites = new maplibre.LngLatBounds([yo.lng, yo.lat], [yo.lng, yo.lat]);
-          for (const b of lista) limites.extend([b.lng, b.lat]);
-          m.fitBounds(limites, { padding: 48, maxZoom: 13 });
-        } else {
-          m.easeTo({ center: [yo.lng, yo.lat], zoom: 9 });
-        }
+        setCerca({ estado: "ok", lista, origen: "actual", punto: yo });
+        void mostrarEnMapa(yo, lista);
       },
       () => setCerca({ estado: "error", lista: [] }),
       { enableHighAccuracy: false, timeout: 15_000, maximumAge: 300_000 },
@@ -225,7 +267,7 @@ export function WineryMap({ lang, bodegas, labels }: Props) {
       <section className="flex flex-col gap-3" aria-labelledby="cerca-de-mi">
         <div className="flex flex-wrap items-center gap-3">
           <Button onClick={buscarCerca} disabled={cerca.estado === "buscando"}>
-            {cerca.estado === "buscando" ? labels.locating : labels.nearMe}
+            {cerca.estado === "buscando" ? labels.locating : referencia ? labels.useCurrent : labels.nearMe}
           </Button>
           <p className="text-sm text-muted">{labels.nearMeHint}</p>
         </div>
@@ -234,8 +276,21 @@ export function WineryMap({ lang, bodegas, labels }: Props) {
           {cerca.estado === "ok" && (
             <>
               <h2 id="cerca-de-mi" className="text-xl font-semibold">
-                {labels.nearTitle}
+                {cerca.origen === "referencia"
+                  ? [labels.nearReference, referencia?.nombre].filter(Boolean).join(" · ")
+                  : labels.nearTitle}
               </h2>
+              {cerca.origen === "actual" && (
+                <div className="mt-2 flex flex-wrap items-center gap-3">
+                  {guardado !== "ok" && (
+                    <Button size="sm" variant="secondary" onClick={guardarReferencia} disabled={guardado === "guardando"}>
+                      {guardado === "guardando" ? labels.savingReference : labels.saveReference}
+                    </Button>
+                  )}
+                  {guardado === "ok" && <p className="text-sm text-success-soft-fg">{labels.savedReference}</p>}
+                  {guardado === "error" && <p className="text-sm text-danger">{labels.saveReferenceError}</p>}
+                </div>
+              )}
               {cerca.lista.length === 0 ? (
                 <p className="text-sm text-muted">{labels.nearNone}</p>
               ) : (

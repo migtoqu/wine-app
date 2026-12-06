@@ -1240,6 +1240,9 @@ export type Database = {
           rol: Database["public"]["Enums"]["rol_usuario"]
           tema: Database["public"]["Enums"]["tema"]
           updated_at: string
+          ubicacion_lat: number | null
+          ubicacion_lng: number | null
+          ubicacion_nombre: string | null
         }
         Insert: {
           created_at?: string
@@ -1251,6 +1254,9 @@ export type Database = {
           rol?: Database["public"]["Enums"]["rol_usuario"]
           tema?: Database["public"]["Enums"]["tema"]
           updated_at?: string
+          ubicacion_lat?: number | null
+          ubicacion_lng?: number | null
+          ubicacion_nombre?: string | null
         }
         Update: {
           created_at?: string
@@ -1262,6 +1268,9 @@ export type Database = {
           rol?: Database["public"]["Enums"]["rol_usuario"]
           tema?: Database["public"]["Enums"]["tema"]
           updated_at?: string
+          ubicacion_lat?: number | null
+          ubicacion_lng?: number | null
+          ubicacion_nombre?: string | null
         }
         Relationships: []
       }

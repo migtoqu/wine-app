@@ -12,7 +12,7 @@ export async function exportarMisDatos(user: SessionUser) {
   const supabase = await createClient();
   const vino = "vino:vinos(slug, nombre, bodega:bodegas(nombre))";
   const [perfil, preferencias, favoritos, notas, valoraciones, cava, catas, listas, sugerencias] = await Promise.all([
-    supabase.from("perfiles").select("nombre, idioma, tema, prefs_email, mayor_de_edad_confirmado, rol, created_at, updated_at").eq("id", user.id).maybeSingle(),
+    supabase.from("perfiles").select("nombre, idioma, tema, prefs_email, mayor_de_edad_confirmado, rol, ubicacion_lat, ubicacion_lng, ubicacion_nombre, created_at, updated_at").eq("id", user.id).maybeSingle(),
     supabase.from("preferencias_vino").select("tipos, crianzas, variedad_uva_ids, denominacion_ids, precio_min, precio_max, created_at, updated_at").maybeSingle(),
     supabase.from("favoritos").select(`created_at, ${vino}, bodega:bodegas(slug, nombre)`).order("created_at"),
     supabase
