@@ -5,7 +5,7 @@ import { ActiveFilters } from "@/components/catalog/active-filters";
 import { FilterForm } from "@/components/catalog/filter-form";
 import { FiltersDisclosure } from "@/components/catalog/filters-disclosure";
 import { Pagination } from "@/components/catalog/pagination";
-import { CameraIcon, MapIcon } from "@/components/catalog/icons";
+import { MapIcon, ScanIcon } from "@/components/catalog/icons";
 import { SearchCombobox } from "@/components/catalog/search-combobox";
 import { searchComboboxLabels } from "@/components/catalog/search-labels";
 import { VinoFilters } from "@/components/catalog/vino-filters";
@@ -62,10 +62,10 @@ export default async function SearchPage({ searchParams }: PageProps<"/[lang]/bu
         <h1 className="text-3xl font-semibold sm:text-4xl">{dict.search.title}</h1>
         <div className="flex flex-wrap gap-2">
           <NextLink
-            href={localePath(lang, "/identificar")}
+            href={`${localePath(lang, "/identificar")}?camara=1`}
             className={buttonStyles({ variant: "secondary", size: "sm" })}
           >
-            <CameraIcon className="size-4" />
+            <ScanIcon className="size-4" />
             {dict.identificar.open}
           </NextLink>
           <NextLink href={localePath(lang, "/mapa")} className={buttonStyles({ variant: "secondary", size: "sm" })}>
@@ -117,6 +117,7 @@ async function SearchResults({
       labels={searchComboboxLabels(dict)}
       defaultValue={filters.q}
       size="lg"
+      scan={{ href: `${localePath(lang, "/identificar")}?camara=1`, label: dict.identificar.scanLabel }}
     />
   );
 

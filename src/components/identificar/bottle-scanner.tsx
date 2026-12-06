@@ -1,50 +1,52 @@
 "use client";
 
 import NextLink from "next/link";
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Worker } from "tesseract.js";
-import { CameraIcon } from "@/components/catalog/icons";
-import { Badge, Button, buttonStyles } from "@/components/ui";
+import { CatalogImage } from "@/components/catalog/catalog-image";
+import { CameraIcon, CloseIcon, ImageIcon, TorchIcon } from "@/components/catalog/icons";
+import { Badge, buttonStyles } from "@/components/ui";
 import type { Dictionary } from "@/i18n/dictionaries/es";
 import { localePath, type Locale } from "@/i18n/config";
-import { identificarEtiqueta, type IdentificarResultado } from "@/lib/identificar/actions";
+import { identificarEtiqueta, type Coincidencia, type IdentificarResultado } from "@/lib/identificar/actions";
 import { limpiarTextoOcr, textoBuscable } from "@/lib/identificar/etiqueta";
+import { cn } from "@/lib/cn";
 
-// Reconocimiento de botellas (primera vía: OCR). La foto se reduce y se pasa a
-// grises en el navegador, tesseract.js lee el texto aquí mismo (worker, núcleo
-// y modelo de español servidos desde /vendor) y solo el texto va al servidor,
-// que lo cruza con el catálogo (identificar_etiqueta).
+// Escáner de botellas. La cámara se abre dentro de la app (getUserMedia, la
+// trasera) con un recuadro donde encajar la etiqueta; al disparar se recorta
+// la imagen a ese recuadro, se pasa a grises y tesseract.js la lee aquí mismo
+// (worker, núcleo y modelo servidos desde /vendor). Solo el texto va al
+// servidor, que lo cruza con el catálogo. El texto leído no se enseña: el
+// usuario solo ve las botellas candidatas.
+//
+// Respaldo: subir una foto de la galería y, si no hay permiso o no hay cámara,
+// la cámara nativa del móvil (<input capture>).
 
 const TESSERACT = "/vendor/tesseract-7.0.0";
 const MAX_SIDE = 1600;
+// Margen alrededor del recuadro al recortar, para no cortar letras del borde.
+const MARGEN = 0.06;
+const STORAGE_KEY = "identificar:ultimo";
+const STORAGE_TTL = 30 * 60 * 1000;
 
 export type BottleScannerLabels = Dictionary["identificar"] & {
   wineTypes: Dictionary["catalog"]["wineTypes"];
+  placeholderAlt: Record<Coincidencia["tipo"], string>;
 };
 
-type Fase =
-  | { tipo: "inicio" }
-  | { tipo: "modelo"; pct: number }
-  | { tipo: "leyendo"; pct: number }
-  | { tipo: "buscando" }
-  | { tipo: "hecho"; resultado: Extract<IdentificarResultado, { status: "ok" }> }
-  | { tipo: "error"; clave: keyof Dictionary["identificar"]["errors"] };
+type ErrorClave = keyof Dictionary["identificar"]["errors"];
+type Resultado = Extract<IdentificarResultado, { status: "ok" }>;
 
-// Foto → canvas reducido, en grises y algo más contrastado: el OCR acierta más
-// y trabaja menos. ctx.filter no existe en todos los navegadores; si falta, se
-// queda en color, que también vale.
-async function prepararImagen(file: File): Promise<HTMLCanvasElement> {
-  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  const ctx = canvas.getContext("2d")!;
-  ctx.filter = "grayscale(1) contrast(1.25)";
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  return canvas;
-}
+type Escena =
+  | { modo: "cerrada" }
+  | { modo: "vivo"; camara: "abriendo" | "lista" }
+  | { modo: "procesando"; foto: string; paso: "modelo" | "leyendo" | "buscando"; pct: number }
+  | { modo: "fallo"; foto: string; clave: ErrorClave };
+
+type Pagina =
+  | { tipo: "inicio"; aviso: "denegada" | "no-disponible" | null }
+  | { tipo: "resultados"; foto: string; resultado: Resultado };
 
 function pct(p: number) {
   return Math.max(0, Math.min(100, Math.round(p * 100)));
@@ -54,32 +56,109 @@ function plantilla(texto: string, valores: Record<string, string | number>) {
   return texto.replace(/\{(\w+)\}/g, (_, k: string) => String(valores[k] ?? ""));
 }
 
-export function BottleScanner({ lang, labels }: { lang: Locale; labels: BottleScannerLabels }) {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const workerRef = useRef<Promise<Worker> | null>(null);
-  // Qué fase recibe el progreso del logger del worker (cambia de carga a lectura).
-  const faseOcrRef = useRef<"modelo" | "leyendo">("modelo");
-  const [fase, setFase] = useState<Fase>({ tipo: "inicio" });
-  const [preview, setPreview] = useState<string | null>(null);
-  const [texto, setTexto] = useState("");
-  const [pending, startTransition] = useTransition();
-  const ids = { input: useId(), texto: useId(), hint: useId() };
+// Fuente (vídeo o foto) → canvas para el OCR (grises, más contraste, escala
+// razonable: se amplía un poco si el recorte es pequeño) y miniatura en color.
+// ctx.filter no existe en todos los navegadores; sin él queda en color, que
+// también vale.
+function prepararRecorte(
+  fuente: CanvasImageSource,
+  r: { x: number; y: number; w: number; h: number },
+): { ocr: HTMLCanvasElement; foto: string } {
+  const escala = Math.min(2, MAX_SIDE / Math.max(r.w, r.h));
+  const ocr = document.createElement("canvas");
+  ocr.width = Math.round(r.w * escala);
+  ocr.height = Math.round(r.h * escala);
+  const ctx = ocr.getContext("2d")!;
+  ctx.filter = "grayscale(1) contrast(1.3)";
+  ctx.drawImage(fuente, r.x, r.y, r.w, r.h, 0, 0, ocr.width, ocr.height);
 
-  // Un solo worker por visita; se cierra al salir de la página.
+  const mini = document.createElement("canvas");
+  const em = Math.min(1, 640 / Math.max(r.w, r.h));
+  mini.width = Math.round(r.w * em);
+  mini.height = Math.round(r.h * em);
+  mini.getContext("2d")!.drawImage(fuente, r.x, r.y, r.w, r.h, 0, 0, mini.width, mini.height);
+  return { ocr, foto: mini.toDataURL("image/jpeg", 0.8) };
+}
+
+// Qué parte del vídeo (en píxeles del sensor) queda dentro del recuadro. El
+// vídeo se ve con object-fit: cover, así que hay que deshacer el escalado y el
+// recorte del navegador.
+function rectanguloDelMarco(video: HTMLVideoElement, marco: HTMLElement) {
+  const vr = video.getBoundingClientRect();
+  const fr = marco.getBoundingClientRect();
+  const vw = video.videoWidth;
+  const vh = video.videoHeight;
+  const s = Math.max(vr.width / vw, vr.height / vh);
+  const offX = vr.left + (vr.width - vw * s) / 2;
+  const offY = vr.top + (vr.height - vh * s) / 2;
+  const mx = fr.width * MARGEN;
+  const my = fr.height * MARGEN;
+  const x = Math.max(0, (fr.left - mx - offX) / s);
+  const y = Math.max(0, (fr.top - my - offY) / s);
+  const w = Math.min(vw - x, (fr.width + 2 * mx) / s);
+  const h = Math.min(vh - y, (fr.height + 2 * my) / s);
+  return { x, y, w, h };
+}
+
+type Guardado = { t: number; foto: string; resultado: Resultado };
+
+function leerGuardado(): Guardado | null {
+  try {
+    const g = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "null") as Guardado | null;
+    return g && Date.now() - g.t < STORAGE_TTL ? g : null;
+  } catch {
+    return null;
+  }
+}
+
+function guardar(g: Guardado | null) {
+  try {
+    if (g) sessionStorage.setItem(STORAGE_KEY, JSON.stringify(g));
+    else sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Sin almacenamiento (modo privado): no pasa nada.
+  }
+}
+
+export function BottleScanner({ lang, labels }: { lang: Locale; labels: BottleScannerLabels }) {
+  const [escena, setEscena] = useState<Escena>({ modo: "cerrada" });
+  const [pagina, setPagina] = useState<Pagina>({ tipo: "inicio", aviso: null });
+  const [linterna, setLinterna] = useState<{ disponible: boolean; encendida: boolean }>({
+    disponible: false,
+    encendida: false,
+  });
+  const [flash, setFlash] = useState(0);
+
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const marcoRef = useRef<HTMLDivElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const galeriaRef = useRef<HTMLInputElement>(null);
+  const nativaRef = useRef<HTMLInputElement>(null);
+  const workerRef = useRef<Promise<Worker> | null>(null);
+  // Qué recibe el progreso del logger del worker (carga del modelo o lectura).
+  const faseOcrRef = useRef<"modelo" | "leyendo">("modelo");
+  // Cada intento lleva un número: si se cierra o se repite, los resultados
+  // del intento anterior se descartan.
+  const intentoRef = useRef(0);
+  const ids = { galeria: useId(), nativa: useId() };
+
+  const pararCamara = useCallback(() => {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    setLinterna({ disponible: false, encendida: false });
+  }, []);
+
+  // Un solo worker por visita; todo se cierra al salir de la página.
   useEffect(() => {
     return () => {
+      pararCamara();
       const w = workerRef.current;
       workerRef.current = null;
       void w?.then((worker) => worker.terminate()).catch(() => {});
     };
-  }, []);
+  }, [pararCamara]);
 
-  useEffect(() => {
-    if (!preview) return;
-    return () => URL.revokeObjectURL(preview);
-  }, [preview]);
-
-  function obtenerWorker(): Promise<Worker> {
+  const obtenerWorker = useCallback((): Promise<Worker> => {
     if (!workerRef.current) {
       const origen = window.location.origin;
       workerRef.current = import("tesseract.js").then(async ({ createWorker, OEM, PSM }) => {
@@ -88,264 +167,750 @@ export function BottleScanner({ lang, labels }: { lang: Locale; labels: BottleSc
           corePath: `${origen}${TESSERACT}/core`,
           langPath: `${origen}${TESSERACT}/lang`,
           logger: (m) => {
-            if (faseOcrRef.current === "leyendo") {
-              if (m.status === "recognizing text") setFase({ tipo: "leyendo", pct: pct(m.progress) });
-            } else {
-              setFase({ tipo: "modelo", pct: pct(m.progress) });
-            }
+            const fase = faseOcrRef.current;
+            if (fase === "leyendo" && m.status !== "recognizing text") return;
+            setEscena((e) => (e.modo === "procesando" && e.paso === fase ? { ...e, pct: pct(m.progress) } : e));
           },
         });
         // Etiquetas: texto suelto en varias zonas, no párrafos.
         await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT });
         return worker;
       });
-      // Si falla la carga, se podrá reintentar con otra foto.
+      // Si falla la carga, se podrá reintentar.
       workerRef.current.catch(() => {
         workerRef.current = null;
       });
     }
     return workerRef.current;
-  }
+  }, []);
 
-  function buscar(textoLeido: string) {
-    setFase({ tipo: "buscando" });
-    startTransition(async () => {
-      try {
-        const r = await identificarEtiqueta(textoLeido);
-        setFase(r.status === "ok" ? { tipo: "hecho", resultado: r } : { tipo: "error", clave: r.message });
-      } catch {
-        setFase({ tipo: "error", clave: "generic" });
-      }
-    });
-  }
-
-  async function onFoto(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.currentTarget.files?.[0];
-    e.currentTarget.value = "";
-    if (!file) return;
-
-    let canvas: HTMLCanvasElement;
-    try {
-      canvas = await prepararImagen(file);
-    } catch {
-      setFase({ tipo: "error", clave: "image" });
+  const abrirCamara = useCallback(async () => {
+    intentoRef.current++;
+    setEscena({ modo: "vivo", camara: "abriendo" });
+    // El lector se va preparando mientras se encuadra.
+    void obtenerWorker().catch(() => {});
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setEscena({ modo: "cerrada" });
+      setPagina({ tipo: "inicio", aviso: "no-disponible" });
       return;
     }
-    setPreview(URL.createObjectURL(file));
-    setTexto("");
+    try {
+      pararCamara();
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+      });
+      streamRef.current = stream;
+      const track = stream.getVideoTracks()[0];
+      const caps = (track?.getCapabilities?.() ?? {}) as MediaTrackCapabilities & {
+        torch?: boolean;
+        focusMode?: string[];
+      };
+      if (caps.focusMode?.includes("continuous")) {
+        void track
+          .applyConstraints({ advanced: [{ focusMode: "continuous" } as MediaTrackConstraintSet] })
+          .catch(() => {});
+      }
+      setLinterna({ disponible: caps.torch === true, encendida: false });
+      const video = videoRef.current;
+      if (video) {
+        video.srcObject = stream;
+        await video.play().catch(() => {});
+      }
+      setEscena((e) => (e.modo === "vivo" ? { modo: "vivo", camara: "lista" } : e));
+    } catch (err) {
+      pararCamara();
+      const nombre = err instanceof DOMException ? err.name : "";
+      setEscena({ modo: "cerrada" });
+      setPagina({
+        tipo: "inicio",
+        aviso: nombre === "NotAllowedError" || nombre === "SecurityError" ? "denegada" : "no-disponible",
+      });
+    }
+  }, [obtenerWorker, pararCamara]);
 
+  const cerrar = useCallback(() => {
+    intentoRef.current++;
+    pararCamara();
+    setEscena({ modo: "cerrada" });
+  }, [pararCamara]);
+
+  // Al entrar: lo último que se escaneó (al volver de una ficha) o, si se
+  // llegó desde un acceso directo (?camara=1), la cámara abierta.
+  useEffect(() => {
+    const g = leerGuardado();
+    if (g) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- estado inicial desde sessionStorage
+      setPagina({ tipo: "resultados", foto: g.foto, resultado: g.resultado });
+      return;
+    }
+    if (new URLSearchParams(window.location.search).get("camara") === "1") void abrirCamara();
+  }, [abrirCamara]);
+
+  // Con la cámara abierta: sin scroll de fondo y Escape para cerrar.
+  const abierta = escena.modo !== "cerrada";
+  useEffect(() => {
+    if (!abierta) return;
+    const html = document.documentElement;
+    const antes = html.style.overflow;
+    html.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") cerrar();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      html.style.overflow = antes;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [abierta, cerrar]);
+
+  async function procesar(ocr: HTMLCanvasElement, foto: string) {
+    const intento = ++intentoRef.current;
+    const vigente = () => intento === intentoRef.current;
+    const fallo = (clave: ErrorClave) => {
+      if (vigente()) setEscena({ modo: "fallo", foto, clave });
+    };
+
+    faseOcrRef.current = "modelo";
+    setEscena({ modo: "procesando", foto, paso: "modelo", pct: 0 });
     let worker: Worker;
     try {
-      faseOcrRef.current = "modelo";
-      setFase({ tipo: "modelo", pct: 0 });
       worker = await obtenerWorker();
     } catch {
-      setFase({ tipo: "error", clave: "ocr" });
-      return;
+      return fallo("ocr");
     }
+    if (!vigente()) return;
 
     let leido: string;
     try {
       faseOcrRef.current = "leyendo";
-      setFase({ tipo: "leyendo", pct: 0 });
-      const { data } = await worker.recognize(canvas);
+      setEscena({ modo: "procesando", foto, paso: "leyendo", pct: 0 });
+      const { data } = await worker.recognize(ocr);
       leido = limpiarTextoOcr(data.text);
     } catch {
-      setFase({ tipo: "error", clave: "ocr" });
-      return;
+      return fallo("ocr");
     }
-    setTexto(leido);
-    if (!textoBuscable(leido)) {
-      setFase({ tipo: "error", clave: "empty" });
-      return;
+    if (!vigente()) return;
+    if (!textoBuscable(leido)) return fallo("empty");
+
+    setEscena({ modo: "procesando", foto, paso: "buscando", pct: 100 });
+    let r: IdentificarResultado;
+    try {
+      r = await identificarEtiqueta(leido);
+    } catch {
+      return fallo("generic");
     }
-    buscar(leido);
+    if (!vigente()) return;
+    if (r.status !== "ok") return fallo(r.message);
+
+    guardar({ t: Date.now(), foto, resultado: r });
+    setPagina({ tipo: "resultados", foto, resultado: r });
+    setEscena({ modo: "cerrada" });
+    window.scrollTo({ top: 0 });
   }
 
-  const ocupado = fase.tipo === "modelo" || fase.tipo === "leyendo" || fase.tipo === "buscando" || pending;
-  const estado =
-    fase.tipo === "modelo"
-      ? plantilla(labels.loadingModel, { pct: fase.pct })
-      : fase.tipo === "leyendo"
-        ? plantilla(labels.reading, { pct: fase.pct })
-        : fase.tipo === "buscando"
-          ? labels.searching
-          : null;
-  const primeraLinea = texto.split("\n").find((l) => l.trim().length >= 3)?.trim() ?? "";
+  function disparar() {
+    const video = videoRef.current;
+    const marco = marcoRef.current;
+    if (escena.modo !== "vivo" || escena.camara !== "lista" || !video || !marco || !video.videoWidth) return;
+    navigator.vibrate?.(12);
+    setFlash((n) => n + 1);
+    const recorte = prepararRecorte(video, rectanguloDelMarco(video, marco));
+    pararCamara();
+    void procesar(recorte.ocr, recorte.foto);
+  }
+
+  async function onArchivo(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.currentTarget.files?.[0];
+    e.currentTarget.value = "";
+    if (!file) return;
+    pararCamara();
+    let recorte: ReturnType<typeof prepararRecorte>;
+    try {
+      const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+      recorte = prepararRecorte(bitmap, { x: 0, y: 0, w: bitmap.width, h: bitmap.height });
+      bitmap.close();
+    } catch {
+      intentoRef.current++;
+      setEscena({ modo: "cerrada" });
+      setPagina({ tipo: "inicio", aviso: null });
+      return;
+    }
+    void procesar(recorte.ocr, recorte.foto);
+  }
+
+  async function alternarLinterna() {
+    const track = streamRef.current?.getVideoTracks()[0];
+    if (!track) return;
+    const encendida = !linterna.encendida;
+    try {
+      await track.applyConstraints({ advanced: [{ torch: encendida } as MediaTrackConstraintSet] });
+      setLinterna((l) => ({ ...l, encendida }));
+    } catch {
+      setLinterna({ disponible: false, encendida: false });
+    }
+  }
+
+  function otraVez() {
+    guardar(null);
+    void abrirCamara();
+  }
+
+  const entradas = (
+    <>
+      <input
+        ref={galeriaRef}
+        id={ids.galeria}
+        type="file"
+        accept="image/*"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden
+        onChange={onArchivo}
+      />
+      <input
+        ref={nativaRef}
+        id={ids.nativa}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden
+        onChange={onArchivo}
+      />
+    </>
+  );
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <input
-          ref={inputRef}
-          id={ids.input}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          className="sr-only"
-          onChange={onFoto}
-          disabled={ocupado}
-          aria-describedby={ids.hint}
+    <>
+      {entradas}
+      {pagina.tipo === "inicio" ? (
+        <Inicio
+          labels={labels}
+          aviso={pagina.aviso}
+          onCamara={() => void abrirCamara()}
+          onGaleria={() => galeriaRef.current?.click()}
+          onNativa={() => nativaRef.current?.click()}
         />
-        <Button size="lg" onClick={() => inputRef.current?.click()} disabled={ocupado}>
-          <CameraIcon className="size-5" />
-          {preview ? labels.retake : labels.take}
-        </Button>
-        <p id={ids.hint} className="text-sm text-muted">
-          {labels.tips}
-        </p>
-      </div>
-
-      <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
-        {preview && (
-          // URL local (blob:): <img> nativo.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={preview}
-            alt={labels.preview}
-            className="max-h-72 w-auto self-start rounded-card border border-border object-contain"
-          />
+      ) : (
+        <Resultados
+          lang={lang}
+          labels={labels}
+          foto={pagina.foto}
+          resultado={pagina.resultado}
+          onOtra={otraVez}
+        />
+      )}
+      {abierta &&
+        createPortal(
+          <Visor
+            labels={labels}
+            escena={escena}
+            flash={flash}
+            linterna={linterna}
+            videoRef={videoRef}
+            marcoRef={marcoRef}
+            onCerrar={cerrar}
+            onDisparar={disparar}
+            onGaleria={() => galeriaRef.current?.click()}
+            onLinterna={() => void alternarLinterna()}
+            onReintentar={() => void abrirCamara()}
+          />,
+          document.body,
         )}
+    </>
+  );
+}
 
-        <div className="flex min-w-0 flex-1 flex-col gap-4">
-          <p role="status" aria-live="polite" className="text-sm text-muted empty:hidden">
-            {estado}
-          </p>
-          {fase.tipo === "error" && (
-            <p role="alert" className="text-sm font-medium text-danger">
-              {labels.errors[fase.clave]}
-            </p>
-          )}
+// ——— Pantalla de inicio ———————————————————————————————————————————————
 
-          {texto !== "" && (
-            <form
-              className="flex flex-col gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (textoBuscable(texto)) buscar(texto);
-              }}
+function Inicio({
+  labels,
+  aviso,
+  onCamara,
+  onGaleria,
+  onNativa,
+}: {
+  labels: BottleScannerLabels;
+  aviso: "denegada" | "no-disponible" | null;
+  onCamara: () => void;
+  onGaleria: () => void;
+  onNativa: () => void;
+}) {
+  return (
+    <section className="flex flex-col gap-5 sm:max-w-md">
+      {/* El visor en miniatura invita a tocar: abre la cámara. */}
+      <button
+        type="button"
+        onClick={onCamara}
+        aria-label={labels.take}
+        className="group relative isolate flex aspect-[4/3] w-full flex-col items-center justify-center gap-4 overflow-hidden rounded-[1.5rem] bg-[#140e10] pb-2 text-white shadow-card ring-1 ring-black/5 transition-transform duration-200 ease-out active:scale-[0.98] dark:ring-white/10"
+      >
+        <span aria-hidden className="scanner-preview-glow absolute inset-0 -z-10" />
+        <span aria-hidden className="relative flex aspect-[4/5] h-[62%] items-center justify-center">
+          <Esquinas className="text-[#f2c3cf]" />
+          <BottleSilhouette className="h-[86%] text-white/20 transition-transform duration-500 ease-out group-hover:scale-[1.04]" />
+          <span className="absolute inset-0 overflow-hidden rounded-[1.25rem] motion-reduce:hidden">
+            <span className="scanner-sweep absolute inset-0" />
+          </span>
+        </span>
+        <span className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-white/10 px-3 py-1.5 text-sm font-medium text-white/90">
+          <CameraIcon className="size-4" />
+          {labels.frameHint}
+        </span>
+      </button>
+
+      {aviso && (
+        <p role="alert" className="rounded-card border border-border bg-warning-soft p-4 text-sm text-warning-soft-fg">
+          {aviso === "denegada" ? labels.cameraDenied : labels.cameraUnavailable}
+        </p>
+      )}
+
+      <div className="grid gap-3">
+        <button type="button" onClick={onCamara} className={buttonStyles({ size: "lg", className: "w-full" })}>
+          <CameraIcon className="size-5" />
+          {labels.take}
+        </button>
+        <div className="grid gap-3">
+          <button
+            type="button"
+            onClick={onGaleria}
+            className={buttonStyles({ variant: "secondary", className: "w-full" })}
+          >
+            <ImageIcon className="size-5" />
+            {labels.upload}
+          </button>
+          {aviso && (
+            <button
+              type="button"
+              onClick={onNativa}
+              className={buttonStyles({ variant: "secondary", className: "w-full" })}
             >
-              <label htmlFor={ids.texto} className="text-sm font-medium">
-                {labels.textLabel}
-              </label>
-              <textarea
-                id={ids.texto}
-                value={texto}
-                onChange={(e) => setTexto(e.currentTarget.value)}
-                rows={4}
-                maxLength={2000}
-                aria-describedby={`${ids.texto}-hint`}
-                className="w-full resize-y rounded-control border border-border-strong bg-surface px-3 py-2 text-base text-fg"
-              />
-              <p id={`${ids.texto}-hint`} className="text-xs text-muted">
-                {labels.textHint}
-              </p>
-              <Button
-                type="submit"
-                variant="secondary"
-                className="self-start"
-                disabled={ocupado || !textoBuscable(texto)}
-              >
-                {labels.searchAgain}
-              </Button>
-            </form>
+              <CameraIcon className="size-5" />
+              {labels.nativeCamera}
+            </button>
           )}
         </div>
+        {!aviso && <p className="text-center text-sm text-muted">{labels.tips}</p>}
+      </div>
+    </section>
+  );
+}
+
+// ——— Visor a pantalla completa ————————————————————————————————————————
+
+function Visor({
+  labels,
+  escena,
+  flash,
+  linterna,
+  videoRef,
+  marcoRef,
+  onCerrar,
+  onDisparar,
+  onGaleria,
+  onLinterna,
+  onReintentar,
+}: {
+  labels: BottleScannerLabels;
+  escena: Exclude<Escena, { modo: "cerrada" }>;
+  flash: number;
+  linterna: { disponible: boolean; encendida: boolean };
+  videoRef: React.RefObject<HTMLVideoElement | null>;
+  marcoRef: React.RefObject<HTMLDivElement | null>;
+  onCerrar: () => void;
+  onDisparar: () => void;
+  onGaleria: () => void;
+  onLinterna: () => void;
+  onReintentar: () => void;
+}) {
+  const vivo = escena.modo === "vivo";
+  const lista = vivo && escena.camara === "lista";
+  const foto = escena.modo === "procesando" || escena.modo === "fallo" ? escena.foto : null;
+  const disparadorRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (lista) disparadorRef.current?.focus({ preventScroll: true });
+  }, [lista]);
+
+  const estado =
+    escena.modo === "procesando"
+      ? escena.paso === "modelo"
+        ? plantilla(labels.loadingModel, { pct: escena.pct })
+        : escena.paso === "leyendo"
+          ? labels.reading
+          : labels.searching
+      : escena.modo === "vivo" && escena.camara === "abriendo"
+        ? labels.cameraStarting
+        : null;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={labels.title}
+      className="scanner-enter fixed inset-0 z-50 flex flex-col overflow-hidden bg-black text-white select-none"
+      style={{ touchAction: "none" }}
+    >
+      {/* El vídeo siempre montado (el ref lo necesita al abrir); oculto tras disparar. */}
+      <video
+        ref={videoRef}
+        playsInline
+        muted
+        autoPlay
+        aria-hidden
+        className={cn(
+          "absolute inset-0 size-full object-cover transition-opacity duration-300",
+          lista ? "opacity-100" : "opacity-0",
+        )}
+      />
+
+      {/* Barra superior */}
+      <div className="relative z-10 flex items-center justify-between gap-3 px-4 pt-[max(env(safe-area-inset-top),1rem)]">
+        <BotonRedondo label={labels.close} onClick={onCerrar}>
+          <CloseIcon className="size-5" />
+        </BotonRedondo>
+        {linterna.disponible && vivo ? (
+          <BotonRedondo
+            label={linterna.encendida ? labels.torchOff : labels.torchOn}
+            onClick={onLinterna}
+            pressed={linterna.encendida}
+          >
+            <TorchIcon className="size-5" />
+          </BotonRedondo>
+        ) : (
+          <span className="size-11" />
+        )}
       </div>
 
-      {fase.tipo === "hecho" && (
-        <Resultados lang={lang} labels={labels} resultado={fase.resultado} consulta={primeraLinea} />
-      )}
+      {/* Recuadro: lo de fuera queda oscurecido con una sombra enorme. */}
+      <div className="relative flex flex-1 items-center justify-center px-6">
+        <div
+          ref={marcoRef}
+          className="scanner-frame relative aspect-[4/5] w-[min(78vw,22rem,calc((100dvh-15rem)*0.8))] rounded-[1.25rem]"
+          style={{ boxShadow: "0 0 0 100vmax rgb(0 0 0 / 0.62)" }}
+        >
+          {foto && (
+            // Miniatura local (data:): <img> nativo.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={foto}
+              alt={labels.preview}
+              className="scanner-still absolute inset-0 size-full rounded-[1.25rem] object-cover"
+            />
+          )}
+          <Esquinas className={cn("transition-colors duration-300", lista ? "text-white" : "text-white/70")} />
+          {escena.modo === "procesando" && (
+            <span aria-hidden className="absolute inset-0 overflow-hidden rounded-[1.25rem] motion-reduce:hidden">
+              <span className="scanner-sweep absolute inset-0" />
+            </span>
+          )}
+        </div>
+        {/* Destello al disparar: se reinicia con cada foto (key). */}
+        {flash > 0 && <span key={flash} aria-hidden className="scanner-flash pointer-events-none absolute inset-0 bg-white" />}
+      </div>
+
+      {/* Estado y errores */}
+      <div className="relative z-10 flex min-h-20 flex-col items-center justify-end gap-3 px-6 pb-4 text-center">
+        <p role="status" aria-live="polite" className="text-[0.95rem] font-medium text-white/90 empty:hidden">
+          {estado ?? (lista ? labels.frameHint : "")}
+        </p>
+        {escena.modo === "procesando" && (
+          <span aria-hidden className="h-1 w-40 overflow-hidden rounded-full bg-white/15">
+            <span
+              className={cn(
+                "block h-full rounded-full bg-white transition-[width] duration-300 ease-out",
+                escena.paso === "buscando" && "scanner-indeterminate",
+              )}
+              style={{ width: `${escena.paso === "buscando" ? 40 : Math.max(6, escena.pct)}%` }}
+            />
+          </span>
+        )}
+        {escena.modo === "procesando" && escena.paso === "modelo" && escena.pct < 100 && (
+          <p className="text-xs text-white/60">{labels.loadingModelFirst}</p>
+        )}
+        {escena.modo === "fallo" && (
+          <div role="alert" className="scanner-rise flex max-w-sm flex-col items-center gap-3">
+            <p className="text-[0.95rem] text-white">{labels.errors[escena.clave]}</p>
+          </div>
+        )}
+      </div>
+
+      {/* Barra inferior: galería · disparador · (hueco) */}
+      <div className="relative z-10 grid grid-cols-[1fr_auto_1fr] items-center px-8 pb-[max(env(safe-area-inset-bottom),1.5rem)] pt-2">
+        <div className="justify-self-start">
+          <BotonRedondo label={labels.upload} onClick={onGaleria}>
+            <ImageIcon className="size-5" />
+          </BotonRedondo>
+        </div>
+        {escena.modo === "fallo" ? (
+          <button
+            type="button"
+            onClick={onReintentar}
+            className="h-14 rounded-full bg-white px-6 text-base font-semibold text-black transition-transform duration-150 ease-out active:scale-95"
+          >
+            {labels.tryAgain}
+          </button>
+        ) : (
+          <button
+            ref={disparadorRef}
+            type="button"
+            onClick={onDisparar}
+            disabled={!lista}
+            aria-label={labels.shutter}
+            className={cn(
+              "group grid size-[4.75rem] place-items-center rounded-full border-4 border-white/90 transition-[opacity,transform] duration-200 ease-out disabled:opacity-40",
+              escena.modo === "procesando" && "invisible scale-75 opacity-0",
+            )}
+          >
+            <span className="size-[3.6rem] rounded-full bg-white transition-transform duration-150 ease-out group-active:scale-[0.86]" />
+          </button>
+        )}
+        <span />
+      </div>
     </div>
   );
 }
 
+function BotonRedondo({
+  label,
+  onClick,
+  pressed,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  pressed?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      aria-pressed={pressed}
+      className={cn(
+        "grid size-11 place-items-center rounded-full backdrop-blur-md transition-[transform,background-color] duration-150 ease-out active:scale-90",
+        pressed ? "bg-white text-black" : "bg-white/15 text-white hover:bg-white/25",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+function Esquinas({ className }: { className?: string }) {
+  // Cuatro escuadras redondeadas, como un visor.
+  const c = "absolute size-9 border-current";
+  return (
+    <span aria-hidden className={cn("pointer-events-none absolute -inset-1", className)}>
+      <span className={cn(c, "left-0 top-0 rounded-tl-[1.4rem] border-l-[3px] border-t-[3px]")} />
+      <span className={cn(c, "right-0 top-0 rounded-tr-[1.4rem] border-r-[3px] border-t-[3px]")} />
+      <span className={cn(c, "bottom-0 left-0 rounded-bl-[1.4rem] border-b-[3px] border-l-[3px]")} />
+      <span className={cn(c, "bottom-0 right-0 rounded-br-[1.4rem] border-b-[3px] border-r-[3px]")} />
+    </span>
+  );
+}
+
+function BottleSilhouette({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 60 200" aria-hidden className={className} fill="currentColor">
+      <path d="M24 4h12v40c0 10 16 22 16 46v100a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6V90c0-24 16-36 16-46z" />
+      <rect x="12" y="104" width="36" height="46" rx="3" className="fill-current opacity-60" />
+    </svg>
+  );
+}
+
+// ——— Resultados ——————————————————————————————————————————————————————
+
 function Resultados({
   lang,
   labels,
+  foto,
   resultado,
-  consulta,
+  onOtra,
 }: {
   lang: Locale;
   labels: BottleScannerLabels;
-  resultado: Extract<IdentificarResultado, { status: "ok" }>;
-  consulta: string;
+  foto: string;
+  resultado: Resultado;
+  onOtra: () => void;
 }) {
   const { coincidencias, anada } = resultado;
+  const consulta = resultado.texto.split("\n").find((l) => l.trim().length >= 3)?.trim() ?? "";
   const buscarHref = `${localePath(lang, "/buscar")}${consulta ? `?${new URLSearchParams({ q: consulta })}` : ""}`;
+  const sugerirHref = `${localePath(lang, "/sugerir")}?tipo=vino_nuevo`;
+  const [primera, ...resto] = coincidencias;
 
-  if (coincidencias.length === 0) {
-    return (
-      <section aria-labelledby="identificar-ninguno" className="flex flex-col gap-3 rounded-card border border-border p-5">
-        <h2 id="identificar-ninguno" className="text-lg font-semibold">
-          {labels.noneTitle}
+  const cabecera = (
+    <div className="scanner-rise flex items-center gap-4" style={{ "--i": 0 } as React.CSSProperties}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- miniatura local (data:) */}
+      <img
+        src={foto}
+        alt={labels.preview}
+        className="size-16 shrink-0 rotate-[-3deg] rounded-xl border-2 border-surface object-cover shadow-card"
+      />
+      <div className="flex min-w-0 flex-col gap-1">
+        <h2 id="identificar-resultados" className="text-2xl font-semibold leading-tight">
+          {primera ? (resto.length ? labels.resultsTitle : labels.resultsTitleOne) : labels.noneTitle}
         </h2>
-        <p className="text-muted">{labels.noneText}</p>
-        <div className="flex flex-wrap gap-3">
-          <NextLink href={buscarHref} className={buttonStyles({ variant: "secondary", size: "sm" })}>
-            {labels.searchCatalog}
-          </NextLink>
-          <NextLink
-            href={`${localePath(lang, "/sugerir")}?tipo=vino_nuevo`}
-            className={buttonStyles({ variant: "ghost", size: "sm" })}
-          >
-            {labels.suggest}
-          </NextLink>
+        {anada !== null && primera && (
+          <p className="text-sm text-muted">{plantilla(labels.vintageDetected, { anio: anada })}</p>
+        )}
+      </div>
+    </div>
+  );
+
+  const pie = (
+    <div className="sticky bottom-0 -mx-4 mt-2 border-t border-border bg-bg/90 px-4 pb-[max(env(safe-area-inset-bottom),1rem)] pt-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
+      <button type="button" onClick={onOtra} className={buttonStyles({ size: "lg", className: "w-full sm:w-auto" })}>
+        <CameraIcon className="size-5" />
+        {labels.retake}
+      </button>
+    </div>
+  );
+
+  if (!primera) {
+    return (
+      <section aria-labelledby="identificar-resultados" className="flex flex-col gap-5 sm:max-w-xl">
+        {cabecera}
+        <div className="scanner-rise flex flex-col gap-4 rounded-card border border-border bg-surface p-5" style={{ "--i": 1 } as React.CSSProperties}>
+          <p className="text-muted">{labels.noneText}</p>
+          <div className="grid grid-cols-2 gap-3">
+            <NextLink href={buscarHref} className={buttonStyles({ variant: "secondary", size: "sm" })}>
+              {labels.searchCatalog}
+            </NextLink>
+            <NextLink href={sugerirHref} className={buttonStyles({ variant: "ghost", size: "sm" })}>
+              {labels.suggest}
+            </NextLink>
+          </div>
         </div>
+        {pie}
       </section>
     );
   }
 
   return (
-    <section aria-labelledby="identificar-resultados" className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
-        <h2 id="identificar-resultados" className="text-xl font-semibold">
-          {labels.resultsTitle}
-        </h2>
-        <p className="text-sm text-muted">
-          {labels.resultsHint}
-          {anada !== null && <> · {plantilla(labels.vintage, { anio: anada })}</>}
-        </p>
-      </div>
-      <ol className="flex flex-col divide-y divide-border rounded-card border border-border">
-        {coincidencias.map((c) => (
-          <li key={c.vinoSlug} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex min-w-0 flex-col gap-1">
-              <NextLink
-                href={localePath(lang, `/vino/${c.vinoSlug}`)}
-                className="font-semibold text-fg underline-offset-4 hover:underline"
-              >
-                {c.vinoNombre}
-              </NextLink>
-              <span className="flex flex-wrap items-center gap-2 text-sm text-muted">
-                <span>{c.bodegaNombre}</span>
-                <span aria-hidden>·</span>
-                <span>{labels.wineTypes[c.tipo]}</span>
-                {c.bodegaReconocida && <Badge tone="success">{labels.wineryMatch}</Badge>}
-              </span>
-            </div>
-            <div className="flex shrink-0 gap-2">
-              <NextLink
-                href={localePath(lang, `/vino/${c.vinoSlug}`)}
-                className={buttonStyles({ variant: "secondary", size: "sm" })}
-              >
-                {labels.viewWine}
-              </NextLink>
-              <NextLink
-                href={`${localePath(lang, "/yo/cava/nueva")}?${new URLSearchParams({ vino: c.vinoSlug })}`}
-                className={buttonStyles({ variant: "ghost", size: "sm" })}
-              >
-                {labels.addToCellar}
-              </NextLink>
-            </div>
-          </li>
-        ))}
-      </ol>
-      <p className="text-sm">
-        <NextLink href={buscarHref} className="text-primary underline-offset-4 hover:underline">
+    <section aria-labelledby="identificar-resultados" className="flex flex-col gap-5 sm:max-w-xl">
+      {cabecera}
+      <TarjetaPrincipal lang={lang} labels={labels} vino={primera} anada={anada} destacada={resto.length > 0} />
+      {resto.length > 0 && (
+        <ol className="flex flex-col gap-2.5" aria-label={labels.resultsHint}>
+          {resto.map((c, i) => (
+            <li key={c.vinoSlug} className="scanner-rise" style={{ "--i": i + 2 } as React.CSSProperties}>
+              <TarjetaCompacta lang={lang} labels={labels} vino={c} />
+            </li>
+          ))}
+        </ol>
+      )}
+      <p
+        className="scanner-rise flex flex-wrap gap-x-4 gap-y-1 text-sm"
+        style={{ "--i": resto.length + 2 } as React.CSSProperties}
+      >
+        <NextLink href={buscarHref} className="font-medium text-primary underline-offset-4 hover:underline">
           {labels.searchCatalog}
         </NextLink>
+        <NextLink href={sugerirHref} className="font-medium text-primary underline-offset-4 hover:underline">
+          {labels.suggest}
+        </NextLink>
       </p>
+      {pie}
     </section>
+  );
+}
+
+function cavaHref(lang: Locale, slug: string) {
+  return `${localePath(lang, "/yo/cava/nueva")}?${new URLSearchParams({ vino: slug })}`;
+}
+
+function TarjetaPrincipal({
+  lang,
+  labels,
+  vino,
+  anada,
+  destacada,
+}: {
+  lang: Locale;
+  labels: BottleScannerLabels;
+  vino: Coincidencia;
+  anada: number | null;
+  destacada: boolean;
+}) {
+  return (
+    <article
+      className="scanner-rise relative overflow-hidden rounded-[1.25rem] border border-border bg-surface shadow-card"
+      style={{ "--i": 1 } as React.CSSProperties}
+    >
+      <div className="flex gap-4 p-4">
+        <CatalogImage
+          src={vino.imagenUrl}
+          alt={vino.imagenAlt ?? ""}
+          kind="vino"
+          tipoVino={vino.tipo}
+          placeholderLabel={labels.placeholderAlt[vino.tipo]}
+          className="w-24 shrink-0 rounded-xl bg-surface-2"
+        />
+        <div className="flex min-w-0 flex-col gap-2 py-1">
+          {destacada && (
+            <span className="text-xs font-semibold uppercase tracking-[0.12em] text-primary">{labels.bestMatch}</span>
+          )}
+          <h3 className="font-display text-xl font-semibold leading-snug text-balance">
+            <NextLink href={localePath(lang, `/vino/${vino.vinoSlug}`)} className="hover:underline underline-offset-4">
+              {vino.vinoNombre}
+            </NextLink>
+          </h3>
+          <p className="text-sm text-muted">{vino.bodegaNombre}</p>
+          <div className="flex flex-wrap gap-1.5">
+            <Badge tone="primary">{labels.wineTypes[vino.tipo]}</Badge>
+            {anada !== null && <Badge tone="accent">{plantilla(labels.vintage, { anio: anada })}</Badge>}
+            {vino.denominacion && <Badge>{vino.denominacion}</Badge>}
+            {vino.bodegaReconocida && <Badge tone="success">{labels.wineryMatch}</Badge>}
+          </div>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-2 border-t border-border p-3">
+        <NextLink href={localePath(lang, `/vino/${vino.vinoSlug}`)} className={buttonStyles({ className: "w-full" })}>
+          {labels.viewWine}
+        </NextLink>
+        <NextLink href={cavaHref(lang, vino.vinoSlug)} className={buttonStyles({ variant: "secondary", className: "w-full" })}>
+          {labels.addToCellar}
+        </NextLink>
+      </div>
+    </article>
+  );
+}
+
+function TarjetaCompacta({ lang, labels, vino }: { lang: Locale; labels: BottleScannerLabels; vino: Coincidencia }) {
+  return (
+    <article className="relative flex items-center gap-3 rounded-card border border-border bg-surface p-2.5 pr-3 transition-colors hover:border-border-strong has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-ring">
+      <CatalogImage
+        src={vino.imagenUrl}
+        alt={vino.imagenAlt ?? ""}
+        kind="vino"
+        tipoVino={vino.tipo}
+        placeholderLabel={labels.placeholderAlt[vino.tipo]}
+        className="w-12 shrink-0 rounded-lg bg-surface-2"
+      />
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <h3 className="line-clamp-2 font-semibold leading-snug">
+          <NextLink
+            href={localePath(lang, `/vino/${vino.vinoSlug}`)}
+            className="after:absolute after:inset-0 after:rounded-card focus-visible:outline-none"
+          >
+            {vino.vinoNombre}
+          </NextLink>
+        </h3>
+        <p className="truncate text-sm text-muted">
+          {vino.bodegaNombre} · {labels.wineTypes[vino.tipo]}
+        </p>
+      </div>
+      <NextLink
+        href={cavaHref(lang, vino.vinoSlug)}
+        className={buttonStyles({ variant: "ghost", size: "sm", className: "relative z-10 shrink-0 text-primary" })}
+      >
+        {labels.addToCellar}
+      </NextLink>
+    </article>
   );
 }
