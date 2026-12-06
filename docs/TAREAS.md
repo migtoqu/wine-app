@@ -58,7 +58,7 @@
 - [ ] Premios y puntuaciones: **hecho** tablas (§6.3), Concours Mondial (#80), **Decanter World Wine Awards** (#93) y **puntos de guías citados por Vinatis** (#95: Peñín, Parker, Suckling, Atkin, Vinous, Wine Spectator, Decanter, Jancis Robinson…). Peñín, Parker, Suckling y Atkin no se pueden leer en origen (de pago o con cuenta); IWSC, Mundus Vini, Berliner y Wine Enthusiast tienen antibots (SOURCES §9.2). **Falta**: más tiendas que citen puntos, Premios Zarcillo y Bacchus (PDF) y Wine Spectator Top 100. **Hecho**: ocultar o volver a mostrar premios desde la ficha del vino en el admin
 - [ ] Revisar los 2.891 vinos que creó Decanter: casi todos son marcas reales, pero hay nombres genéricos («Blanco Fermentado en Barrica», «Autor», «Edición») que quizá deban llevar delante el nombre de la bodega
 - [ ] Reseñas externas (extracto + enlace)
-- [ ] Ubicación de referencia guardada del usuario («cerca de mí» ya funciona en `/mapa`)
+- [x] Ubicación de referencia guardada del usuario (migración `20261206150000`): tras «Bodegas cerca de mí», «Guardar como mi ubicación de referencia» la guarda redondeada a ≈1 km con el municipio de la bodega más cercana como nombre (sin geocodificación externa); el mapa enseña al entrar las bodegas cercanas a ella, y en Ajustes se ve y se borra. Entra en la exportación RGPD
 - [x] Filtros de tienda, puntuación, premios y servicios (migraciones `20261204140000` y `20261204140100`): en vinos, «Dónde comprar» (tiendas especializadas o la tienda online de la bodega), puntuación mínima en guías (normalizada a 100) y medallas (cualquiera u oro); en bodegas, chips de enoturismo. Arreglado de paso el desplegable de bodegas, que perdía las últimas por el límite de 1.000 filas de PostgREST.
 
 ## 🟡 Producto — Fase 3

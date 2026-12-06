@@ -1,6 +1,7 @@
 import "server-only";
 import { getCurrentUser } from "@/lib/auth/server";
 import type { VinoListItem } from "@/lib/catalog/types";
+import type { Referencia } from "@/lib/map/geo";
 import type { LoteCava } from "./cava";
 import { createClient } from "@/lib/supabase/server";
 
@@ -506,4 +507,19 @@ export async function getMisSugerencias(usuarioId: string): Promise<SugerenciaIt
     .limit(200);
   if (error) throw new Error(`getMisSugerencias: ${error.message}`);
   return data;
+}
+
+// --- Ubicación de referencia --------------------------------------------------------
+
+export async function getUbicacionReferencia(): Promise<Referencia | null> {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("perfiles")
+    .select("ubicacion_lat, ubicacion_lng, ubicacion_nombre")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (data?.ubicacion_lat == null || data.ubicacion_lng == null) return null;
+  return { lat: Number(data.ubicacion_lat), lng: Number(data.ubicacion_lng), nombre: data.ubicacion_nombre };
 }

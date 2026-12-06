@@ -48,3 +48,28 @@ export function aGeoJson(bodegas: BodegaMapa[]): { type: "FeatureCollection"; fe
     })),
   };
 }
+
+export type Referencia = Punto & { nombre: string | null };
+
+/** Redondea a 0,01° (≈1 km): lo único que se guarda de la ubicación de referencia. */
+export function redondearPunto(p: Punto): Punto {
+  const r = (x: number) => Math.round(x * 100) / 100;
+  return { lat: r(p.lat), lng: r(p.lng) };
+}
+
+/** Valida un punto recibido del navegador. */
+export function puntoValido(p: unknown): p is Punto {
+  if (typeof p !== "object" || p === null) return false;
+  const { lat, lng } = p as Record<string, unknown>;
+  return (
+    typeof lat === "number" && typeof lng === "number" &&
+    Number.isFinite(lat) && Number.isFinite(lng) &&
+    lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180
+  );
+}
+
+/** Nombre para la referencia: el municipio de la bodega más cercana (a menos de 25 km). */
+export function nombreReferencia(bodegas: BodegaMapa[], p: Punto): string | null {
+  const [cerca] = cercanas(bodegas.filter((b) => b.municipio), p, 1, 25);
+  return cerca?.municipio ?? null;
+}
