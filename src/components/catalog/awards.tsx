@@ -59,6 +59,10 @@ function AwardItem({
         {premio.medalla && premio.puntos !== null && (
           <span className="text-sm font-semibold">{labels.points(formatNumber(lang, premio.puntos))}</span>
         )}
+        {/* Puntos sin medalla con distinción propia: «Top 100 · n.º 1», «Commended». */}
+        {!premio.medalla && premio.puntos !== null && premio.distincion && (
+          <span className="text-sm font-semibold">{premio.distincion}</span>
+        )}
         {actual && <span className="text-xs font-semibold text-primary">{labels.thisVintage}</span>}
       </div>
       {premio.vino && (
