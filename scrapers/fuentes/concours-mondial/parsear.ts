@@ -34,10 +34,11 @@ export interface ListadoCmb {
 export const COLORES = { red: "tinto", white: "blanco", rose: "rosado", orange: "naranja" } as const;
 export type ColorCmb = keyof typeof COLORES;
 
-/** URL del listado de una edición, solo vinos de España (y de un color, si se da). */
-export function urlListado(edicion: number, pagina = 1, color?: ColorCmb): string {
+/** URL del listado de una edición y un país (por defecto España), de un color si se da.
+ *  El listado sale ordenado por medalla: primero las Grandes Medallas de Oro. */
+export function urlListado(edicion: number, pagina = 1, color?: ColorCmb, pais = "Spain"): string {
   const u = new URL(`/es/resultados/${edicion}`, BASE);
-  u.searchParams.set("search[country]", "Spain");
+  u.searchParams.set("search[country]", pais);
   if (color) u.searchParams.set("search[color]", color);
   if (pagina > 1) u.searchParams.set("page", String(pagina));
   return u.href;

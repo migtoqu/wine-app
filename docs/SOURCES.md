@@ -22,6 +22,7 @@ Decisiones de partida (del usuario): **textos** = resumen propio redactado a par
 | 4.4 | Uvinum / Drinks&Co | — | **No verificada** (error 520 a nuestro UA); baja prioridad (§4.4) |
 | 9.1 | **Concours Mondial de Bruxelles** (resultados) | Medallas de ~900 vinos españoles por edición (2019–2026) | **Apta**; implementada en `scrapers/fuentes/concours-mondial/` (§9.1) |
 | 9.2 | **Decanter World Wine Awards** (resultados) | Medallas y puntos de ~2.000 vinos españoles por edición (2018–2026) | **Apta**; implementada en `scrapers/fuentes/decanter/` (§9.2) |
+| 9.3 | **Wine Spectator Top 100** (lista anual) | Puntos y puesto de los 100 vinos del año, de todo el mundo (1988–2026) | **Apta**: robots.txt sin prohibiciones; las listas van en los ficheros JS públicos de la aplicación (`main.<hash>.js` y un trozo por año). Solo hechos, nunca la nota de cata. Implementada en `scrapers/fuentes/wine-spectator/` |
 | 9.2 | Premios Zarcillo, Guía Peñín, Guía Proensa, Decanter WWA, Bacchus | Medallas y puntuaciones | **Aplazadas** o **no aptas** (§9.2) |
 | 5.1 | **C.R. DOCa Rioja** (`riojawine.com`) | ~213 bodegas, ~700 vinos, ~370 experiencias con reserva | **Apta con condiciones** (§5.1) |
 | 5.2 | **D.O. Rueda** (2.ª D.O. recomendada) y **D.O. Navarra** | Bodegas con web; Navarra: bodegas, vinos y experiencias estructurados | **Apta con condiciones** (§5.2) |

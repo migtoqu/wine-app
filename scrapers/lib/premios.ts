@@ -45,6 +45,8 @@ export interface PremioLeido {
   pais?: string | null;
   /** Región vitícola tal como la da el certamen (para la bodega que se cree). */
   region?: string | null;
+  /** Distinción destacada aunque no sea una medalla (p. ej. estar en el Top 100 de Wine Spectator). */
+  destacado?: boolean;
   /** Lo leído tal cual (para registros_fuente.datos). */
   crudo: Record<string, unknown>;
 }
@@ -83,17 +85,40 @@ export interface ResultadoPremio {
 }
 
 /** Premio destacado: la distinción más alta del certamen (gran oro y equivalentes). */
-export function premioDestacado(p: Pick<PremioLeido, "medalla">): boolean {
-  return p.medalla === "gran_oro";
+export function premioDestacado(p: Pick<PremioLeido, "medalla" | "destacado">): boolean {
+  return p.medalla === "gran_oro" || p.destacado === true;
 }
 
 export function paisDe(p: Pick<PremioLeido, "pais">): string {
   return (p.pais ?? "ES").toUpperCase();
 }
 
-/** Nombre con el que se crea la bodega: el productor del certamen, sin mayúsculas sostenidas. */
+// Formas jurídicas que los certámenes ponen en el nombre del productor («SCEA La Renardière»,
+// «SARL Diogène Tissier & Fils», «Sa Château Roquegrave»): no forman parte del nombre comercial.
+const FORMA_JURIDICA = String.raw`(?:SCEA|SCEV|SCA|SCI|SC|EARL|GAEC|SARL|SAS|SASU|SA|SNC|SDE|SLU|SL|S\.L\.U?\.?|S\.A\.?|S\.C\.?|SCN|EURL|S\.?A\.?S\.?|S\.?A\.?R\.?L\.?|Soci[eé]t[eé](?: Civile)?(?: d'Exploitation)?|GmbH(?: & Co\.? KG)?|KG|AG|S\.?r\.?l\.?|S\.?p\.?A\.?|Soc\.? Agr\.?|Società Agricola|Lda\.?|Ltda\.?|Ltd\.?|LLC|Inc\.?|Pty Ltd)`;
+const FORMA_INICIO = new RegExp(`^${FORMA_JURIDICA}\\s+(?:(?:de|du|des)\\s+(?=\\p{Lu}))?`, "iu");
+const FORMA_FINAL = new RegExp(`,?\\s+${FORMA_JURIDICA}$`, "iu");
+const FORMA_MEDIO = new RegExp(`\\s+(?:SCEA|SCEV|EARL|GAEC|SARL|SAS|SDE)\\s+`, "u");
+
+/** Quita formas jurídicas del principio y del final (y la parte « - EARL …» tras un guion). */
+export function sinFormaJuridica(nombre: string): string {
+  let n = limpiarEspacios(nombre);
+  const partes = n.split(/\s+[-–]\s+/);
+  if (partes.length > 1 && partes.slice(1).some((p) => FORMA_INICIO.test(p))) n = partes[0]!;
+  const quitar = (re: RegExp) => {
+    const sin = n.replace(re, re === FORMA_MEDIO ? " " : "").trim();
+    if (claveTexto(sin).length >= 3) n = sin;
+  };
+  quitar(FORMA_INICIO);
+  quitar(FORMA_FINAL);
+  quitar(FORMA_MEDIO);
+  return n;
+}
+
+/** Nombre con el que se crea la bodega: el productor del certamen, sin forma jurídica ni mayúsculas sostenidas. */
 export function nombreBodegaNueva(productor: string): string {
-  return capitalizarSiMayusculas(limpiarEspacios(productor));
+  const n = capitalizarSiMayusculas(sinFormaJuridica(productor));
+  return n.charAt(0).toUpperCase() + n.slice(1);
 }
 
 const ANIO_FINAL = /\s+((?:19[5-9]|20[0-4])\d)\s*$/;

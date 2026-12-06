@@ -11,6 +11,7 @@ import type { Contexto } from "../../lib/ejecucion.ts";
 import { ClienteHttp } from "../../lib/http.ts";
 import { EmparejadorPremios, GuardadoPremios, premioDestacado, type PremioLeido, type ResultadoPremio } from "../../lib/premios.ts";
 import { catalogoDeBd, catalogoDeJson } from "../../lib/premios-catalogo.ts";
+import { paisesDe } from "../../lib/paises.ts";
 import { LimitadorPorHost } from "../../lib/rate-limit.ts";
 import { DISTINCIONES, PAISES, parsearResultados, premioDwwa, urlResultados } from "./parsear.ts";
 
@@ -36,15 +37,7 @@ export function edicionesDecanter(opcion: string | undefined, hoy = new Date()):
 }
 
 /** `--paises Spain,France` o «todos» (por defecto, todos los de PAISES). */
-export function paisesDecanter(opcion: string | undefined): string[] {
-  const todos = Object.keys(PAISES);
-  if (!opcion || opcion === "todos") return todos;
-  const pedidos = opcion.split(",").map((x) => x.trim()).filter(Boolean);
-  for (const p of pedidos) {
-    if (!(p in PAISES)) throw new Error(`--paises: «${p}» no está entre ${todos.join(", ")}`);
-  }
-  return pedidos;
-}
+export const paisesDecanter = paisesDe;
 
 /** Orden de lectura: primero las distinciones más altas (crean la bodega; los premios menores de
  *  la misma bodega la encuentran ya en la misma ejecución). */

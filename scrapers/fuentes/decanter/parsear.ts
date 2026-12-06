@@ -3,6 +3,7 @@
 // vinos de un país: productor, nombre, añada, región, color, estilo, medalla (código) y puntos.
 // Solo hechos: nunca las notas de cata de la ficha ni el certificado.
 import type { Medalla, PremioLeido } from "../../lib/premios.ts";
+import { PAISES } from "../../lib/paises.ts";
 import { limpiarEspacios } from "../../lib/texto.ts";
 
 export const API = "https://decanterresultsapi.decanter.com/api";
@@ -37,26 +38,7 @@ export const DISTINCIONES: Record<number, string> = {
   8: "Commended",
 };
 
-/**
- * Países que se leen (nombre en Decanter → ISO 3166-1). España entera; del resto, solo los vinos
- * con las distinciones más altas (ver lib/premios.ts). «USA» no existe: es «United States».
- */
-export const PAISES: Record<string, string> = {
-  "Spain": "ES",
-  "France": "FR",
-  "Italy": "IT",
-  "Portugal": "PT",
-  "Germany": "DE",
-  "Austria": "AT",
-  "Greece": "GR",
-  "Hungary": "HU",
-  "United States": "US",
-  "Argentina": "AR",
-  "Chile": "CL",
-  "Australia": "AU",
-  "New Zealand": "NZ",
-  "South Africa": "ZA",
-};
+export { PAISES };
 
 export function urlResultados(edicion: number, pais = "Spain"): string {
   return `${API}/DWWA/${edicion}/wines/search?country=${encodeURIComponent(pais)}`;

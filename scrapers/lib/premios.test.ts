@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { claveDenominacion, EmparejadorPremios, separarAnada, tipoDeNombre, type PremioLeido, type VinoPremiable } from "./premios.ts";
+import { claveDenominacion, EmparejadorPremios, nombreBodegaNueva, separarAnada, tipoDeNombre, type PremioLeido, type VinoPremiable } from "./premios.ts";
 
 const bodegas = [
   { id: "b-salvueros", nombre: "Bodegas Hijos de Marcos Gómez", municipio: "Cigales" },
@@ -36,6 +36,24 @@ describe("premios: normalización", () => {
     expect(claveDenominacion("Rioja DOCa")).toBe("rioja");
     expect(claveDenominacion("Cava Gran Reserva")).toBe("cava");
     expect(claveDenominacion("Vino de la Tierra de Castilla")).toBe("castilla");
+  });
+});
+
+describe("premios: nombre de la bodega nueva", () => {
+  it("sin forma jurídica ni la razón social tras un guion", () => {
+    expect(nombreBodegaNueva("SCEA La Renardière")).toBe("La Renardière");
+    expect(nombreBodegaNueva("SCEA de Tholomies")).toBe("Tholomies");
+    expect(nombreBodegaNueva("Sa Château Roquegrave")).toBe("Château Roquegrave");
+    expect(nombreBodegaNueva("Champagne Yannick Prevoteau - EARL Prevoteau Père et Fils")).toBe("Champagne Yannick Prevoteau");
+    expect(nombreBodegaNueva("CWL SARL Cattin Frères")).toBe("CWL Cattin Frères");
+    expect(nombreBodegaNueva("Tenuta San Guido S.r.l.")).toBe("Tenuta San Guido");
+    expect(nombreBodegaNueva("Weingut Dr. Loosen GmbH")).toBe("Weingut Dr. Loosen");
+    expect(nombreBodegaNueva("Pago de Larrea, S.A.")).toBe("Pago de Larrea");
+    expect(nombreBodegaNueva("BODEGAS SALVUEROS SL")).toBe("Bodegas Salvueros");
+    // Sin forma jurídica, o si no quedaría nombre, se deja como está.
+    expect(nombreBodegaNueva("Sacred Hill")).toBe("Sacred Hill");
+    expect(nombreBodegaNueva("Castel Frères Blanquefort")).toBe("Castel Frères Blanquefort");
+    expect(nombreBodegaNueva("SA")).toBe("Sa");
   });
 });
 

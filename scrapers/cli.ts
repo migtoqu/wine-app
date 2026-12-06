@@ -16,6 +16,7 @@ import { scraperNavarra, SLUG_FUENTE as SLUG_NAVARRA } from "./fuentes/consejos/
 import { scraperWikimedia, SLUG_FUENTE as SLUG_WIKIMEDIA } from "./fuentes/wikimedia/index.ts";
 import { scraperConcoursMondial, SLUG_FUENTE as SLUG_CONCOURS_MONDIAL } from "./fuentes/concours-mondial/index.ts";
 import { scraperDecanter, SLUG_FUENTE as SLUG_DECANTER } from "./fuentes/decanter/index.ts";
+import { scraperWineSpectator, SLUG_FUENTE as SLUG_WINE_SPECTATOR } from "./fuentes/wine-spectator/index.ts";
 
 // Alias de línea de comandos → slug de `fuentes` + scraper.
 const FUENTES: Record<string, { slug: string; scraper: Scraper }> = {
@@ -39,9 +40,10 @@ const FUENTES: Record<string, { slug: string; scraper: Scraper }> = {
   osm: { slug: SLUG_OSM, scraper: scraperOsm },
   // Google Places API (New): desactivado si falta GOOGLE_PLACES_API_KEY.
   "google-places": { slug: SLUG_GOOGLE_PLACES, scraper: scraperGooglePlaces },
-  // Premios: medallas de vinos españoles en el Concours Mondial de Bruxelles.
+  // Premios: medallas en el Concours Mondial de Bruxelles y en Decanter; Top 100 de Wine Spectator.
   "concours-mondial": { slug: SLUG_CONCOURS_MONDIAL, scraper: scraperConcoursMondial },
   decanter: { slug: SLUG_DECANTER, scraper: scraperDecanter },
+  "wine-spectator": { slug: SLUG_WINE_SPECTATOR, scraper: scraperWineSpectator },
 };
 
 const AYUDA = `Uso: node scrapers/cli.ts <fuente> [opciones]
@@ -73,12 +75,18 @@ Google Places (google-places), solo con GOOGLE_PLACES_API_KEY:
 
 Concours Mondial de Bruxelles (concours-mondial):
   --ediciones A[-B],…  ediciones a leer (2019-2026, 2025,2026 o «todas»); por defecto, la del año y la anterior
+  --paises P,…         países (nombre en inglés: Spain,France,…) o «todos» (por defecto); fuera de España
+                       solo las Grandes Medallas de Oro
   --bodegas RUTA       (dry-run) instantánea del catálogo {bodegas, vinos} para emparejar
 
 Decanter World Wine Awards (decanter):
   --ediciones A[-B],…  ediciones a leer (2018-2026, 2025,2026 o «todas»); por defecto, la del año y la anterior
   --paises P,…         países (nombre en Decanter: Spain,France,…) o «todos» (por defecto); fuera de España
                        solo las distinciones más altas y los vinos ya del catálogo
+  --bodegas RUTA       (dry-run) instantánea del catálogo {bodegas, vinos} para emparejar
+
+Wine Spectator Top 100 (wine-spectator):
+  --ediciones A[-B],…  listas a leer (1988-2026, 2025,2026 o «todas»); por defecto, la del año y la anterior
   --bodegas RUTA       (dry-run) instantánea del catálogo {bodegas, vinos} para emparejar
 
 Comprobador de enlaces (enlaces):

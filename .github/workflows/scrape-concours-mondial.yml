@@ -1,8 +1,9 @@
 name: Scraper Concours Mondial de Bruxelles (premios)
 
 # Mensual, en su propia franja: día 15 a las 05:41 UTC. Lee el listado de vinos españoles premiados de la
-# edición del año y la anterior (~37 páginas por edición a 10 s: Crawl-delay del concurso, ~15 min). La carga
-# histórica se lanza a mano con ediciones=todas (~1 h). Solo el listado; ni fichas ni imágenes.
+# edición del año y la anterior (~37 páginas por edición a 10 s: Crawl-delay del concurso) y, de los grandes
+# países productores, solo las Grandes Medallas de Oro (las primeras páginas de cada color), ~1 h. La carga
+# histórica se lanza a mano con ediciones=todas (por países si no cabe). Solo el listado; ni fichas ni imágenes.
 # Nunca se ejecuta en pull requests: solo cron y lanzamiento manual.
 on:
   schedule:
@@ -21,6 +22,10 @@ on:
         description: "Ediciones: 2019-2026, 2025,2026 o todas (vacío = la del año y la anterior)"
         type: string
         default: ""
+      paises:
+        description: "Países (nombre en inglés): Spain,France,… (vacío = todos)"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -32,7 +37,7 @@ concurrency:
 jobs:
   scrape:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v7
@@ -49,11 +54,13 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
           LIMIT: ${{ inputs.limit }}
           EDICIONES: ${{ inputs.ediciones }}
+          PAISES: ${{ inputs.paises }}
         run: |
           args=(concours-mondial)
           if [ -n "$DRY_RUN" ]; then args+=(--dry-run --out scrapers/out/concours-mondial.json); fi
           if [ -n "$LIMIT" ]; then args+=(--limit "$LIMIT"); fi
           if [ -n "$EDICIONES" ]; then args+=(--ediciones "$EDICIONES"); fi
+          if [ -n "$PAISES" ]; then args+=(--paises "$PAISES"); fi
           node scrapers/cli.ts "${args[@]}"
 
       - name: Subir resultado del dry-run
