@@ -78,4 +78,20 @@ describe("Concours Mondial de Bruxelles: listado", () => {
     expect(premioDeTarjeta(monjardin!, 2026)).toMatchObject({ anio: 2018, tipo: "espumoso" });
     expect(premioDeTarjeta(bertola!, 2026)).toMatchObject({ nombre: "Bertola Cream 12 Años", anio: null, tipo: "generoso" });
   });
+
+  it("otros países: URL con el país, listado ordenado por medalla y sin D.O. española", () => {
+    expect(urlListado(2025, 1, "red", "France")).toBe(
+      "https://results.concoursmondial.com/es/resultados/2025?search%5Bcountry%5D=France&search%5Bcolor%5D=red",
+    );
+    const tarjetas = parsearListado(fixture("listado-2025-france-p1.html")).tarjetas;
+    expect(tarjetas.length).toBeGreaterThan(10);
+    // Primero las Grandes Medallas de Oro: el scraper deja de leer en la primera que no lo es.
+    const medallas = tarjetas.map((t) => t.medalla);
+    expect(medallas[0]).toBe("gran_oro");
+    const primeraOtra = medallas.findIndex((m) => m !== "gran_oro");
+    if (primeraOtra >= 0) expect(medallas.slice(primeraOtra)).not.toContain("gran_oro");
+    const p = premioDeTarjeta(tarjetas.find((t) => t.productor === "Vignobles JL Trocard")!, 2025, "red", "FR");
+    expect(p).toMatchObject({ pais: "FR", region: "Bordeaux", denominacion: null, tipo: "tinto" });
+    expect(premioDeTarjeta(tarjetas[0]!, 2025)).toMatchObject({ pais: "ES" });
+  });
 });
