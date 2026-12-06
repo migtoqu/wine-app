@@ -467,3 +467,36 @@ export async function getRecomendaciones(limite = 8): Promise<Recomendacion[]> {
     motivo: r.motivo as Recomendacion["motivo"],
   }));
 }
+
+// --- Sugerencias -----------------------------------------------------------------
+
+export type SugerenciaItem = {
+  id: string;
+  tipo: string;
+  campo: string | null;
+  nombre: string | null;
+  bodega_nombre: string | null;
+  url: string | null;
+  texto: string;
+  estado: string;
+  respuesta: string | null;
+  created_at: string;
+  vino: { slug: string; nombre: string } | null;
+  bodega: { slug: string; nombre: string } | null;
+};
+
+// Las del usuario (filtro explícito: un admin puede leer las de todos).
+export async function getMisSugerencias(usuarioId: string): Promise<SugerenciaItem[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("sugerencias")
+    .select(
+      `id, tipo, campo, nombre, bodega_nombre, url, texto, estado, respuesta, created_at,
+       vino:vinos(slug, nombre), bodega:bodegas(slug, nombre)`,
+    )
+    .eq("usuario_id", usuarioId)
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (error) throw new Error(`getMisSugerencias: ${error.message}`);
+  return data;
+}

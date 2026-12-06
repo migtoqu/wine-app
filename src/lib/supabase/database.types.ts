@@ -1787,6 +1787,78 @@ export type Database = {
           },
         ]
       }
+      sugerencias: {
+        Row: {
+          bodega_id: string | null
+          bodega_nombre: string | null
+          campo: string | null
+          created_at: string
+          estado: string
+          id: string
+          nombre: string | null
+          respuesta: string | null
+          revisada_en: string | null
+          revisada_por: string | null
+          texto: string
+          tipo: string
+          updated_at: string
+          url: string | null
+          usuario_id: string
+          vino_id: string | null
+        }
+        Insert: {
+          bodega_id?: string | null
+          bodega_nombre?: string | null
+          campo?: string | null
+          created_at?: string
+          estado?: string
+          id?: string
+          nombre?: string | null
+          respuesta?: string | null
+          revisada_en?: string | null
+          revisada_por?: string | null
+          texto: string
+          tipo: string
+          updated_at?: string
+          url?: string | null
+          usuario_id?: string
+          vino_id?: string | null
+        }
+        Update: {
+          bodega_id?: string | null
+          bodega_nombre?: string | null
+          campo?: string | null
+          created_at?: string
+          estado?: string
+          id?: string
+          nombre?: string | null
+          respuesta?: string | null
+          revisada_en?: string | null
+          revisada_por?: string | null
+          texto?: string
+          tipo?: string
+          updated_at?: string
+          url?: string | null
+          usuario_id?: string
+          vino_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sugerencias_bodega_id_fkey"
+            columns: ["bodega_id"]
+            isOneToOne: false
+            referencedRelation: "bodegas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sugerencias_vino_id_fkey"
+            columns: ["vino_id"]
+            isOneToOne: false
+            referencedRelation: "vinos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       valoraciones: {
         Row: {
           created_at: string
