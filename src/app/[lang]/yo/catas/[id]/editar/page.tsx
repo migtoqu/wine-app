@@ -56,6 +56,7 @@ async function EditForm({ params }: Pick<PageProps<"/[lang]/yo/catas/[id]/editar
         titulo: cata.titulo,
         lugar: cata.lugar,
         notas: cata.notas,
+        foto_url: cata.foto_url,
         bodegas: cata.bodegas.map(({ bodega_id, nombre }) => ({ bodega_id, nombre })),
         vinos: cata.vinos.map(({ vino_id, bodega_id, nombre, bodega_nombre, anio, comentario, valoracion }) => ({
           vino_id,

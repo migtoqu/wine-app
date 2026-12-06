@@ -250,6 +250,9 @@ export type CataDetalle = {
   titulo: string | null;
   lugar: string | null;
   notas: string | null;
+  foto_path: string | null;
+  // URL firmada (1 h) de la foto; el bucket es privado.
+  foto_url: string | null;
   bodegas: { id: string; bodega_id: string | null; nombre: string; orden: number; bodega: { slug: string } | null }[];
   vinos: CataVino[];
 };
@@ -259,7 +262,7 @@ export async function getCata(id: string): Promise<CataDetalle | null> {
   const { data, error } = await supabase
     .from("catas")
     .select(
-      `id, fecha, titulo, lugar, notas,
+      `id, fecha, titulo, lugar, notas, foto_path,
        bodegas:cata_bodegas(id, bodega_id, nombre, orden, bodega:bodegas(slug)),
        vinos:cata_vinos(id, vino_id, bodega_id, nombre, bodega_nombre, anio, comentario, valoracion, orden,
          vino:vinos(slug), bodega:bodegas(slug))`,
@@ -268,8 +271,12 @@ export async function getCata(id: string): Promise<CataDetalle | null> {
     .maybeSingle();
   if (error) throw new Error(`getCata: ${error.message}`);
   if (!data) return null;
+  const foto_url = data.foto_path
+    ? ((await supabase.storage.from(CAVA_FOTOS_BUCKET).createSignedUrl(data.foto_path, 3600)).data?.signedUrl ?? null)
+    : null;
   return {
     ...data,
+    foto_url,
     bodegas: [...data.bodegas].sort((a, b) => a.orden - b.orden),
     vinos: [...data.vinos].sort((a, b) => a.orden - b.orden),
   };

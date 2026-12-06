@@ -75,6 +75,16 @@ async function CataDetalle({ params }: Pick<PageProps<"/[lang]/yo/catas/[id]">, 
         </div>
       </header>
 
+      {cata.foto_url && (
+        // URL firmada de Storage (bucket privado): <img> nativo.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={cata.foto_url}
+          alt={catas.photo.alt}
+          className="max-h-[28rem] w-full max-w-2xl rounded-card border border-border object-cover"
+        />
+      )}
+
       {cata.bodegas.length > 0 && (
         <section aria-labelledby="cata-bodegas" className="flex flex-col gap-2">
           <h2 id="cata-bodegas" className="text-xl font-semibold">
