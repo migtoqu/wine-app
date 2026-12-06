@@ -295,7 +295,7 @@ function WineResults({
             />
           </>
         ) : (
-          <NoResults filters={filters} dict={dict} hrefWith={hrefWith} />
+          <NoResults lang={lang} filters={filters} dict={dict} hrefWith={hrefWith} />
         )}
       </section>
     </FilterForm>
@@ -374,17 +374,18 @@ function WineryResults({
           />
         </>
       ) : (
-        <NoResults filters={filters} dict={dict} hrefWith={hrefWith} />
+        <NoResults lang={lang} filters={filters} dict={dict} hrefWith={hrefWith} />
       )}
     </section>
   );
 }
 
 function NoResults({
+  lang,
   filters,
   dict,
   hrefWith,
-}: Pick<ResultsProps, "filters" | "dict" | "hrefWith">) {
+}: Pick<ResultsProps, "lang" | "filters" | "dict" | "hrefWith">) {
   const { search } = dict;
   // Página fuera de rango (p. ej. un enlace antiguo): ofrecer volver a la primera.
   if (filters.pagina > 1) {
@@ -403,15 +404,28 @@ function NoResults({
     filters.ver === "vinos"
       ? countActiveFilters(filters) > 0 && hrefWith(clearFilters(filters))
       : filters.servicios.length > 0 && hrefWith({ servicios: [] });
+  // Sin resultados para un texto: puede que falte en el catálogo.
+  const suggestHref = filters.q
+    ? `${localePath(lang, "/sugerir")}?tipo=${filters.ver === "vinos" ? "vino_nuevo" : "bodega_nueva"}`
+    : null;
   return (
     <EmptyState
       title={search.noResultsTitle}
       description={search.noResultsText}
       action={
-        clearHref && (
-          <NextLink href={clearHref} className={buttonStyles({ variant: "secondary" })}>
-            {search.clearFilters}
-          </NextLink>
+        (clearHref || suggestHref) && (
+          <div className="flex flex-wrap justify-center gap-2">
+            {clearHref && (
+              <NextLink href={clearHref} className={buttonStyles({ variant: "secondary" })}>
+                {search.clearFilters}
+              </NextLink>
+            )}
+            {suggestHref && (
+              <NextLink href={suggestHref} className={buttonStyles({ variant: "ghost" })}>
+                {filters.ver === "vinos" ? dict.sugerencias.missingWine : dict.sugerencias.missingWinery}
+              </NextLink>
+            )}
+          </div>
         )
       }
     />

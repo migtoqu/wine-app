@@ -13,7 +13,7 @@ import { BodegaActions } from "@/components/catalog/personal-actions";
 import { WineryTastings } from "@/components/personal/winery-tastings";
 import { wineCardLabels } from "@/components/catalog/wine-card";
 import { Container } from "@/components/layout/container";
-import { Badge, EmptyState } from "@/components/ui";
+import { Badge, EmptyState, Link } from "@/components/ui";
 import { localePath } from "@/i18n/config";
 import { formatList, formatNumber } from "@/i18n/format";
 import { getDictionary, getLocale } from "@/i18n/server";
@@ -422,6 +422,9 @@ export default async function WineryPage({ params }: Props) {
           <WineryTastings lang={lang} dict={dict} bodegaId={bodega.id} />
         </Suspense>
 
+        <p className="text-sm">
+          <Link href={`${localePath(lang, "/sugerir")}?bodega=${bodega.slug}`}>{dict.sugerencias.suggestCorrection}</Link>
+        </p>
         <Attribution
           lang={lang}
           labels={catalog.attribution}

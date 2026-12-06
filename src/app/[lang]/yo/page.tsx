@@ -37,7 +37,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function YoPage({ searchParams }: PageProps<"/[lang]/yo">) {
   const lang = await getLocale();
-  const { settings, auth } = await getDictionary();
+  const dict = await getDictionary();
+  const { settings, auth } = dict;
 
   return (
     <Container className="flex flex-col gap-10 py-12">
@@ -53,6 +54,12 @@ export default async function YoPage({ searchParams }: PageProps<"/[lang]/yo">) 
             </NextLink>
             <NextLink href={localePath(lang, "/yo/listas")} className={buttonStyles({ size: "sm" })}>
               {auth.menu.listas}
+            </NextLink>
+            <NextLink
+              href={localePath(lang, "/yo/sugerencias")}
+              className={buttonStyles({ variant: "secondary", size: "sm" })}
+            >
+              {dict.sugerencias.title}
             </NextLink>
             <NextLink
               href={localePath(lang, "/yo/ajustes")}

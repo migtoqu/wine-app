@@ -152,6 +152,9 @@ export default async function WinePage({ params, searchParams }: Props) {
           </Suspense>
         </section>
 
+        <p className="text-sm">
+          <Link href={`${localePath(lang, "/sugerir")}?vino=${vino.slug}`}>{dict.sugerencias.suggestCorrection}</Link>
+        </p>
         <Attribution
           lang={lang}
           labels={catalog.attribution}
