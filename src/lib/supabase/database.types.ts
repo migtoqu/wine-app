@@ -1938,6 +1938,7 @@ export type Database = {
       }
       vinos: {
         Row: {
+          alias: string[]
           bodega_id: string
           created_at: string
           crianza: Database["public"]["Enums"]["crianza_vino"] | null
@@ -1953,6 +1954,7 @@ export type Database = {
           enlaces_ocultos: string[] | null
         }
         Insert: {
+          alias?: string[]
           bodega_id: string
           created_at?: string
           crianza?: Database["public"]["Enums"]["crianza_vino"] | null
@@ -1967,6 +1969,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          alias?: string[]
           bodega_id?: string
           created_at?: string
           crianza?: Database["public"]["Enums"]["crianza_vino"] | null

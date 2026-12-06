@@ -8,7 +8,7 @@
 import {
   EmparejadorBodegas, MARGEN_BODEGA, UMBRAL_REVISION, type BodegaCatalogo, type CandidatoBodega, type SupresionBodega,
 } from "../emparejamiento/entidades.ts";
-import { claveVino, EmparejadorVinos, type SupresionVino, type VinoCatalogo } from "../emparejamiento/vinos.ts";
+import { claveVino, EmparejadorVinos, nombresDe, type SupresionVino, type VinoCatalogo } from "../emparejamiento/vinos.ts";
 import { decisionAdmin, type EstadoAdminRegistro } from "./consolidacion/supresiones.ts";
 import { crianzaDe } from "../fuentes/consejos/comun/vinos.ts";
 import { insertarConSlug } from "./consolidacion/slug.ts";
@@ -122,8 +122,7 @@ export class EmparejadorPremios {
     this.vinos = new EmparejadorVinos(vinos, [], supresiones.vinos ?? []);
     for (const v of vinos) {
       this.bodegaDe.set(v.id, v.bodegaId);
-      const k = claveVino(v.nombre, v.tipo);
-      if (k) this.porCanon.set(k, [...(this.porCanon.get(k) ?? []), v]);
+      this.indexarCanon(v);
     }
   }
 
@@ -139,8 +138,13 @@ export class EmparejadorPremios {
   anadirVino(v: VinoPremiable) {
     this.vinos.anadir(v);
     this.bodegaDe.set(v.id, v.bodegaId);
-    const k = claveVino(v.nombre, v.tipo);
-    if (k) this.porCanon.set(k, [...(this.porCanon.get(k) ?? []), v]);
+    this.indexarCanon(v);
+  }
+
+  /** Índice por nombre canónico, también por los nombres anteriores del vino (alias). */
+  private indexarCanon(v: VinoPremiable) {
+    const claves = new Set(nombresDe(v).map((n) => claveVino(n, v.tipo)).filter(Boolean));
+    for (const k of claves) this.porCanon.set(k, [...(this.porCanon.get(k) ?? []), v]);
   }
 
   emparejar(p: PremioLeido): ResultadoPremio {

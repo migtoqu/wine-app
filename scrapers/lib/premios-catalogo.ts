@@ -20,14 +20,14 @@ async function todas<T>(leer: (desde: number) => PromiseLike<{ data: T[] | null;
 export async function catalogoDeBd(db: ClienteDb): Promise<{ emp: EmparejadorPremios; vinos: string[] }> {
   const [filasB, filasV, marcas, supB, supV] = await Promise.all([
     todas((d) => db.from("bodegas").select(COLUMNAS_EMPAREJAR_BODEGA).order("id").range(d, d + 999), "leer bodegas"),
-    todas((d) => db.from("vinos").select("id, bodega_id, nombre, tipo, crianza, denominacion:denominaciones(nombre)").order("id").range(d, d + 999), "leer vinos"),
+    todas((d) => db.from("vinos").select("id, bodega_id, nombre, tipo, crianza, alias, denominacion:denominaciones(nombre)").order("id").range(d, d + 999), "leer vinos"),
     cargarMarcasCR(db),
     cargarSupresiones(db, "bodega"),
     cargarSupresiones(db, "vino"),
   ]);
   const bodegas = filasB.map((b) => ({ ...bodegaCatalogoDeFila(b), marcas: marcas.get(b.id) ?? [] }));
   const vinos: VinoPremiable[] = filasV.map((v) => ({
-    id: v.id, bodegaId: v.bodega_id, nombre: v.nombre, tipo: v.tipo, crianza: v.crianza,
+    id: v.id, bodegaId: v.bodega_id, nombre: v.nombre, tipo: v.tipo, crianza: v.crianza, alias: v.alias,
     denominacion: (v.denominacion as { nombre: string } | null)?.nombre ?? null,
   }));
   const emp = new EmparejadorPremios(bodegas, vinos, {

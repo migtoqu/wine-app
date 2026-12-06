@@ -190,7 +190,7 @@ export class GuardadoVinopremier {
     this.tipoFuente = fuente.tipo;
 
     const vinos = await paginar("vinos", (d, h) =>
-      this.db.from("vinos").select("id, bodega_id, nombre, slug, tipo, crianza").order("id").range(d, h),
+      this.db.from("vinos").select("id, bodega_id, nombre, slug, tipo, crianza, alias").order("id").range(d, h),
     );
     for (const v of vinos) {
       this.slugsVino.add(v.slug);
@@ -203,7 +203,7 @@ export class GuardadoVinopremier {
     }
     const supVinos = (await cargarSupresiones(this.db, "vino")).map(aSupresionVino).filter((x) => x !== null);
     this.vinos = new EmparejadorVinos(
-      vinos.map((v) => ({ id: v.id, bodegaId: v.bodega_id, nombre: v.nombre, tipo: v.tipo, crianza: v.crianza })),
+      vinos.map((v) => ({ id: v.id, bodegaId: v.bodega_id, nombre: v.nombre, tipo: v.tipo, crianza: v.crianza, alias: v.alias })),
       eans.map((e) => ({ ean: e.ean, vinoId: e.vino_id })),
       supVinos,
     );

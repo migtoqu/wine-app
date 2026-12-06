@@ -40,7 +40,7 @@ export async function cargarInstantanea(db: ClienteDb, opciones: { fuente?: stri
   const bodegas: BodegaCatalogo[] = filasBodega.map((b) => ({ ...bodegaCatalogoDeFila(b), marcas: marcas.get(b.id) ?? [] }));
   const fuenteDeBodega = new Map(filasBodega.map((b) => [b.id, b.fuente_id]));
 
-  const vinos = await paginar("vinos", (d, h) => db.from("vinos").select("id, bodega_id, nombre, tipo, crianza").order("id").range(d, h));
+  const vinos = await paginar("vinos", (d, h) => db.from("vinos").select("id, bodega_id, nombre, tipo, crianza, alias").order("id").range(d, h));
   const eans = await paginar("EAN", (d, h) => db.from("codigos_ean").select("ean, vino_id").order("ean").range(d, h));
 
   // Registros de bodega ya vinculados (para excluir y para resolver el contexto de los vinos).
@@ -79,7 +79,7 @@ export async function cargarInstantanea(db: ClienteDb, opciones: { fuente?: stri
   return {
     bodegas,
     supresionesBodega: (await cargarSupresiones(db, "bodega")).map(aSupresionBodega).filter((s) => s !== null),
-    vinos: vinos.map((v) => ({ id: v.id, bodegaId: v.bodega_id, nombre: v.nombre, tipo: v.tipo, crianza: v.crianza })),
+    vinos: vinos.map((v) => ({ id: v.id, bodegaId: v.bodega_id, nombre: v.nombre, tipo: v.tipo, crianza: v.crianza, alias: v.alias })),
     eans: eans.map((e) => ({ ean: e.ean, vinoId: e.vino_id })),
     supresionesVino: (await cargarSupresiones(db, "vino")).map(aSupresionVino).filter((s) => s !== null),
     registros,

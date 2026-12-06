@@ -61,6 +61,13 @@ export interface VinoCatalogo {
   nombre: string;
   tipo: string | null;
   crianza: string | null;
+  /** Nombres anteriores del vino (`vinos.alias`): una fuente que aún lo llama así lo encuentra. */
+  alias?: string[] | null;
+}
+
+/** Nombre vigente y nombres anteriores de un vino. */
+export function nombresDe(v: Pick<VinoCatalogo, "nombre" | "alias">): string[] {
+  return [v.nombre, ...(v.alias ?? [])];
 }
 
 export interface SupresionVino {
@@ -129,7 +136,7 @@ export class EmparejadorVinos {
 
     const clave = claveTexto(s.nombre);
     const vinos = this.porBodega.get(s.bodegaId) ?? [];
-    const exacto = vinos.find((v) => claveTexto(v.nombre) === clave);
+    const exacto = vinos.find((v) => nombresDe(v).some((n) => claveTexto(n) === clave));
     if (exacto) return { ...vacio, estado: "vinculado", vinoId: exacto.id, motivo: "nombre" };
 
     const sup = this.supresiones.find((x) => x.bodegaId === s.bodegaId && claveTexto(x.nombre) === clave);
@@ -139,7 +146,10 @@ export class EmparejadorVinos {
     const canon = claveVino(s.nombre, s.tipo);
     if (canon) {
       const iguales = vinos.filter(
-        (v) => compatibles(v.tipo, s.tipo) && compatibles(v.crianza, s.crianza) && claveVino(v.nombre, v.tipo) === canon,
+        (v) =>
+          compatibles(v.tipo, s.tipo) &&
+          compatibles(v.crianza, s.crianza) &&
+          nombresDe(v).some((n) => claveVino(n, v.tipo) === canon),
       );
       if (iguales.length === 1) return { ...vacio, estado: "vinculado", vinoId: iguales[0]!.id, motivo: "nombre_canonico" };
       if (iguales.length > 1 && !opciones.sinParecidos) {

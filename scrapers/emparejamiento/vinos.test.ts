@@ -54,3 +54,23 @@ describe("EmparejadorVinos", () => {
     expect(n.emparejar(s("recien creado", { crianza: null })).vinoId).toBe("nuevo");
   });
 });
+
+describe("EmparejadorVinos: nombres anteriores (alias)", () => {
+  const e = new EmparejadorVinos([
+    {
+      id: "c1", bodegaId: "b9", nombre: "Campillo Fermentado en Barrica", tipo: "blanco", crianza: null,
+      alias: ["Fermentado en Barrica"],
+    },
+  ]);
+  const sb = (nombre: string) => ({ bodegaId: "b9", nombre, tipo: "blanco", crianza: null, ean: null });
+
+  it("el nombre anterior exacto encuentra el vino renombrado", () => {
+    expect(e.emparejar(sb("Fermentado en Barrica"))).toMatchObject({ estado: "vinculado", vinoId: "c1", motivo: "nombre" });
+  });
+  it("el nombre anterior con añada también (clave canónica)", () => {
+    expect(e.emparejar(sb("Fermentado en Barrica 2021"))).toMatchObject({ estado: "vinculado", vinoId: "c1" });
+  });
+  it("el nombre nuevo sigue valiendo", () => {
+    expect(e.emparejar(sb("CAMPILLO FERMENTADO EN BARRICA"))).toMatchObject({ estado: "vinculado", vinoId: "c1" });
+  });
+});
