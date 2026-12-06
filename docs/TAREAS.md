@@ -65,7 +65,7 @@
 
 - [ ] Diario de catas: **hecha la primera versión** (`/yo/catas`, migraciones `20261130100000` y `20261130100100` aplicadas): fecha, lugar, nombre opcional, bodegas participantes, vinos con comentario y valoración 1–5 opcional, notas generales; lista por meses, calendario mensual en cuadrícula (`?vista=calendario`) y bloque «Notas de la cata» en la ficha del vino con botón «Apuntar en una cata». en cada vino de una cata que esté en Mi cava, «Descontar una botella» (del lote de la misma añada o el que más tenga); «Tus catas en esta bodega» en la ficha de bodega y botón «Apuntar una cata» (`/yo/catas/nueva?bodega=slug`). **Falta**: foto
 - [x] Listas personalizadas (`/yo/listas`, migración `20261204130000`): crear, renombrar, describir, ordenar y borrar; «Añadir a lista» en la ficha del vino; compartir con un enlace revocable `/lista/[token]` que se ve sin cuenta (noindex). Entran en la exportación RGPD y se mueven al fusionar vinos.
-- [ ] Recomendaciones por reglas en `/yo`
+- [x] Recomendaciones por reglas en `/yo` (migración `20261206120000`, aplicada): «Para ti» con hasta 8 vinos que el usuario no conoce, puntuados por D.O., uvas, bodegas y tipos de sus favoritos, valoraciones (las de 1–2 restan), Mi cava, catas y preferencias de Ajustes; dos por bodega como mucho, rotan cada día y cada uno dice por qué se sugiere
 - [ ] Sugerir correcciones / vino o bodega nuevos + moderación en admin
 - [ ] **Reconocimiento de botellas**: hacer una foto con el móvil y que la app identifique la botella. Dos vías posibles para la primera iteración:
   1. OCR: leer el nombre del vino y la bodega en la etiqueta y buscarlos en el buscador.

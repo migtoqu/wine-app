@@ -1,5 +1,6 @@
 import "server-only";
 import { getCurrentUser } from "@/lib/auth/server";
+import type { VinoListItem } from "@/lib/catalog/types";
 import type { LoteCava } from "./cava";
 import { createClient } from "@/lib/supabase/server";
 
@@ -442,4 +443,27 @@ export async function getListasConVino(vinoId: string): Promise<{ id: string; no
   if (listas.error) return [];
   const ids = new Set((con.data ?? []).map((r) => r.lista_id));
   return listas.data.map((l) => ({ id: l.id, nombre: l.nombre, contiene: ids.has(l.id) }));
+}
+
+// --- Recomendaciones -----------------------------------------------------------
+
+export type Recomendacion = VinoListItem & {
+  motivo: "bodega" | "denominacion" | "variedad";
+  motivo_nombre: string | null;
+};
+
+// Vinos sugeridos por reglas a partir de los gustos del usuario (ver la
+// migración 20261206120000_recomendaciones.sql). Vacío si aún no hay señales.
+export async function getRecomendaciones(limite = 8): Promise<Recomendacion[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("recomendaciones_vinos", { p_limite: limite });
+  if (error) throw new Error(`recomendaciones_vinos: ${error.message}`);
+  return data.map((r) => ({
+    ...r,
+    anios: r.anios,
+    relevancia: null,
+    total: data.length,
+    precio_desde: r.precio_desde === null ? null : Number(r.precio_desde),
+    motivo: r.motivo as Recomendacion["motivo"],
+  }));
 }
