@@ -795,6 +795,19 @@ const en = {
       emptyText: "Open the page of a wine, a vintage or a winery and press “Private note”.",
       updatedOn: (date: string) => `Edited on ${date}`,
     },
+    recommendations: {
+      title: "For you",
+      intro: "Wines you haven't tried yet, picked from your favourites, ratings, tastings, cellar and preferences.",
+      emptyTitle: "We don't know your taste yet",
+      emptyText:
+        "Star wines or wineries, rate wines or set your regions and grapes in Settings, and we'll suggest others here.",
+      setPreferences: "Set preferences",
+      because: {
+        bodega: (n: string) => `From ${n}, a winery you like`,
+        denominacion: (n: string) => `Because you like wines from ${n}`,
+        variedad: (n: string) => `Made with ${n}, a grape you like`,
+      },
+    },
     ratings: {
       title: "My ratings",
       stars: (n: number) => `${n} out of 5`,

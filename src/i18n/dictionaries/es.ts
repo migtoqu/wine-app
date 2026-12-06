@@ -799,6 +799,19 @@ const es = {
       emptyText: "Abre la ficha de un vino, una añada o una bodega y pulsa «Nota privada».",
       updatedOn: (date: string) => `Editada el ${date}`,
     },
+    recommendations: {
+      title: "Para ti",
+      intro: "Vinos que aún no conoces, elegidos a partir de tus favoritos, valoraciones, catas, Mi cava y preferencias.",
+      emptyTitle: "Aún no sabemos qué te gusta",
+      emptyText:
+        "Marca vinos o bodegas como favoritos, valora vinos o indica tus D.O. y uvas en Ajustes, y aquí te sugeriremos otros.",
+      setPreferences: "Indicar preferencias",
+      because: {
+        bodega: (n: string) => `De ${n}, una bodega que te gusta`,
+        denominacion: (n: string) => `Porque te gustan los vinos de ${n}`,
+        variedad: (n: string) => `Lleva ${n}, una uva que te gusta`,
+      },
+    },
     ratings: {
       title: "Mis valoraciones",
       stars: (n: number) => `${n} de 5`,

@@ -16,12 +16,15 @@ import {
   type TipoFiltro,
 } from "@/lib/personal/favorites";
 import { RatingStars } from "@/components/personal/rating-stars";
+import { WineCard, wineCardLabels } from "@/components/catalog/wine-card";
 import {
   getFavoritos,
   getMisValoraciones,
   getNotasRecientes,
+  getRecomendaciones,
   type FavoritoItem,
   type NotaItem,
+  type Recomendacion,
   type ValoracionItem,
 } from "@/lib/personal/queries";
 
@@ -82,15 +85,17 @@ async function Space({ searchParams }: Pick<PageProps<"/[lang]/yo">, "searchPara
   await requireUser({ next: localePath(lang, "/yo") });
   const [dict, params] = await Promise.all([getDictionary(), searchParams]);
   const view = parseFavoritesParams(params);
-  const [favoritos, notas, valoraciones] = await Promise.all([
+  const [favoritos, notas, valoraciones, recomendaciones] = await Promise.all([
     getFavoritos(),
     getNotasRecientes(),
     getMisValoraciones(),
+    getRecomendaciones(),
   ]);
 
   return (
     <>
       <Favorites lang={lang} dict={dict} view={view} items={favoritos} />
+      <Recommendations lang={lang} dict={dict} items={recomendaciones} />
       <Ratings lang={lang} dict={dict} items={valoraciones} />
       <Notes lang={lang} dict={dict} items={notas} />
     </>
@@ -240,6 +245,44 @@ function FavoriteRow({ lang, dict, item }: { lang: Locale; dict: Dictionary; ite
       </Link>
       {subtitle && <p className="text-sm text-muted">{subtitle}</p>}
     </div>
+  );
+}
+
+// Sugerencias por reglas (favoritos, valoraciones, catas, Mi cava y preferencias).
+function Recommendations({ lang, dict, items }: { lang: Locale; dict: Dictionary; items: Recomendacion[] }) {
+  const t = dict.space.recommendations;
+  const labels = wineCardLabels(dict);
+  return (
+    <section aria-labelledby="recommendations-heading" className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <h2 id="recommendations-heading" className="text-2xl font-semibold">
+          {t.title}
+        </h2>
+        {items.length > 0 && <p className="max-w-prose text-muted">{t.intro}</p>}
+      </div>
+      {items.length === 0 ? (
+        <EmptyState
+          title={t.emptyTitle}
+          description={t.emptyText}
+          action={
+            <NextLink href={localePath(lang, "/yo/ajustes")} className={buttonStyles({ variant: "secondary" })}>
+              {t.setPreferences}
+            </NextLink>
+          }
+        />
+      ) : (
+        <ul className="grid gap-4 sm:grid-cols-2">
+          {items.map((r) => (
+            <li key={r.id} className="flex flex-col gap-1.5">
+              <WineCard lang={lang} wine={r} labels={labels} className="flex-1" />
+              {r.motivo_nombre && (
+                <p className="px-1 text-sm text-muted">{t.because[r.motivo](r.motivo_nombre)}</p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

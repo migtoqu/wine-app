@@ -2263,6 +2263,27 @@ export type Database = {
           slug: string
         }[]
       }
+      recomendaciones_vinos: {
+        Args: { p_limite?: number }
+        Returns: {
+          anios: number[] | null
+          bodega_nombre: string
+          bodega_slug: string
+          crianza: Database["public"]["Enums"]["crianza_vino"] | null
+          denominacion_nombre: string | null
+          denominacion_slug: string | null
+          id: string
+          imagen_alt: string | null
+          imagen_url: string | null
+          motivo: string
+          motivo_nombre: string | null
+          nombre: string
+          precio_desde: number | null
+          puntuacion: number
+          slug: string
+          tipo: Database["public"]["Enums"]["tipo_vino"]
+        }[]
+      }
       valoracion_comunidad: {
         Args: { p_vino: string }
         Returns: { media: number; num: number }[]
