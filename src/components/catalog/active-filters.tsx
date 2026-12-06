@@ -1,10 +1,12 @@
 import NextLink from "next/link";
 import type { Dictionary } from "@/i18n/dictionaries/es";
-import { clearFilters, countActiveFilters, TIENDA_DIRECTA, type SearchFilters } from "@/lib/catalog/filters";
+import { clearFilters, countActiveFilters, PAIS_FUERA, TIENDA_DIRECTA, type SearchFilters } from "@/lib/catalog/filters";
+import { formatCountry } from "@/lib/catalog/format";
 import type { FilterOption } from "@/lib/catalog/types";
 import { CloseIcon } from "./icons";
 
 type Props = {
+  lang: string;
   filters: SearchFilters;
   options: FilterOption[];
   dict: Dictionary;
@@ -12,7 +14,7 @@ type Props = {
 };
 
 // Chips de los filtros activos; cada uno es un enlace que quita ese filtro.
-export function ActiveFilters({ filters, options, dict, hrefWith }: Props) {
+export function ActiveFilters({ lang, filters, options, dict, hrefWith }: Props) {
   if (countActiveFilters(filters) === 0) return null;
   const { search, catalog } = dict;
   const label = (grupo: FilterOption["grupo"], valor: string) =>
@@ -84,6 +86,15 @@ export function ActiveFilters({ filters, options, dict, hrefWith }: Props) {
             key: "medalla",
             text: filters.medalla === "oro" ? search.medalGold : search.medalAny,
             href: hrefWith({ medalla: null }),
+          },
+        ]
+      : []),
+    ...(filters.pais
+      ? [
+          {
+            key: "pais",
+            text: filters.pais === PAIS_FUERA ? search.countryOutside : (formatCountry(lang, filters.pais) ?? filters.pais),
+            href: hrefWith({ pais: null }),
           },
         ]
       : []),

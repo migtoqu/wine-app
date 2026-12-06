@@ -15,10 +15,12 @@ import { Container } from "@/components/layout/container";
 import { buttonStyles, EmptyState, Skeleton } from "@/components/ui";
 import { localePath, type Locale } from "@/i18n/config";
 import { formatNumber } from "@/i18n/format";
+import { formatCountry } from "@/lib/catalog/format";
 import { getDictionary, getLocale, type Dictionary } from "@/i18n/server";
 import {
   clearFilters,
   countActiveFilters,
+  PAIS_FUERA,
   parseSearchFilters,
   serializeSearchFilters,
   SERVICIOS,
@@ -227,7 +229,7 @@ function WineResults({
 
       <FiltersDisclosure label={search.filtersCount(active)}>
         <h2 className="sr-only">{search.filters}</h2>
-        <VinoFilters filters={filters} options={options} dict={dict} />
+        <VinoFilters lang={lang} filters={filters} options={options} dict={dict} />
         {/* Sin JS, los cambios se aplican con este botón. */}
         <noscript>
           <button type="submit" className={buttonStyles({ className: "mt-6 w-full" })}>
@@ -259,7 +261,7 @@ function WineResults({
           </div>
         </div>
 
-        <ActiveFilters filters={filters} options={options} dict={dict} hrefWith={hrefWith} />
+        <ActiveFilters lang={lang} filters={filters} options={options} dict={dict} hrefWith={hrefWith} />
 
         {!filters.q && active === 0 && filters.pagina === 1 && (
           <div className="flex flex-col gap-2">
@@ -356,6 +358,36 @@ function WineryResults({
           })}
         </ul>
       </div>
+      <div className="flex flex-col gap-2">
+        <h3 className="text-sm font-semibold">{search.filterCountry}</h3>
+        <ul className="flex flex-wrap gap-2">
+          {[
+            { valor: null, texto: search.anyCountry },
+            { valor: "es", texto: formatCountry(lang, "ES") ?? "ES" },
+            { valor: PAIS_FUERA, texto: search.countryOutside },
+          ].map(({ valor, texto }) => {
+            const on = filters.pais === valor;
+            return (
+              <li key={valor ?? "todos"}>
+                <NextLink
+                  href={hrefWith({ pais: valor })}
+                  scroll={false}
+                  aria-current={on ? "true" : undefined}
+                  className={cn(
+                    "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-sm",
+                    on
+                      ? "border-primary bg-primary-soft font-medium text-primary-soft-fg"
+                      : "border-border bg-surface hover:bg-surface-2",
+                  )}
+                >
+                  {on && <span aria-hidden="true">✓</span>}
+                  {texto}
+                </NextLink>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
       <h2 id="results-heading" className="font-sans text-base font-medium text-muted">
         {search.resultsCount(formatNumber(lang, total), total)}
       </h2>
@@ -412,7 +444,7 @@ function NoResults({
   const clearHref =
     filters.ver === "vinos"
       ? countActiveFilters(filters) > 0 && hrefWith(clearFilters(filters))
-      : filters.servicios.length > 0 && hrefWith({ servicios: [] });
+      : (filters.servicios.length > 0 || filters.pais !== null) && hrefWith({ servicios: [], pais: null });
   // Sin resultados para un texto: puede que falte en el catálogo.
   const suggestHref = filters.q
     ? `${localePath(lang, "/sugerir")}?tipo=${filters.ver === "vinos" ? "vino_nuevo" : "bodega_nueva"}`

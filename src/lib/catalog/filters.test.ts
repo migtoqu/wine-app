@@ -27,6 +27,7 @@ describe("parseSearchFilters", () => {
       tienda: null,
       puntos: null,
       medalla: null,
+      pais: null,
       servicios: [],
       orden: "nombre",
       pagina: 1,
@@ -52,6 +53,20 @@ describe("parseSearchFilters", () => {
     expect(toListarBodegasArgs(f)).toMatchObject({ servicios: ["visita", "restaurante"] });
     expect(toListarBodegasArgs(f)).not.toHaveProperty("tienda");
     expect(clearFilters(f)).toMatchObject({ tienda: null, puntos: null, medalla: null });
+  });
+
+  it("país: ISO en minúsculas o «fuera», en vinos y bodegas", () => {
+    const f = parseSearchFilters({ pais: "FR" });
+    expect(f.pais).toBe("fr");
+    expect(countActiveFilters(f)).toBe(1);
+    expect(serializeSearchFilters(f)).toBe("?pais=fr");
+    expect(toListarVinosArgs(f)).toMatchObject({ pais: "fr" });
+    expect(toListarBodegasArgs(f)).toMatchObject({ pais: "fr" });
+    expect(parseSearchFilters({ pais: "fuera" }).pais).toBe("fuera");
+    expect(parseSearchFilters({ pais: "francia" }).pais).toBeNull();
+    expect(parseSearchFilters({ pais: "f1" }).pais).toBeNull();
+    expect(toListarVinosArgs(parseSearchFilters({}))).not.toHaveProperty("pais");
+    expect(clearFilters(f)).toMatchObject({ pais: null });
   });
 
   it("precio: euros enteros, rango ordenado y 0 como sin mínimo", () => {

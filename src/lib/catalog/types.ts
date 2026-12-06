@@ -31,6 +31,8 @@ export type ListarVinosArgs = {
   // Puntuación mínima en escala de 100.
   puntos_min?: number;
   medalla?: "cualquiera" | "oro";
+  // Código ISO del país de la bodega o 'fuera' (fuera de España).
+  pais?: string;
 };
 
 export type VinoListItem = {
@@ -51,6 +53,9 @@ export type VinoListItem = {
   total: number;
   // Oferta visible y disponible más barata en 75 cl (null = sin ofertas).
   precio_desde: number | null;
+  // País (ISO 3166-1 alfa-2) y región de la bodega; recomendaciones_vinos no los da.
+  bodega_pais?: string | null;
+  bodega_region?: string | null;
 };
 
 export type ListarBodegasArgs = {
@@ -59,6 +64,7 @@ export type ListarBodegasArgs = {
   limite?: number;
   desplazamiento?: number;
   servicios?: TipoServicio[];
+  pais?: string;
 };
 
 export type BodegaListItem = {
@@ -75,6 +81,8 @@ export type BodegaListItem = {
   imagen_tipo: "bodega" | "vinedo" | "botella" | null;
   relevancia: number | null;
   total: number;
+  pais_iso: string;
+  region: string | null;
 };
 
 export type SearchSuggestion = {
@@ -88,7 +96,7 @@ export type SearchSuggestion = {
 };
 
 export type FilterOption = {
-  grupo: "denominacion" | "variedad" | "anio" | "bodega" | "tienda";
+  grupo: "denominacion" | "variedad" | "anio" | "bodega" | "tienda" | "pais";
   valor: string;
   etiqueta: string;
   num: number;
