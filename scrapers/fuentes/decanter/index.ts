@@ -1,15 +1,18 @@
-// Decanter World Wine Awards: medallas y puntos de los vinos españoles por edición.
-// 1. Pide el JSON de resultados de España de cada edición (una petición por edición, el mismo que
+// Decanter World Wine Awards: medallas y puntos por edición, de España y de los grandes países productores.
+// 1. Pide el JSON de resultados de cada país y edición (una petición por país y edición, el mismo que
 //    usa la web pública awards.decanter.com).
 // 2. Empareja cada vino con el catálogo (bodega por productor + nombre del vino); si la bodega es
-//    inequívoca y el vino no está, lo crea (lib/premios.ts), como el Concours Mondial.
+//    inequívoca y el vino no está, lo crea (lib/premios.ts), como el Concours Mondial. Las distinciones
+//    más altas (Platinum, Best in Show, trofeos) crean también la bodega si no hay ninguna parecida.
 // 3. Guarda el premio (medalla, puntos, distinción, añada, edición y enlace a la ficha pública).
+//    Fuera de España solo se guardan los premios destacados y los de vinos que ya están en el catálogo:
+//    el resto no se registra (serían decenas de miles de filas pendientes sin uso).
 import type { Contexto } from "../../lib/ejecucion.ts";
 import { ClienteHttp } from "../../lib/http.ts";
-import { EmparejadorPremios, GuardadoPremios, type PremioLeido, type ResultadoPremio } from "../../lib/premios.ts";
+import { EmparejadorPremios, GuardadoPremios, premioDestacado, type PremioLeido, type ResultadoPremio } from "../../lib/premios.ts";
 import { catalogoDeBd, catalogoDeJson } from "../../lib/premios-catalogo.ts";
 import { LimitadorPorHost } from "../../lib/rate-limit.ts";
-import { DISTINCIONES, parsearResultados, premioDwwa, urlResultados } from "./parsear.ts";
+import { DISTINCIONES, PAISES, parsearResultados, premioDwwa, urlResultados } from "./parsear.ts";
 
 export const SLUG_FUENTE = "decanter-wwa";
 export const SLUG_CERTAMEN = "decanter-wwa";
@@ -32,6 +35,25 @@ export function edicionesDecanter(opcion: string | undefined, hoy = new Date()):
   return [...out].sort();
 }
 
+/** `--paises Spain,France` o «todos» (por defecto, todos los de PAISES). */
+export function paisesDecanter(opcion: string | undefined): string[] {
+  const todos = Object.keys(PAISES);
+  if (!opcion || opcion === "todos") return todos;
+  const pedidos = opcion.split(",").map((x) => x.trim()).filter(Boolean);
+  for (const p of pedidos) {
+    if (!(p in PAISES)) throw new Error(`--paises: «${p}» no está entre ${todos.join(", ")}`);
+  }
+  return pedidos;
+}
+
+/** Orden de lectura: primero las distinciones más altas (crean la bodega; los premios menores de
+ *  la misma bodega la encuentran ya en la misma ejecución). */
+function porDistincion(a: { award: number }, b: { award: number }): number {
+  const ka = a.award in DISTINCIONES ? a.award : 99;
+  const kb = b.award in DISTINCIONES ? b.award : 99;
+  return ka - kb;
+}
+
 const LOTE = 200;
 
 export async function scraperDecanter(ctx: Contexto): Promise<void> {
@@ -40,7 +62,8 @@ export async function scraperDecanter(ctx: Contexto): Promise<void> {
     ctx.http = new ClienteHttp({ log: ctx.log, limitador: new LimitadorPorHost({ minMs: 10_000, maxMs: 12_000 }), timeoutMs: 90_000 });
   }
   const ediciones = edicionesDecanter(ctx.opciones.ediciones);
-  ctx.log.info(`Ediciones: ${ediciones.join(", ")}`);
+  const paises = paisesDecanter(ctx.opciones.paises);
+  ctx.log.info(`Ediciones: ${ediciones.join(", ")}; países: ${paises.join(", ")}`);
 
   let emp: EmparejadorPremios;
   let guardado: GuardadoPremios | null = null;
@@ -57,49 +80,69 @@ export async function scraperDecanter(ctx: Contexto): Promise<void> {
     if (!ctx.rutaBodegas) ctx.log.warn("Dry-run sin --bodegas: no hay catálogo con el que emparejar (todo quedará pendiente)");
     emp = ctx.rutaBodegas ? await catalogoDeJson(ctx.rutaBodegas) : new EmparejadorPremios([], []);
   }
+  emp.permitirCrearBodegas(true);
 
   let leidos = 0;
+  let ignorados = 0;
   const vinosNuevos = new Set<string>();
-  for (const edicion of ediciones) {
-    const resultados = parsearResultados((await ctx.http.get(urlResultados(edicion))).texto);
-    let enEdicion = 0;
-    let lote: { p: PremioLeido; r: ResultadoPremio | { estado: "descartado"; motivo: string } }[] = [];
-    for (const res of resultados) {
-      if (ctx.limite != null && leidos >= ctx.limite) break;
-      if (res.country && res.country !== "Spain") continue;
-      const p = premioDwwa(res, edicion);
-      if (!p) {
-        if (!(res.award in DISTINCIONES)) ctx.log.debug(`Sin premio (award ${res.award}): ${res.producer} ${res.name}`);
-        continue;
+  const bodegasNuevas = new Set<string>();
+  fuera: for (const edicion of ediciones) {
+    for (const nombrePais of paises) {
+      const iso = PAISES[nombrePais]!;
+      const resultados = parsearResultados((await ctx.http.get(urlResultados(edicion, nombrePais))).texto).sort(porDistincion);
+      let enEdicion = 0;
+      let lote: { p: PremioLeido; r: ResultadoPremio | { estado: "descartado"; motivo: string } }[] = [];
+      for (const res of resultados) {
+        if (ctx.limite != null && leidos >= ctx.limite) break;
+        if (res.country && res.country !== nombrePais) continue;
+        const p = premioDwwa(res, edicion);
+        if (!p) {
+          if (!(res.award in DISTINCIONES)) ctx.log.debug(`Sin premio (award ${res.award}): ${res.producer} ${res.name}`);
+          continue;
+        }
+        const r = guardado ? guardado.resolver(p, emp) : emp.emparejar(p);
+        // Fuera de España: solo lo destacado o lo que ya está en el catálogo.
+        if (iso !== "ES" && !premioDestacado(p) && r.estado !== "emparejado" && r.estado !== "crear") {
+          ignorados++;
+          continue;
+        }
+        leidos++;
+        enEdicion++;
+        lote.push({ p, r });
+        if (!guardado) {
+          ctx.salida.push({ premio: { ...p, crudo: undefined }, emparejamiento: r });
+          if (r.estado === "emparejado" || r.estado === "crear") ctx.contadores.nuevos++;
+          else if (r.estado === "revision") ctx.contadores.revision++;
+          if (r.estado === "crear") {
+            vinosNuevos.add(`${r.bodegaId ?? r.nuevaBodega?.nombre}|${r.nuevo!.nombre}`);
+            // En dry-run no se crea nada: se recuerda la bodega para que sus otros premios la encuentren.
+            if (r.nuevaBodega && !bodegasNuevas.has(`${iso}|${r.nuevaBodega.nombre}`)) {
+              bodegasNuevas.add(`${iso}|${r.nuevaBodega.nombre}`);
+              emp.anadirBodega({ id: `dry:${iso}:${r.nuevaBodega.nombre}`, nombre: r.nuevaBodega.nombre, pais: iso });
+            }
+          }
+        }
+        ctx.log.debug(`${edicion} ${nombrePais} ${p.distincion}: ${p.nombre} ${p.anio ?? "NV"} (${p.productor ?? "?"}) → ${r.estado} (${r.motivo})`);
+        // Una bodega nueva se guarda en el acto: los premios siguientes de su productor la encuentran.
+        if (guardado && (lote.length >= LOTE || (r.estado === "crear" && r.nuevaBodega))) {
+          await guardado.guardarLote(lote);
+          lote = [];
+        }
       }
-      leidos++;
-      enEdicion++;
-      const r = guardado ? guardado.resolver(p, emp) : emp.emparejar(p);
-      lote.push({ p, r });
-      if (!guardado) {
-        ctx.salida.push({ premio: { ...p, crudo: undefined }, emparejamiento: r });
-        if (r.estado === "emparejado" || r.estado === "crear") ctx.contadores.nuevos++;
-        else if (r.estado === "revision") ctx.contadores.revision++;
-        if (r.estado === "crear") vinosNuevos.add(`${r.bodegaId}|${r.nuevo!.nombre}`);
-      }
-      ctx.log.debug(`${edicion} ${p.distincion}: ${p.nombre} ${p.anio ?? "NV"} (${p.productor ?? "?"}) → ${r.estado} (${r.motivo})`);
-      if (guardado && lote.length >= LOTE) {
-        await guardado.guardarLote(lote);
-        lote = [];
-      }
+      if (guardado && lote.length) await guardado.guardarLote(lote);
+      if (resultados.length === 0) ctx.log.warn(`Edición ${edicion}, ${nombrePais}: sin resultados (¿aún no publicada?)`);
+      ctx.log.info(`Edición ${edicion}, ${nombrePais}: ${enEdicion} premios`);
+      if (ctx.limite != null && leidos >= ctx.limite) break fuera;
     }
-    if (guardado && lote.length) await guardado.guardarLote(lote);
-    if (enEdicion === 0) ctx.log.warn(`Edición ${edicion}: sin resultados de España (¿aún no publicada?)`);
-    ctx.log.info(`Edición ${edicion}: ${enEdicion} premios`);
-    if (ctx.limite != null && leidos >= ctx.limite) break;
   }
+  ctx.log.info(`Fuera de España, ${ignorados} premios no destacados de vinos fuera del catálogo: no se registran`);
   if (guardado) {
     ctx.log.info(`Resumen: ${leidos} premios leídos, ${guardado.resumen.emparejados} con vino del catálogo ` +
-      `(${guardado.resumen.vinosCreados} vinos creados), ` +
+      `(${guardado.resumen.vinosCreados} vinos y ${guardado.resumen.bodegasCreadas} bodegas creados), ` +
       `${ctx.contadores.revision} a revisión, ${guardado.resumen.pendientes} pendientes (vino o bodega fuera del catálogo)`);
   } else {
     const emparejados = ctx.contadores.nuevos;
-    ctx.log.info(`Resumen (dry-run): ${leidos} premios, ${emparejados} emparejados (${vinosNuevos.size} vinos a crear), ${ctx.contadores.revision} a revisión, ` +
+    ctx.log.info(`Resumen (dry-run): ${leidos} premios, ${emparejados} emparejados (${vinosNuevos.size} vinos y ${bodegasNuevas.size} bodegas a crear), ${ctx.contadores.revision} a revisión, ` +
       `${leidos - emparejados - ctx.contadores.revision} pendientes`);
   }
 }

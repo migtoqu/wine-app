@@ -1,7 +1,8 @@
 import type { FieldDef, Option } from "@/components/admin/entity-form";
 import { enumOptions } from "@/components/admin/labels";
 import type { Dictionary } from "@/i18n/dictionaries/es";
-import { ESTADOS_BODEGA } from "@/lib/admin/validation";
+import { ESTADOS_BODEGA, PAISES_BODEGA } from "@/lib/admin/validation";
+import { formatCountry } from "@/lib/catalog/format";
 import type { Database } from "@/lib/supabase/database.types";
 
 // Sin campos calculados (enlaces_ocultos): select("*") no los trae.
@@ -18,6 +19,7 @@ export function bodegaFields(
   denominaciones: Option[],
   row?: Row,
   actuales: { denominacion_id: string; principal: boolean }[] = [],
+  lang = "es",
 ): FieldDef[] {
   const f = admin.fields;
   const num = (n: number | null | undefined) => (n == null ? null : String(n));
@@ -55,6 +57,15 @@ export function bodegaFields(
     { kind: "text", name: "municipio", label: f.municipio, defaultValue: row?.municipio },
     { kind: "text", name: "provincia", label: f.provincia, defaultValue: row?.provincia },
     { kind: "text", name: "comunidad", label: f.comunidad, defaultValue: row?.comunidad },
+    {
+      kind: "select",
+      name: "pais",
+      label: f.pais,
+      required: true,
+      options: PAISES_BODEGA.map((value) => ({ value, label: formatCountry(lang, value) ?? value })),
+      defaultValue: row?.pais ?? "ES",
+    },
+    { kind: "text", name: "region", label: f.region, hint: f.regionHint, defaultValue: row?.region },
     { kind: "heading", name: "_contacto", label: admin.groups.contacto },
     { kind: "url", name: "web", label: f.web, defaultValue: row?.web },
     { kind: "email", name: "email", label: f.email, defaultValue: row?.email },

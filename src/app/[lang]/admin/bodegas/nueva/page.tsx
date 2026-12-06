@@ -29,7 +29,7 @@ export default async function NuevaBodegaPage() {
         action={guardarBodega}
         hidden={{ lang }}
         labels={formLabels(dict)}
-        fields={bodegaFields(dict, data.map((d) => ({ value: d.id, label: d.nombre })))}
+        fields={bodegaFields(dict, data.map((d) => ({ value: d.id, label: d.nombre })), undefined, [], lang)}
       />
     </>
   );

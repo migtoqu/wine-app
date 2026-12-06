@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatCountry,
+  formatOrigin,
   nombreLegible,
   otrosNombres,
   anadaKey,
@@ -202,3 +204,18 @@ describe("otros nombres de bodega", () => {
     expect(otrosNombres("A", ["Uno", "Dos", "Tres"], 2)).toEqual(["Uno", "Dos"]);
   });
 });
+
+describe("formatCountry / formatOrigin", () => {
+  it("nombre del país en el idioma de la interfaz", () => {
+    expect(formatCountry("es", "FR")).toBe("Francia");
+    expect(formatCountry("en", "fr")).toBe("France");
+    expect(formatCountry("es", null)).toBeNull();
+  });
+  it("región y, fuera de España, el país", () => {
+    expect(formatOrigin("es", { pais: "FR", region: "Burgundy" })).toBe("Burgundy, Francia");
+    expect(formatOrigin("es", { pais: "AR", region: null })).toBe("Argentina");
+    expect(formatOrigin("es", { pais: "ES", region: "Madrid" })).toBe("Madrid");
+    expect(formatOrigin("es", { pais: "ES", region: null })).toBeNull();
+  });
+});
+

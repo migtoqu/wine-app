@@ -1,10 +1,15 @@
 // Premios y puntuaciones (migración 20261127183538_premios): emparejamiento de un premio leído
 // de un certamen con un vino del catálogo, y guardado idempotente en `premios` + `registros_fuente`.
 //
-// Un certamen no crea bodegas. Crea el vino solo cuando la bodega es inequívoca (vinculada por
-// el emparejador de bodegas), el tipo se conoce y no hay ningún vino parecido en ella; si no, el
-// registro queda 'pendiente' y se reintenta en cada ejecución (el listado se relee entero). Va a la
-// cola de revisión del admin cuando hay una bodega clara y vinos parecidos dentro de ella.
+// Crea el vino cuando la bodega es inequívoca (vinculada por el emparejador de bodegas), el tipo se
+// conoce y no hay ningún vino parecido en ella; si no, el registro queda 'pendiente' y se reintenta
+// en cada ejecución (el listado se relee entero). Va a la cola de revisión del admin cuando hay una
+// bodega clara y vinos parecidos dentro de ella.
+//
+// Bodegas: solo las crea un premio destacado (gran oro: Platinum, Best in Show, trofeos, Gran Oro)
+// cuando el certamen lo permite (`crearBodegas`) y no hay ninguna bodega parecida, en España o fuera.
+// Fuera de España, además, solo un premio destacado da de alta un vino: el catálogo recoge los
+// vinos extranjeros de renombre, no todo lo que se presenta a un concurso.
 import {
   EmparejadorBodegas, MARGEN_BODEGA, UMBRAL_REVISION, type BodegaCatalogo, type CandidatoBodega, type SupresionBodega,
 } from "../emparejamiento/entidades.ts";
@@ -36,6 +41,10 @@ export interface PremioLeido {
   productor: string | null;
   denominacion: string | null;
   tipo: TipoVino;
+  /** País del vino (ISO 3166-1 alfa-2); sin él, España. */
+  pais?: string | null;
+  /** Región vitícola tal como la da el certamen (para la bodega que se cree). */
+  region?: string | null;
   /** Lo leído tal cual (para registros_fuente.datos). */
   crudo: Record<string, unknown>;
 }
@@ -52,6 +61,13 @@ export interface VinoNuevo {
   crianza: VinoCatalogo["crianza"];
 }
 
+/** Bodega a crear antes que el vino (estado «crear» sin `bodegaId`). */
+export interface BodegaNueva {
+  nombre: string;
+  pais: string;
+  region: string | null;
+}
+
 export interface ResultadoPremio {
   estado: "emparejado" | "crear" | "revision" | "pendiente";
   vinoId: string | null;
@@ -62,6 +78,22 @@ export interface ResultadoPremio {
   vinos: { id: string; nombre: string; puntuacion: number }[];
   /** Solo con estado «crear»: el vino que se dará de alta en `bodegaId`. */
   nuevo?: VinoNuevo;
+  /** Estado «crear» con una bodega que aún no existe: se crea primero. */
+  nuevaBodega?: BodegaNueva;
+}
+
+/** Premio destacado: la distinción más alta del certamen (gran oro y equivalentes). */
+export function premioDestacado(p: Pick<PremioLeido, "medalla">): boolean {
+  return p.medalla === "gran_oro";
+}
+
+export function paisDe(p: Pick<PremioLeido, "pais">): string {
+  return (p.pais ?? "ES").toUpperCase();
+}
+
+/** Nombre con el que se crea la bodega: el productor del certamen, sin mayúsculas sostenidas. */
+export function nombreBodegaNueva(productor: string): string {
+  return capitalizarSiMayusculas(limpiarEspacios(productor));
 }
 
 const ANIO_FINAL = /\s+((?:19[5-9]|20[0-4])\d)\s*$/;
@@ -112,13 +144,18 @@ export class EmparejadorPremios {
   private vinos: EmparejadorVinos;
   private porCanon = new Map<string, VinoPremiable[]>();
   private bodegaDe = new Map<string, string>();
+  private paisBodega = new Map<string, string>();
+  private crearBodegas: boolean;
 
   constructor(
     bodegas: BodegaCatalogo[],
     vinos: VinoPremiable[],
     supresiones: { bodegas?: SupresionBodega[]; vinos?: SupresionVino[] } = {},
+    opciones: { crearBodegas?: boolean } = {},
   ) {
+    this.crearBodegas = opciones.crearBodegas ?? false;
     this.bodegas = new EmparejadorBodegas(bodegas, supresiones.bodegas ?? []);
+    for (const b of bodegas) this.paisBodega.set(b.id, (b.pais ?? "ES").toUpperCase());
     this.vinos = new EmparejadorVinos(vinos, [], supresiones.vinos ?? []);
     for (const v of vinos) {
       this.bodegaDe.set(v.id, v.bodegaId);
@@ -132,6 +169,17 @@ export class EmparejadorPremios {
 
   bodegaDelVino(vinoId: string): string | null {
     return this.bodegaDe.get(vinoId) ?? null;
+  }
+
+  /** Permite (o no) que los premios destacados den de alta bodegas. */
+  permitirCrearBodegas(si: boolean) {
+    this.crearBodegas = si;
+  }
+
+  /** Recuerda una bodega recién creada: los premios siguientes del mismo productor la encuentran. */
+  anadirBodega(b: BodegaCatalogo) {
+    this.bodegas.anadir(b);
+    this.paisBodega.set(b.id, (b.pais ?? "ES").toUpperCase());
   }
 
   /** Recuerda un vino recién creado: los premios siguientes del mismo vino lo encuentran. */
@@ -148,8 +196,9 @@ export class EmparejadorPremios {
   }
 
   emparejar(p: PremioLeido): ResultadoPremio {
+    const pais = paisDe(p);
     const eb = p.productor
-      ? this.bodegas.emparejar({ nombre: p.productor })
+      ? this.bodegas.emparejar({ nombre: p.productor, pais })
       : { estado: "nueva" as const, bodegaId: null, confianza: 0, candidatos: [] };
     const base = { candidatos: eb.candidatos, vinos: [] as ResultadoPremio["vinos"] };
     // Bodegas en las que buscar el vino: la vinculada o las candidatas razonables (un nombre de
@@ -179,6 +228,7 @@ export class EmparejadorPremios {
     const tiposPremio = tiposDe(p.nombre);
     if (
       iguales.length === 1 &&
+      (this.paisBodega.get(iguales[0]!.bodegaId) ?? "ES") === pais &&
       mismaDenominacion(iguales[0]!.denominacion, p.denominacion) &&
       (p.tipo === null || iguales[0]!.tipo === null || iguales[0]!.tipo === p.tipo) &&
       [...tiposDe(iguales[0]!.nombre)].every((w) => tiposPremio.has(w))
@@ -187,11 +237,27 @@ export class EmparejadorPremios {
       return { ...base, estado: "emparejado", vinoId: v.id, bodegaId: v.bodegaId, confianza: 0.85, motivo: "vino_unico_do" };
     }
 
+    const creable = !!p.tipo && claveVino(p.nombre, p.tipo).length >= 3 && !SIN_ALCOHOL.test(p.nombre) &&
+      (pais === "ES" || premioDestacado(p));
+
     // Bodega inequívoca, ningún vino suyo parecido y tipo conocido: el premio da de alta el vino.
-    if (sinVino && parecidos.length === 0 && p.tipo && claveVino(p.nombre, p.tipo).length >= 3 && !SIN_ALCOHOL.test(p.nombre)) {
+    if (sinVino && parecidos.length === 0 && creable && p.tipo) {
       return {
         ...base, estado: "crear", vinoId: null, bodegaId: clara, confianza: eb.confianza, motivo: "vino_creado",
         nuevo: { nombre: nombreVinoNuevo(p.nombre), tipo: p.tipo, crianza: crianzaDe(p.nombre) },
+      };
+    }
+
+    // Ninguna bodega parecida y premio destacado: se dan de alta la bodega y el vino.
+    const productor = p.productor ? nombreBodegaNueva(p.productor) : "";
+    if (
+      this.crearBodegas && creable && p.tipo && premioDestacado(p) && claveTexto(productor).length >= 3 &&
+      eb.candidatos.every((c) => c.puntuacion < UMBRAL_REVISION)
+    ) {
+      return {
+        ...base, estado: "crear", vinoId: null, bodegaId: null, confianza: 0, motivo: "bodega_creada",
+        nuevo: { nombre: nombreVinoNuevo(p.nombre), tipo: p.tipo, crianza: crianzaDe(p.nombre) },
+        nuevaBodega: { nombre: productor, pais, region: p.region ? limpiarEspacios(p.region) : null },
       };
     }
 
@@ -254,6 +320,8 @@ export interface ContadoresPremios {
   pendientes: number;
   /** Vinos dados de alta por premios (incluidos en `emparejados`). */
   vinosCreados: number;
+  /** Bodegas dadas de alta por premios destacados. */
+  bodegasCreadas: number;
 }
 
 type Resolucion = ResultadoPremio | { estado: "descartado"; motivo: string };
@@ -270,7 +338,10 @@ export class GuardadoPremios {
   private denominaciones = new Map<string, string | null>();
   /** Vinos creados en esta ejecución, por bodega y nombre canónico. */
   private creados = new Map<string, string>();
-  readonly resumen: ContadoresPremios = { emparejados: 0, pendientes: 0, vinosCreados: 0 };
+  /** Bodegas creadas en esta ejecución, por país y nombre (varios premios del mismo productor en un lote). */
+  private bodegasCreadas = new Map<string, string>();
+  private slugsBodega = new Set<string>();
+  readonly resumen: ContadoresPremios = { emparejados: 0, pendientes: 0, vinosCreados: 0, bodegasCreadas: 0 };
 
   private db: ClienteDb;
   private fuenteId: string;
@@ -343,10 +414,33 @@ export class GuardadoPremios {
     return emp.emparejar(p);
   }
 
+  /** Da de alta la bodega de un premio destacado (una vez por país y nombre). */
+  private async crearBodega(b: BodegaNueva): Promise<string> {
+    const clave = `${b.pais}|${claveTexto(b.nombre)}`;
+    const previa = this.bodegasCreadas.get(clave);
+    if (previa) return previa;
+    const base = slugify(b.nombre) || "bodega";
+    const pais = b.pais.toLowerCase();
+    const candidatos = [base, `${base}-${pais}`, ...Array.from({ length: 49 }, (_, i) => `${base}-${pais}-${i + 2}`)];
+    const { id, slug } = await insertarConSlug(
+      this.db,
+      "bodegas",
+      { nombre: b.nombre, pais: b.pais, region: b.region, fuente_id: this.fuenteId },
+      candidatos,
+      this.slugsBodega,
+    );
+    this.bodegasCreadas.set(clave, id);
+    this.slugBodega.set(id, slug);
+    this.emp?.anadirBodega({ id, nombre: b.nombre, pais: b.pais });
+    this.resumen.bodegasCreadas++;
+    this.log.info(`Bodega creada por premio: «${b.nombre}» (${b.pais}${b.region ? `, ${b.region}` : ""})`);
+    return id;
+  }
+
   /** Da de alta el vino de un premio «crear» (una vez por bodega y nombre) y lo devuelve emparejado. */
   private async crearVino(p: PremioLeido, r: ResultadoPremio): Promise<ResultadoPremio> {
     const n = r.nuevo!;
-    const bodegaId = r.bodegaId!;
+    const bodegaId = r.bodegaId ?? (await this.crearBodega(r.nuevaBodega!));
     const clave = `${bodegaId}|${claveVino(n.nombre, n.tipo)}`;
     let vinoId = this.creados.get(clave);
     if (!vinoId) {
@@ -357,7 +451,8 @@ export class GuardadoPremios {
       }
       const base = slugify(n.nombre) || "vino";
       const candidatos = [base, `${slugB}-${base}`, ...Array.from({ length: 49 }, (_, i) => `${slugB}-${base}-${i + 2}`)];
-      const denominacionId = this.denominaciones.get(claveDenominacion(p.denominacion)) ?? null;
+      // Las D.O. del catálogo son españolas: un vino de fuera no se cuelga de una homónima («La Rioja», Argentina).
+      const denominacionId = paisDe(p) === "ES" ? (this.denominaciones.get(claveDenominacion(p.denominacion)) ?? null) : null;
       ({ id: vinoId } = await insertarConSlug(
         this.db,
         "vinos",
@@ -371,7 +466,7 @@ export class GuardadoPremios {
       this.resumen.vinosCreados++;
       this.log.info(`Vino creado por premio: «${n.nombre}» (${n.tipo}) en la bodega ${slugB}`);
     }
-    return { ...r, estado: "emparejado", vinoId };
+    return { ...r, estado: "emparejado", vinoId, bodegaId };
   }
 
   /** Guarda un lote (una página del listado): registros y, si hay vino, el premio. */

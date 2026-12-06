@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { edicionesDecanter } from "./index.ts";
-import { denominacionDwwa, medallaDwwa, nombreVino, parsearResultados, premioDwwa, tipoDwwa, urlResultados, type ResultadoDwwa } from "./parsear.ts";
+import { edicionesDecanter, paisesDecanter } from "./index.ts";
+import { denominacionDwwa, medallaDwwa, regionDwwa, nombreVino, parsearResultados, premioDwwa, tipoDwwa, urlResultados, type ResultadoDwwa } from "./parsear.ts";
 
 const resultados = parsearResultados(readFileSync(new URL("./fixtures/dwwa-2025-spain.json", import.meta.url), "utf8"));
 const buscar = (productor: string, nombre?: string) =>
@@ -66,3 +66,33 @@ describe("Decanter World Wine Awards", () => {
     expect(() => edicionesDecanter("x", hoy)).toThrow();
   });
 });
+
+describe("Decanter: otros países", () => {
+  it("país ISO y región; fuera de España sin D.O. del catálogo", () => {
+    const fr = premioDwwa({ ...base, award: 4, country: "France", region: "Burgundy", subRegion: "Chablis Grand Cru" });
+    expect(fr).toMatchObject({ pais: "FR", region: "Burgundy", denominacion: null, medalla: "gran_oro" });
+    // «La Rioja» de Argentina no es la D.O.Ca. Rioja.
+    expect(premioDwwa({ ...base, country: "Argentina", region: "La Rioja" })).toMatchObject({ pais: "AR", denominacion: null });
+    expect(premioDwwa({ ...base })).toMatchObject({ pais: "ES", region: "Rioja", denominacion: "Rioja" });
+    expect(premioDwwa({ ...base, country: null })).toMatchObject({ pais: "ES" });
+  });
+
+  it("un país fuera de la lista no se lee", () => {
+    expect(premioDwwa({ ...base, country: "Moldova" })).toBeNull();
+  });
+
+  it("región: la de Decanter, o la subregión cuando la región no dice nada", () => {
+    expect(regionDwwa({ ...base, region: "Vino de España", subRegion: "Madrid" })).toBe("Madrid");
+    expect(regionDwwa({ ...base, region: "Not Applicable", subRegion: "Not Applicable" })).toBeNull();
+    expect(regionDwwa({ ...base, region: "Mendoza", subRegion: "Uco Valley" })).toBe("Mendoza");
+    expect(regionDwwa({ ...base, region: "Sherry" })).toBe("Jerez");
+  });
+
+  it("--paises: todos por defecto, lista o error", () => {
+    expect(paisesDecanter(undefined)).toContain("France");
+    expect(paisesDecanter("todos")[0]).toBe("Spain");
+    expect(paisesDecanter("Spain, Italy")).toEqual(["Spain", "Italy"]);
+    expect(() => paisesDecanter("USA")).toThrow(/USA/);
+  });
+});
+

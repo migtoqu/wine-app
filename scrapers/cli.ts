@@ -77,6 +77,8 @@ Concours Mondial de Bruxelles (concours-mondial):
 
 Decanter World Wine Awards (decanter):
   --ediciones A[-B],…  ediciones a leer (2018-2026, 2025,2026 o «todas»); por defecto, la del año y la anterior
+  --paises P,…         países (nombre en Decanter: Spain,France,…) o «todos» (por defecto); fuera de España
+                       solo las distinciones más altas y los vinos ya del catálogo
   --bodegas RUTA       (dry-run) instantánea del catálogo {bodegas, vinos} para emparejar
 
 Comprobador de enlaces (enlaces):
@@ -103,6 +105,7 @@ async function main(): Promise<number> {
       cache: { type: "string" },
       presupuesto: { type: "string" },
       ediciones: { type: "string" },
+      paises: { type: "string" },
       help: { type: "boolean", short: "h", default: false },
     },
   });
@@ -140,6 +143,7 @@ async function main(): Promise<number> {
       cache: values.cache,
       presupuesto: values.presupuesto,
       ediciones: values.ediciones,
+      paises: values.paises,
     },
   });
 }
