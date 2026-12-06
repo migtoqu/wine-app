@@ -162,3 +162,103 @@
 [data-age-ok] .age-gate {
   display: none;
 }
+
+/*
+ * Escáner de botellas (/identificar). Curvas de salida rápidas; con
+ * prefers-reduced-motion la regla de @layer base deja todo instantáneo y el
+ * barrido se oculta (motion-reduce:hidden en el componente).
+ */
+@keyframes scanner-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes scanner-frame-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+@keyframes scanner-flash {
+  from {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes scanner-still-in {
+  from {
+    transform: scale(1.06);
+    filter: brightness(1.6);
+  }
+}
+@keyframes scanner-sweep {
+  from {
+    transform: translateY(-50%);
+    opacity: 0;
+  }
+  15%,
+  85% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(50%);
+    opacity: 0;
+  }
+}
+@keyframes scanner-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes scanner-indeterminate {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(260%);
+  }
+}
+
+.scanner-enter {
+  animation: scanner-fade 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.scanner-frame {
+  animation: scanner-frame-in 420ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
+}
+.scanner-flash {
+  animation: scanner-flash 360ms ease-out both;
+}
+.scanner-still {
+  animation: scanner-still-in 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+/* Banda de luz que recorre el recuadro mientras se lee. */
+.scanner-sweep {
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgb(255 255 255 / 0) 38%,
+    rgb(246 228 233 / 0.55) 49.5%,
+    rgb(255 255 255 / 0.95) 50%,
+    rgb(246 228 233 / 0.55) 50.5%,
+    rgb(255 255 255 / 0) 62%,
+    transparent 100%
+  );
+  animation: scanner-sweep 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.scanner-rise {
+  animation: scanner-rise 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+.scanner-indeterminate {
+  animation: scanner-indeterminate 1.1s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+/* Resplandor granate del visor en miniatura de la pantalla de inicio. */
+.scanner-preview-glow {
+  background:
+    radial-gradient(120% 80% at 50% 110%, color-mix(in oklab, var(--primary) 55%, transparent), transparent 70%),
+    radial-gradient(60% 50% at 50% 45%, rgb(255 255 255 / 0.06), transparent 70%);
+}

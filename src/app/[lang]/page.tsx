@@ -23,7 +23,12 @@ export default async function Home() {
         </h1>
         <p className="max-w-2xl text-lg text-muted sm:text-xl">{landing.subtitle}</p>
         <div className="flex w-full max-w-2xl flex-col gap-2">
-          <SearchCombobox lang={lang} labels={searchComboboxLabels(dict)} size="lg" />
+          <SearchCombobox
+            lang={lang}
+            labels={searchComboboxLabels(dict)}
+            size="lg"
+            scan={{ href: `${localePath(lang, "/identificar")}?camara=1`, label: dict.identificar.scanLabel }}
+          />
           <NextLink
             href={localePath(lang, "/buscar")}
             className="self-start text-sm font-medium text-primary underline underline-offset-4"

@@ -1,5 +1,6 @@
 "use client";
 
+import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import {
   useEffect,
@@ -13,7 +14,7 @@ import { localePath, type Locale } from "@/i18n/config";
 import { highlightParts } from "@/lib/catalog/highlight";
 import type { SearchSuggestion, TipoVino } from "@/lib/catalog/types";
 import { cn } from "@/lib/cn";
-import { SearchIcon } from "./icons";
+import { ScanIcon, SearchIcon } from "./icons";
 
 export type SearchComboboxLabels = {
   label: string;
@@ -39,6 +40,8 @@ type Props = {
   autoFocus?: boolean;
   size?: "md" | "lg";
   className?: string;
+  // Acceso al escáner de botellas dentro de la caja (icono de cámara).
+  scan?: { href: string; label: string };
 };
 
 type Option =
@@ -59,6 +62,7 @@ export function SearchCombobox({
   autoFocus = false,
   size = "md",
   className,
+  scan,
 }: Props) {
   const router = useRouter();
   const id = useId();
@@ -292,11 +296,22 @@ export function SearchCombobox({
               onKeyDown={onKeyDown}
               // text-base (16px) evita el zoom automático de iOS al enfocar.
               className={cn(
-                "w-full rounded-control border border-border-strong bg-surface pl-10 pr-3 text-base text-fg placeholder:text-muted",
+                "w-full rounded-control border border-border-strong bg-surface pl-10 text-base text-fg placeholder:text-muted",
+                scan ? "pr-12" : "pr-3",
                 "[&::-webkit-search-cancel-button]:cursor-pointer",
                 size === "lg" ? "h-12" : "h-11",
               )}
             />
+            {scan && (
+              <NextLink
+                href={scan.href}
+                aria-label={scan.label}
+                title={scan.label}
+                className="absolute right-1 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-[calc(var(--radius-control)-2px)] text-primary transition-[transform,background-color] duration-150 ease-out hover:bg-primary-soft active:scale-90"
+              >
+                <ScanIcon className="size-6" />
+              </NextLink>
+            )}
           </div>
           <button
             type="submit"

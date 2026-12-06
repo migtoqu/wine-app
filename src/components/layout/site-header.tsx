@@ -1,6 +1,6 @@
 import NextLink from "next/link";
 import { Suspense } from "react";
-import { MapIcon, SearchIcon } from "@/components/catalog/icons";
+import { MapIcon, ScanIcon, SearchIcon } from "@/components/catalog/icons";
 import { Skeleton } from "@/components/ui";
 import { localePath, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/es";
@@ -33,6 +33,17 @@ export function SiteHeader({ lang, dict }: Props) {
           </NextLink>
         </div>
         <div className="flex items-center gap-2">
+          {/* Escáner de botellas: abre la cámara directamente (?camara=1). */}
+          <NextLink
+            href={`${localePath(lang, "/identificar")}?camara=1`}
+            aria-label={dict.identificar.scanLabel}
+            className="inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-full border border-border bg-surface px-2.5 text-sm font-semibold text-primary hover:bg-surface-2 sm:px-3"
+          >
+            <ScanIcon className="size-5" />
+            <span aria-hidden className="hidden lg:inline text-fg">
+              {dict.identificar.scanShort}
+            </span>
+          </NextLink>
           <NextLink
             href={localePath(lang, "/buscar")}
             aria-label={dict.search.label}

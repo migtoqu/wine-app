@@ -104,3 +104,31 @@ export function MedalIcon({ className }: IconProps) {
     </svg>
   );
 }
+
+export function ImageIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <circle cx="9" cy="10" r="1.75" />
+      <path d="m21 16-5-5-9 9" />
+    </svg>
+  );
+}
+
+export function TorchIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M7 3h10v4l-3 4v10h-4V11L7 7z" />
+      <path d="M7 7h10M12 14v2" />
+    </svg>
+  );
+}
+
+export function ScanIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" />
+      <path d="M10 7h4M10.5 7v2.5c-1.2.8-1.5 1.7-1.5 3V17h6v-4.5c0-1.3-.3-2.2-1.5-3V7" />
+    </svg>
+  );
+}
