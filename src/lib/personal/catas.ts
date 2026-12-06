@@ -174,11 +174,14 @@ export function mediaValoracion(vinos: { valoracion: number | null }[]): number 
 // Textos que el formulario (Client Component) necesita: sin funciones.
 export type CataFormLabels = Pick<Dictionary["catas"], "fields" | "errors" | "save" | "cancel" | "rating"> & {
   picker: Dictionary["cava"]["picker"];
+  photo: Omit<Dictionary["catas"]["photo"], "alt">;
 };
 
 export function cataFormLabels(dict: Dictionary): CataFormLabels {
   const { fields, errors, save, cancel, rating } = dict.catas;
-  return { fields, errors, save, cancel, rating, picker: dict.cava.picker };
+  const { label, add, change, remove, preview, processing, unreadable } = dict.catas.photo;
+  const photo = { label, add, change, remove, preview, processing, unreadable };
+  return { fields, errors, save, cancel, rating, picker: dict.cava.picker, photo };
 }
 
 // --- Vista de calendario --------------------------------------------------------

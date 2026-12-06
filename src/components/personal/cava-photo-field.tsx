@@ -30,10 +30,13 @@ export function CavaPhotoField({
   labels,
   initialUrl,
   error,
+  icon = "botella",
 }: {
   labels: CavaFormLabels["photo"];
   initialUrl: string | null;
   error?: string;
+  // Silueta del hueco vacío: una botella (Mi cava) o una cámara (diario de catas).
+  icon?: "botella" | "foto";
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(initialUrl);
@@ -110,7 +113,14 @@ export function CavaPhotoField({
               stroke="currentColor"
               strokeWidth={1.5}
             >
-              <path d="M10 2h4v4l1.5 2.5V21a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V8.5L10 6V2Z" />
+              {icon === "foto" ? (
+                <>
+                  <path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z" />
+                  <circle cx="12" cy="13" r="3.5" />
+                </>
+              ) : (
+                <path d="M10 2h4v4l1.5 2.5V21a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V8.5L10 6V2Z" />
+              )}
             </svg>
           )}
         </div>

@@ -410,6 +410,7 @@ export type Database = {
         Row: {
           created_at: string
           fecha: string
+          foto_path: string | null
           id: string
           lugar: string | null
           notas: string | null
@@ -420,6 +421,7 @@ export type Database = {
         Insert: {
           created_at?: string
           fecha: string
+          foto_path?: string | null
           id?: string
           lugar?: string | null
           notas?: string | null
@@ -430,6 +432,7 @@ export type Database = {
         Update: {
           created_at?: string
           fecha?: string
+          foto_path?: string | null
           id?: string
           lugar?: string | null
           notas?: string | null

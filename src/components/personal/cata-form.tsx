@@ -8,6 +8,7 @@ import { localePath, type Locale } from "@/i18n/config";
 import { cn } from "@/lib/cn";
 import type { CataErrorKey, CataFormLabels } from "@/lib/personal/catas";
 import { saveCata, type CataFormState } from "@/lib/personal/catas-actions";
+import { CavaPhotoField } from "./cava-photo-field";
 import { CatalogPicker } from "./catalog-picker";
 
 // Alta y edición de una cata: fecha, lugar, bodegas que participan y vinos con
@@ -31,6 +32,7 @@ export type CataFormValues = {
   titulo: string | null;
   lugar: string | null;
   notas: string | null;
+  foto_url?: string | null;
   bodegas: CataFormBodega[];
   vinos: CataFormVino[];
 };
@@ -89,7 +91,7 @@ export function CataForm({ lang, labels, values }: { lang: Locale; labels: CataF
           })),
         )} />
 
-      {state.message === "generic" && <FormAlert>{labels.errors.generic}</FormAlert>}
+      {state.message && <FormAlert>{labels.errors[state.message]}</FormAlert>}
 
       <div className="flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-[12rem_1fr]">
@@ -184,6 +186,13 @@ export function CataForm({ lang, labels, values }: { lang: Locale; labels: CataF
       </fieldset>
 
       <NotasField label={f.notas} placeholder={f.notasPlaceholder} defaultValue={values.notas} error={err(errors.notas)} />
+
+      <CavaPhotoField
+        labels={labels.photo}
+        initialUrl={values.foto_url ?? null}
+        error={state.message === "photo" ? labels.errors.photo : undefined}
+        icon="foto"
+      />
 
       {/* Guardar siempre a mano del pulgar; respeta la barra de inicio del móvil. */}
       <div className="sticky bottom-0 z-30 -mx-4 flex gap-3 border-t border-border bg-bg/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
