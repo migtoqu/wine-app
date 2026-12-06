@@ -97,3 +97,64 @@ describe("premios: emparejamiento", () => {
     expect(emp.emparejar(premio({ nombre: "Antima", productor: "Empordàlia SCCL", denominacion: "Empordà" })).estado).toBe("pendiente");
   });
 });
+
+describe("premios: bodegas nuevas y vinos de fuera", () => {
+  const catalogo = [
+    ...bodegas,
+    { id: "b-bichot", nombre: "Albert Bichot", pais: "FR" },
+  ];
+  const nuevo = () => new EmparejadorPremios(catalogo, vinos, {}, { crearBodegas: true });
+
+  it("un premio destacado de un productor desconocido crea la bodega (con país y región) y el vino", () => {
+    const r = nuevo().emparejar(premio({
+      nombre: "Maelma", productor: "CHÂTEAU CAPITOUL", tipo: "tinto", medalla: "gran_oro", pais: "FR", region: "Languedoc-Roussillon",
+    }));
+    expect(r).toMatchObject({
+      estado: "crear", bodegaId: null, motivo: "bodega_creada",
+      nuevaBodega: { nombre: "Château Capitoul", pais: "FR", region: "Languedoc-Roussillon" },
+      nuevo: { nombre: "Maelma", tipo: "tinto" },
+    });
+  });
+
+  it("sin distinción destacada, o con el certamen sin permiso, no crea bodegas", () => {
+    expect(nuevo().emparejar(premio({ nombre: "Maelma", productor: "Château Capitoul", tipo: "tinto", medalla: "oro", pais: "FR" })).estado)
+      .toBe("pendiente");
+    expect(new EmparejadorPremios(catalogo, vinos).emparejar(
+      premio({ nombre: "Maelma", productor: "Château Capitoul", tipo: "tinto", medalla: "gran_oro", pais: "FR" })).estado).toBe("pendiente");
+  });
+
+  it("tampoco si hay una bodega parecida o falta el tipo", () => {
+    const conocida = nuevo().emparejar(premio({ nombre: "Otro", productor: "Pinna Fidelis Bodegas", tipo: "tinto", medalla: "gran_oro" }));
+    expect(conocida).toMatchObject({ estado: "crear", bodegaId: "b-pinna" });
+    expect(conocida.nuevaBodega).toBeUndefined();
+    expect(nuevo().emparejar(premio({ nombre: "Maelma", productor: "Château Capitoul", medalla: "gran_oro", pais: "FR" })).estado)
+      .toBe("pendiente");
+  });
+
+  it("una bodega española sin D.O. de un premio destacado también se crea", () => {
+    const r = nuevo().emparejar(premio({ nombre: "La Bruja Avería", productor: "Comando G", tipo: "tinto", medalla: "gran_oro", region: "Madrid" }));
+    expect(r).toMatchObject({ estado: "crear", nuevaBodega: { nombre: "Comando G", pais: "ES", region: "Madrid" } });
+  });
+
+  it("un productor de otro país nunca empareja con una bodega española del mismo nombre", () => {
+    const r = nuevo().emparejar(premio({ nombre: "Pinna Fidelis Rosado", productor: "Pinna Fidelis", tipo: "rosado", medalla: "oro", pais: "IT" }));
+    expect(r.estado).toBe("pendiente");
+    expect(r.candidatos).toEqual([]);
+  });
+
+  it("fuera de España, una bodega conocida solo suma vinos con premio destacado", () => {
+    const e = nuevo();
+    const oro = e.emparejar(premio({ nombre: "Clos de Vougeot", productor: "Albert Bichot", tipo: "tinto", medalla: "oro", pais: "FR" }));
+    expect(oro.estado).toBe("pendiente");
+    const platino = e.emparejar(premio({ nombre: "Clos de Vougeot", productor: "Albert Bichot", tipo: "tinto", medalla: "gran_oro", pais: "FR" }));
+    expect(platino).toMatchObject({ estado: "crear", bodegaId: "b-bichot", motivo: "vino_creado" });
+  });
+
+  it("la bodega creada se recuerda: el siguiente premio del productor la encuentra", () => {
+    const e = nuevo();
+    e.anadirBodega({ id: "b-capitoul", nombre: "Château Capitoul", pais: "FR" });
+    const r = e.emparejar(premio({ nombre: "Rocaille", productor: "Château Capitoul", tipo: "blanco", medalla: "gran_oro", pais: "FR" }));
+    expect(r).toMatchObject({ estado: "crear", bodegaId: "b-capitoul", motivo: "vino_creado" });
+  });
+});
+

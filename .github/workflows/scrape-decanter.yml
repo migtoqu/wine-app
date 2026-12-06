@@ -1,8 +1,9 @@
 name: Scraper Decanter World Wine Awards (premios)
 
-# Mensual, en su propia franja: día 16 a las 05:47 UTC. Pide el JSON de resultados de España de la edición
-# del año y la anterior (una petición por edición, ~2.000 vinos cada una; los resultados salen en junio). La carga
-# histórica se lanza a mano con ediciones=todas (2018–). Solo hechos; ni fichas ni certificados.
+# Mensual, en su propia franja: día 16 a las 05:47 UTC. Pide el JSON de resultados de la edición del año y la
+# anterior de España y de los grandes países productores (una petición por país y edición, 10 s entre ellas; los
+# resultados salen en junio). Fuera de España solo cuentan las distinciones más altas. La carga histórica se lanza
+# a mano con ediciones=todas (2018–). Solo hechos; ni fichas ni certificados.
 # Nunca se ejecuta en pull requests: solo cron y lanzamiento manual.
 on:
   schedule:
@@ -19,6 +20,10 @@ on:
         default: ""
       ediciones:
         description: "Ediciones: 2018-2026, 2025,2026 o todas (vacío = la del año y la anterior)"
+        type: string
+        default: ""
+      paises:
+        description: "Países (nombre en Decanter): Spain,France,… (vacío = todos)"
         type: string
         default: ""
 
@@ -49,11 +54,13 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
           LIMIT: ${{ inputs.limit }}
           EDICIONES: ${{ inputs.ediciones }}
+          PAISES: ${{ inputs.paises }}
         run: |
           args=(decanter)
           if [ -n "$DRY_RUN" ]; then args+=(--dry-run --out scrapers/out/decanter.json); fi
           if [ -n "$LIMIT" ]; then args+=(--limit "$LIMIT"); fi
           if [ -n "$EDICIONES" ]; then args+=(--ediciones "$EDICIONES"); fi
+          if [ -n "$PAISES" ]; then args+=(--paises "$PAISES"); fi
           node scrapers/cli.ts "${args[@]}"
 
       - name: Subir resultado del dry-run

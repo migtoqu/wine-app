@@ -16,6 +16,7 @@ import { localePath, type Locale } from "@/i18n/config";
 import { formatNumber } from "@/i18n/format";
 import { getDictionary, getLocale, type Dictionary } from "@/i18n/server";
 import {
+  formatOrigin,
   anadaKey,
   formatAlcohol,
   parseCataResumen,
@@ -71,6 +72,8 @@ export default async function WinePage({ params, searchParams }: Props) {
   const lang = await getLocale();
   const dict = await getDictionary();
   const { catalog } = dict;
+  // Sin D.O. del catálogo o fuera de España: de dónde es (región del certamen, país).
+  const origen = formatOrigin(lang, vino.bodega);
   const updatedAt = latestDate([vino.updated_at, ...vino.anadas.map((a) => a.updated_at)]);
 
   return (
@@ -90,13 +93,16 @@ export default async function WinePage({ params, searchParams }: Props) {
               <div className="flex flex-wrap gap-2">
                 <Badge tone="primary">{catalog.wineTypes[vino.tipo]}</Badge>
                 {vino.crianza && <Badge tone="accent">{catalog.agings[vino.crianza]}</Badge>}
-                {vino.denominacion && (
+                {vino.denominacion ? (
                   <NextLink href={localePath(lang, `/denominacion/${vino.denominacion.slug}`)} className="rounded-full hover:opacity-80">
                     <Badge>
                       {catalog.appellationTypes[vino.denominacion.tipo]} {vino.denominacion.nombre}
                     </Badge>
                   </NextLink>
+                ) : (
+                  origen && <Badge>{origen}</Badge>
                 )}
+                {vino.denominacion && vino.bodega.pais !== "ES" && origen && <Badge>{origen}</Badge>}
               </div>
             </header>
 

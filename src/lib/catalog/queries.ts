@@ -139,7 +139,7 @@ export async function getVino(slug: string): Promise<VinoFicha | null> {
     .from("vinos")
     .select(
       `id, slug, nombre, tipo, crianza, descripcion, elaboracion, updated_at, enlaces_ocultos,
-       bodega:bodegas!inner(id, slug, nombre, municipio, provincia),
+       bodega:bodegas!inner(id, slug, nombre, municipio, provincia, pais, region),
        denominacion:denominaciones(slug, nombre, tipo),
        fuente:fuentes(nombre, url_base),
        imagenes(${IMAGE_FIELDS}),
@@ -355,7 +355,7 @@ export async function getBodega(slug: string): Promise<BodegaFicha | null> {
   const { data, error } = await createPublicClient()
     .from("bodegas")
     .select(
-      `id, slug, nombre, descripcion, direccion, codigo_postal, municipio, provincia, comunidad,
+      `id, slug, nombre, descripcion, direccion, codigo_postal, municipio, provincia, comunidad, pais, region,
        web, telefono, email, redes, anio_fundacion, hectareas, estado, historia,
        enoturismo_web, enoturismo_email, enoturismo_telefono, updated_at, enlaces_ocultos,
        servicios_bodega(id, tipo, titulo, descripcion, precio_desde, duracion_minutos, idiomas,
@@ -409,6 +409,8 @@ export async function getBodega(slug: string): Promise<BodegaFicha | null> {
     municipio: data.municipio,
     provincia: data.provincia,
     comunidad: data.comunidad,
+    pais: data.pais,
+    region: data.region,
     web: visible(data.web, ocultas),
     telefono: data.telefono,
     email: data.email,

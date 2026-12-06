@@ -187,6 +187,27 @@ export function formatLanguages(lang: string, codes: string[]): string | null {
   return codes.map((c) => names?.of(c) ?? c).join(", ");
 }
 
+// País ISO 3166-1 → nombre en el idioma de la interfaz («FR» → «Francia»).
+export function formatCountry(lang: string, code: string | null | undefined): string | null {
+  if (!code) return null;
+  try {
+    return new Intl.DisplayNames([lang], { type: "region" }).of(code.toUpperCase()) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+// Origen de una bodega sin dirección española: región del certamen y, fuera de
+// España, el país («Burgundy, Francia»; «Madrid»). Null si no hay nada que decir.
+export function formatOrigin(
+  lang: string,
+  b: { pais?: string | null; region?: string | null },
+): string | null {
+  const pais = (b.pais ?? "ES").toUpperCase();
+  const partes = [b.region?.trim() || null, pais === "ES" ? null : formatCountry(lang, pais)].filter(Boolean);
+  return partes.length ? partes.join(", ") : null;
+}
+
 export type CataResumen = {
   vista: string | null;
   nariz: string | null;

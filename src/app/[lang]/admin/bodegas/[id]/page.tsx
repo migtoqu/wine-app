@@ -68,6 +68,7 @@ export default async function BodegaPage({ params, searchParams }: PageProps<"/[
           opciones.data.map((d) => ({ value: d.id, label: d.nombre })),
           row,
           dos.data,
+          lang,
         )}
       />
 

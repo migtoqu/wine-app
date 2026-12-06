@@ -37,6 +37,27 @@ export const DISTINCIONES: Record<number, string> = {
   8: "Commended",
 };
 
+/**
+ * Países que se leen (nombre en Decanter → ISO 3166-1). España entera; del resto, solo los vinos
+ * con las distinciones más altas (ver lib/premios.ts). «USA» no existe: es «United States».
+ */
+export const PAISES: Record<string, string> = {
+  "Spain": "ES",
+  "France": "FR",
+  "Italy": "IT",
+  "Portugal": "PT",
+  "Germany": "DE",
+  "Austria": "AT",
+  "Greece": "GR",
+  "Hungary": "HU",
+  "United States": "US",
+  "Argentina": "AR",
+  "Chile": "CL",
+  "Australia": "AU",
+  "New Zealand": "NZ",
+  "South Africa": "ZA",
+};
+
 export function urlResultados(edicion: number, pais = "Spain"): string {
   return `${API}/DWWA/${edicion}/wines/search?country=${encodeURIComponent(pais)}`;
 }
@@ -108,11 +129,28 @@ export function parsearResultados(json: string): ResultadoDwwa[] {
   return datos.filter((x): x is ResultadoDwwa => typeof x === "object" && x !== null && typeof (x as ResultadoDwwa).id === "number");
 }
 
+/** Región tal como la da Decanter (para la bodega creada); nada si no aplica. */
+export function regionDwwa(r: ResultadoDwwa): string | null {
+  const region = limpiarEspacios(r.region ?? "");
+  // En España, el nombre de la D.O. cuando Decanter usa otro («Sherry» → Jerez).
+  const enEspanol = REGION_A_DO[region];
+  if (enEspanol) return enEspanol;
+  if (!region || SIN_SUBREGION.test(region) || region === "Vino de España" || region === "The Islands") {
+    const sub = limpiarEspacios(r.subRegion ?? "");
+    return sub && !SIN_SUBREGION.test(sub) && !CRIANZAS.test(sub) ? sub : null;
+  }
+  return region;
+}
+
 export function premioDwwa(r: ResultadoDwwa, edicion = r.competitionYear): PremioLeido | null {
   const distincion = DISTINCIONES[r.award];
   if (!distincion) return null; // sin premio («No Award», «Missing»…)
   const medalla = medallaDwwa(r.award);
   const anio = /^\d{4}$/.test(r.vintage ?? "") ? Number(r.vintage) : null;
+  // Sin país, la petición era la de España; un país que no está en PAISES no se lee.
+  const nombrePais = limpiarEspacios(r.country ?? "");
+  const pais = nombrePais ? PAISES[nombrePais] : "ES";
+  if (!pais) return null;
   return {
     idExterno: `${edicion}-${r.id}`,
     url: urlFicha(edicion, r.id),
@@ -125,8 +163,11 @@ export function premioDwwa(r: ResultadoDwwa, edicion = r.competitionYear): Premi
     // La distinción exacta cuando la medalla la resume (Platinum, Best in Show, trofeos).
     mencion: medalla === "gran_oro" ? distincion : null,
     productor: vacio(r.producer) ? null : limpiarEspacios(r.producer!),
-    denominacion: denominacionDwwa(r),
+    // Las D.O. del catálogo son españolas: fuera de España no se busca ninguna.
+    denominacion: pais === "ES" ? denominacionDwwa(r) : null,
     tipo: tipoDwwa(r),
+    pais,
+    region: regionDwwa(r),
     crudo: { ...r },
   };
 }

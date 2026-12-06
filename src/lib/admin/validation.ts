@@ -10,6 +10,8 @@ export const CRIANZAS_VINO = Enums.crianza_vino;
 export const TIPOS_DENOMINACION = Enums.tipo_denominacion;
 export const COLORES_UVA = Enums.color_uva;
 export const ESTADOS_BODEGA = Enums.estado_bodega;
+// Países de bodega que se pueden elegir (los que trae Decanter; ver scrapers/fuentes/decanter/parsear.ts).
+export const PAISES_BODEGA = ["ES", "FR", "IT", "PT", "DE", "AT", "GR", "HU", "US", "AR", "CL", "AU", "NZ", "ZA"] as const;
 export const ROLES = Enums.rol_usuario;
 export const TIPOS_TIENDA = Enums.tipo_tienda;
 export const SI_NO = ["si", "no"] as const;
@@ -189,6 +191,8 @@ export const BODEGA_CAMPOS = {
   municipio: { kind: "text", max: 120 },
   provincia: { kind: "text", max: 120 },
   comunidad: { kind: "text", max: 120 },
+  pais: { kind: "enum", values: PAISES_BODEGA, required: true },
+  region: { kind: "text", max: 120 },
   web: { kind: "url" },
   telefono: { kind: "text", max: 40 },
   email: { kind: "email" },

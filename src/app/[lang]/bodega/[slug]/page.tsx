@@ -20,8 +20,10 @@ import { getDictionary, getLocale } from "@/i18n/server";
 import {
   displayHost,
   formatAddress,
+  formatCountry,
   formatDuration,
   formatLanguages,
+  formatOrigin,
   socialLinks,
   truncate,
 } from "@/lib/catalog/format";
@@ -69,6 +71,8 @@ export default async function WineryPage({ params }: Props) {
 
   const address = formatAddress(bodega);
   const region = bodega.comunidad && bodega.comunidad !== bodega.provincia ? bodega.comunidad : null;
+  // Sin dirección: la región del certamen y, fuera de España, el país.
+  const origen = formatOrigin(lang, bodega);
   const social = socialLinks(bodega.redes);
   const [cover, ...gallery] = bodega.imagenes;
   // Sin foto propia: la botella de uno de sus vinos, entera (contain).
@@ -137,12 +141,19 @@ export default async function WineryPage({ params }: Props) {
                 <p className="text-lg text-muted">
                   {formatList(lang, bodega.sedes.map((s) => s.municipio))}
                 </p>
-              ) : (bodega.municipio || bodega.provincia) && (
+              ) : bodega.municipio || bodega.provincia ? (
                 <p className="text-lg text-muted">
-                  {[bodega.municipio, bodega.provincia !== bodega.municipio ? bodega.provincia : null, region]
+                  {[
+                    bodega.municipio,
+                    bodega.provincia !== bodega.municipio ? bodega.provincia : null,
+                    region,
+                    bodega.pais !== "ES" ? formatCountry(lang, bodega.pais) : null,
+                  ]
                     .filter(Boolean)
                     .join(", ")}
                 </p>
+              ) : (
+                origen && <p className="text-lg text-muted">{origen}</p>
               )}
               <div className="flex flex-wrap gap-2">
                 {bodega.denominaciones.map((d) => (

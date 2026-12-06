@@ -37,6 +37,8 @@ export interface DatosBodega {
   ubicacion?: Coordenadas | null;
   /** Dirección postal: si falta el municipio o el CP, se sacan de aquí. */
   direccion?: string | null;
+  /** País (ISO 3166-1 alfa-2). Sin él se da por España; dos países distintos nunca emparejan. */
+  pais?: string | null;
 }
 
 export interface BodegaCatalogo extends DatosBodega {
@@ -45,7 +47,7 @@ export interface BodegaCatalogo extends DatosBodega {
 
 /** Columnas de `bodegas` que usa el emparejador (para el `select` de cada fuente). */
 export const COLUMNAS_EMPAREJAR_BODEGA =
-  "id, nombre, municipio, provincia, codigo_postal, web, telefono, ubicacion, nif, registro_embotellador";
+  "id, nombre, municipio, provincia, codigo_postal, web, telefono, ubicacion, nif, registro_embotellador, pais";
 
 export interface FilaBodegaEmparejar {
   id: string;
@@ -58,6 +60,7 @@ export interface FilaBodegaEmparejar {
   ubicacion?: unknown;
   nif: string | null;
   registro_embotellador: string | null;
+  pais?: string | null;
 }
 
 /** Fila de `bodegas` (con COLUMNAS_EMPAREJAR_BODEGA) → candidata del emparejador. */
@@ -73,6 +76,7 @@ export function bodegaCatalogoDeFila(b: FilaBodegaEmparejar): BodegaCatalogo {
     ubicacion: coordenadas(b.ubicacion),
     nif: b.nif,
     registroEmbotellador: b.registro_embotellador,
+    pais: b.pais ?? null,
   };
 }
 
@@ -137,6 +141,7 @@ interface Preparada {
   nif: string | null;
   re: string | null;
   marcas: string[];
+  pais: string;
 }
 
 // Marcas registradas que no identifican a una bodega.
@@ -193,6 +198,7 @@ function preparar(d: DatosBodega, destino: string, supresionId?: string): Prepar
     nif: normNif(d.nif),
     re: normRe(d.registroEmbotellador),
     marcas: (d.marcas ?? []).map(claveMarca).filter((m) => m.length >= 4 && !MARCAS_GENERICAS.has(m)),
+    pais: (d.pais ?? "ES").toUpperCase(),
   };
 }
 
@@ -277,12 +283,18 @@ export class EmparejadorBodegas {
     return this.candidatas.length;
   }
 
+  /** Recuerda una bodega recién creada (las búsquedas siguientes la encuentran). */
+  anadir(b: BodegaCatalogo) {
+    this.candidatas.push(preparar(b, b.id));
+  }
+
   private puntuar(c: Preparada, s: Preparada): { puntuacion: number; motivo: MotivoBodega } {
     let mejor: { puntuacion: number; motivo: MotivoBodega } = { puntuacion: 0, motivo: "nombre_similar" };
     const probar = (puntuacion: number, motivo: MotivoBodega) => {
       if (puntuacion > mejor.puntuacion) mejor = { puntuacion, motivo };
     };
 
+    if (c.pais !== s.pais) return mejor;
     if (s.nif && c.nif === s.nif) return { puntuacion: 1, motivo: "nif" };
     if (s.re && c.re === s.re) return { puntuacion: 1, motivo: "registro_embotellador" };
 

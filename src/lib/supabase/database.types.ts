@@ -218,6 +218,8 @@ export type Database = {
           nif: string | null
           nombre: string
           nombre_nucleo: string | null
+          pais: string
+          region: string | null
           provincia: string | null
           redes: Json
           registro_embotellador: string | null
@@ -249,6 +251,8 @@ export type Database = {
           municipio?: string | null
           nif?: string | null
           nombre: string
+          pais?: string
+          region?: string | null
           provincia?: string | null
           redes?: Json
           registro_embotellador?: string | null
@@ -279,6 +283,8 @@ export type Database = {
           municipio?: string | null
           nif?: string | null
           nombre?: string
+          pais?: string
+          region?: string | null
           provincia?: string | null
           redes?: Json
           registro_embotellador?: string | null

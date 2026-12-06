@@ -39,7 +39,7 @@ describe("slugs", () => {
 });
 
 describe("validateBodega", () => {
-  const base = { nombre: " Aalto ", estado: "activa" };
+  const base = { nombre: " Aalto ", estado: "activa", pais: "ES" };
 
   it("normaliza vacíos a null y números", () => {
     const r = validateBodega(form({ ...base, hectareas: "12,5", anio_fundacion: "1999", web: "" }));
@@ -51,7 +51,7 @@ describe("validateBodega", () => {
 
   it("valida nombre, URL, email, rango y slug", () => {
     const r = validateBodega(
-      form({ nombre: "", estado: "activa", web: "ftp://x", email: "no", anio_fundacion: "3000", slug: "Mal Slug" }),
+      form({ nombre: "", estado: "activa", pais: "ES", web: "ftp://x", email: "no", anio_fundacion: "3000", slug: "Mal Slug" }),
     );
     expect(r).toEqual({
       ok: false,
@@ -70,6 +70,13 @@ describe("validateBodega", () => {
     expect(ok.ok && ok.data).toMatchObject({ denominaciones: [D1, D2], principal: D2 });
     const ko = validateBodega(form({ ...base, denominaciones: [D1], principal: D2 }));
     expect(ko).toEqual({ ok: false, errors: { denominaciones: "principalNotSelected" } });
+  });
+
+  it("país de la lista y región opcional", () => {
+    const fr = validateBodega(form({ ...base, pais: "FR", region: " Burgundy " }));
+    expect(fr.ok && fr.data).toMatchObject({ pais: "FR", region: "Burgundy" });
+    expect(validateBodega(form({ ...base, pais: "XX" }))).toEqual({ ok: false, errors: { pais: "invalidOption" } });
+    expect(validateBodega(form({ ...base, pais: "" }))).toEqual({ ok: false, errors: { pais: "required" } });
   });
 });
 

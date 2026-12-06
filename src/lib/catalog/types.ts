@@ -206,7 +206,15 @@ export type VinoFicha = {
   elaboracion: string | null;
   updated_at: string;
   procedencia: Procedencias;
-  bodega: { id: string; slug: string; nombre: string; municipio: string | null; provincia: string | null };
+  bodega: {
+    id: string;
+    slug: string;
+    nombre: string;
+    municipio: string | null;
+    provincia: string | null;
+    pais: string;
+    region: string | null;
+  };
   denominacion: DenominacionRef | null;
   fuente: Fuente;
   imagenes: CatalogImage[];
@@ -249,6 +257,8 @@ export type BodegaFicha = {
   municipio: string | null;
   provincia: string | null;
   comunidad: string | null;
+  pais: string;
+  region: string | null;
   web: string | null;
   telefono: string | null;
   email: string | null;
