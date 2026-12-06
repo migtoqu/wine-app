@@ -64,7 +64,12 @@ const FUNDACION_DEBIL = new RegExp(`\\b(?:bodega|familia|elaborando|elaboramos|c
 const MAYUS = "[A-ZÁÉÍÓÚÑÜ]";
 const PALABRA = `${MAYUS}[a-záéíóúñü]+`;
 const NOMBRE = `${PALABRA}(?:\\s+(?:de\\s+(?:la\\s+)?|del\\s+)?${PALABRA}){0,3}`;
-const NO_NOMBRES = new Set(["gente", "unida", "numerosa", "real", "entera", "propietaria", "fundadora", "bodega", "bodegas", "grupo", "su", "sus", "un", "una", "el", "la", "los", "las", "nuestro", "nuestra", "familia", "don", "doña", "vinos", "viñedos", "ribera", "duero", "españa"]);
+const NO_NOMBRES = new Set(["gente", "unida", "numerosa", "real", "entera", "propietaria", "fundadora", "bodega", "bodegas", "grupo", "su", "sus", "un", "una", "el", "la", "los", "las", "nuestro", "nuestra", "familia", "don", "doña", "vinos", "viñedos", "ribera", "duero", "españa",
+  // Palabras que siguen a «familia» sin ser apellidos («Familia Fundada en 1932», «familia empresaria»).
+  "fundada", "fundado", "fundadores", "empresaria", "bodeguera", "vinícola", "vitivinícola", "viticultora", "productora",
+  "dominio", "cepas", "marina", "viña", "casa", "finca", "verdejo", "tempranillo", "albariño", "garnacha"]);
+// Títulos que delatan que la frase habla de otra fundación (una ONG, una cofradía…), no de la bodega.
+const TITULO_AJENO = /^(?:monseñor|mons\.|padre|obispo|arzobispo|cardenal|fray|sor|hermano|hermana|san|santa|papa)\b/i;
 
 function nombresPropios(s: string): string[] {
   return s
@@ -100,7 +105,7 @@ export function extraerBodega(
   }
 
   const fund = texto.match(new RegExp(`\\bfundad[ao]\\s+(?:en\\s+(?:el\\s+(?:año\\s+)?)?\\d{4}\\s+)?por\\s+((?:(?:don|doña|D\\.)\\s+)?${NOMBRE}(?:\\s*(?:,|\\by\\b|\\be\\b)\\s*(?:(?:don|doña|D\\.)\\s+)?${NOMBRE})*)`));
-  if (fund && !/^(?:la|su)\s+familia/i.test(fund[1]!)) h.fundadores = nombresPropios(fund[1]!).slice(0, 4);
+  if (fund && !/^(?:la|su)\s+familia/i.test(fund[1]!) && !TITULO_AJENO.test(fund[1]!)) h.fundadores = nombresPropios(fund[1]!).slice(0, 4);
 
   const familias = new Map<string, number>();
   for (const m of texto.matchAll(new RegExp(`\\b[Ff]amilia[ \\t]+(${PALABRA}(?:[ \\t-]+${PALABRA}){0,2})`, "g"))) {
