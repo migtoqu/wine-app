@@ -18,6 +18,8 @@ import { consejoJumilla } from "./jumilla.ts";
 import { consejoLaMancha } from "./la-mancha.ts";
 import { consejoLeon } from "./leon.ts";
 import { consejoMonterrei } from "./monterrei.ts";
+import { consejoMontillaMoriles } from "./montilla-moriles.ts";
+import { consejoMontsant } from "./montsant.ts";
 import { consejoPenedes } from "./penedes.ts";
 import { consejoPriorat } from "./priorat.ts";
 import { consejoRibeiro } from "./ribeiro.ts";
@@ -53,6 +55,8 @@ export const CONSEJOS: Record<string, DefinicionConsejo> = {
   "consejo-yecla": consejoYecla,
   "consejo-binissalem": consejoBinissalem,
   "consejo-carinena": consejoCarinena,
+  "consejo-montsant": consejoMontsant,
+  "consejo-montilla-moriles": consejoMontillaMoriles,
 };
 
 export const SCRAPERS_CONSEJOS: Record<string, { slug: string; scraper: Scraper }> = Object.fromEntries(

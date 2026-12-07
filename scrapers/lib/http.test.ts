@@ -76,6 +76,19 @@ describe("LimitadorPorHost", () => {
     expect(esperas).toEqual([4000]);
   });
 
+  it("respeta la pausa mínima del host (Crawl-delay) solo en ese host", async () => {
+    let t = 0;
+    const esperas: string[] = [];
+    const limitador = new LimitadorPorHost({
+      minMs: 3000, maxMs: 3000, ahora: () => t,
+      dormir: async (ms) => { esperas.push(String(ms)); t += ms; },
+    });
+    limitador.fijarPausaMinima("lento.es", 10_000);
+    const nada = async () => {};
+    for (const h of ["lento.es", "lento.es", "rapido.es", "rapido.es"]) await limitador.ejecutar(h, nada);
+    expect(esperas).toEqual(["10000", "3000"]);
+  });
+
   it("el jitter queda dentro del rango", () => {
     const l = new LimitadorPorHost({ minMs: 3000, maxMs: 5000 });
     for (let i = 0; i < 50; i++) {
@@ -118,6 +131,23 @@ describe("ClienteHttp", () => {
     expect(urls).toEqual(["https://a.es/robots.txt", "https://a.es/1", "https://a.es/2"]);
     const init = fetchFalso.mock.calls[1]![1]!;
     expect((init.headers as Record<string, string>)["User-Agent"]).toBe(USER_AGENT);
+  });
+
+  it("aplica el Crawl-delay del robots.txt al limitador, con tope de 30 s", async () => {
+    const limitador = new LimitadorPorHost({ minMs: 0, maxMs: 0, dormir: async () => {} });
+    const fijar = vi.spyOn(limitador, "fijarPausaMinima");
+    const http = new ClienteHttp({
+      log: new Log(), limitador, backoffMs: [],
+      fetch: (async (u: string) => {
+        const r = String(u).includes("a.es/robots") ? respuesta(200, "User-agent: *\nCrawl-delay: 10\n")
+          : String(u).includes("b.es/robots") ? respuesta(200, "User-agent: *\nCrawl-delay: 600\n") : respuesta(200, "ok");
+        Object.defineProperty(r, "url", { value: String(u) });
+        return r;
+      }) as typeof fetch,
+    });
+    await http.get("https://a.es/x");
+    await http.get("https://b.es/x");
+    expect(fijar.mock.calls).toEqual([["a.es", 10_000], ["b.es", 30_000]]);
   });
 
   it("no pide URLs que robots.txt prohíbe", async () => {
