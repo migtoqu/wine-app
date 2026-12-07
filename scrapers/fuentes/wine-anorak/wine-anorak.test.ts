@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { EmparejadorPremios, type VinoPremiable } from "../../lib/premios.ts";
-import { emparejarResena } from "../../lib/resenas.ts";
+import { nombresDeCatalogo } from "../../lib/premios-catalogo.ts";
+import { emparejarResena, palabrasExplicadas } from "../../lib/resenas.ts";
 import { urlPagina } from "./index.ts";
 import { partirCabecera, resenasDeArticulo, type ArticuloWp } from "./parsear.ts";
 
@@ -63,17 +64,28 @@ describe("Wine Anorak: emparejamiento", () => {
     { id: "plana", bodegaId: "torres", nombre: "Mas La Plana", tipo: "tinto", crianza: null, denominacion: "Penedès" },
     { id: "milmanda", bodegaId: "torres", nombre: "Milmanda", tipo: "blanco", crianza: null, denominacion: "Conca de Barberà" },
     { id: "aura", bodegaId: "antem", nombre: "Aura", tipo: "blanco", crianza: null, denominacion: null },
+    { id: "xarello", bodegaId: "montrubi", nombre: "Mont-Rubí Xarel·lo", tipo: "blanco", crianza: null, denominacion: "Penedès" },
+    { id: "anada", bodegaId: "lustau", nombre: "Añada", tipo: "generoso", crianza: null, denominacion: "Jerez" },
   ];
+  bodegas.push({ id: "montrubi", nombre: "Mont-Rubí", pais: "ES" }, { id: "lustau", nombre: "Bodegas Lustau", pais: "ES" });
   const emp = new EmparejadorPremios(bodegas, vinos);
+  const nombres = nombresDeCatalogo(bodegas, vinos);
   const r = (nombre: string, region: string | null = null) => ({ idExterno: "x", url: "https://wineanorak.com/x", nombre, anio: 2020, region });
 
   it("reconoce el vino con el productor delante", () => {
-    expect(emparejarResena(emp, r("Torres Mas La Plana", "Penedès"))).toMatchObject({ vinoId: "plana", productor: "Torres" });
-    expect(emparejarResena(emp, r("Son Antem Aura", "Mallorca"))).toMatchObject({ vinoId: "aura" });
+    expect(emparejarResena(emp, nombres, r("Torres Mas La Plana", "Penedès"))).toMatchObject({ vinoId: "plana", productor: "Torres" });
+    expect(emparejarResena(emp, nombres, r("Son Antem Aura", "Mallorca"))).toMatchObject({ vinoId: "aura" });
+  });
+
+  it("no da por bueno un vino por la cola del nombre", () => {
+    expect(emparejarResena(emp, nombres, r("Can Sumoi Xarel.lo", "Penedès"))).toMatchObject({ vinoId: null });
+    expect(emparejarResena(emp, nombres, r("Lustau Anniversario 125 Añada", "Jerez"))).toMatchObject({ vinoId: null });
+    expect(palabrasExplicadas("Montebaco Parcela Cara Norte", "Ribera del Duero", ["Cara Norte"], ["Montebaco"])).toBe(true);
+    expect(palabrasExplicadas("Gómez Cruzado Rioja Honorable", "DOCa Rioja", ["Honorable"], ["Gómez Cruzado"])).toBe(true);
   });
 
   it("no inventa: vino que no está o bodega desconocida quedan pendientes", () => {
-    expect(emparejarResena(emp, r("Torres Grans Muralles", "Conca de Barberà"))).toMatchObject({ vinoId: null });
-    expect(emparejarResena(emp, r("Tio Pepe Fino En Rama"))).toMatchObject({ vinoId: null, motivo: "bodega fuera del catálogo" });
+    expect(emparejarResena(emp, nombres, r("Torres Grans Muralles", "Conca de Barberà"))).toMatchObject({ vinoId: null });
+    expect(emparejarResena(emp, nombres, r("Tio Pepe Fino En Rama"))).toMatchObject({ vinoId: null, motivo: "bodega fuera del catálogo" });
   });
 });

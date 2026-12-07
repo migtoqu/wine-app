@@ -7,9 +7,9 @@
 import type { Contexto } from "../../lib/ejecucion.ts";
 import { ClienteHttp } from "../../lib/http.ts";
 import { EmparejadorPremios } from "../../lib/premios.ts";
-import { catalogoDeBd, catalogoDeJson } from "../../lib/premios-catalogo.ts";
+import { catalogoDeBd, catalogoDeJsonConNombres } from "../../lib/premios-catalogo.ts";
 import { LimitadorPorHost } from "../../lib/rate-limit.ts";
-import { emparejarResena, GuardadoResenas, type EmparejamientoResena, type ResenaExterna } from "../../lib/resenas.ts";
+import { emparejarResena, GuardadoResenas, type EmparejamientoResena, type NombresCatalogo, type ResenaExterna } from "../../lib/resenas.ts";
 import { AUTOR, BASE, CATEGORIA_SPAIN, MEDIO, resenasDeArticulo, type ArticuloWp } from "./parsear.ts";
 
 export const SLUG_FUENTE = "wine-anorak";
@@ -28,15 +28,18 @@ export async function scraperWineAnorak(ctx: Contexto): Promise<void> {
     ctx.http = new ClienteHttp({ log: ctx.log, limitador: new LimitadorPorHost({ minMs: 6_000, maxMs: 8_000 }), timeoutMs: 60_000 });
   }
   let emp: EmparejadorPremios;
+  let nombres: NombresCatalogo = { vino: new Map(), bodega: new Map() };
   let guardado: GuardadoResenas | null = null;
   if (ctx.db) {
     const c = await catalogoDeBd(ctx.db);
     emp = c.emp;
+    nombres = c.nombres;
     guardado = new GuardadoResenas(ctx.db, ctx.fuenteId!, ctx.log, ctx.contadores);
-    await guardado.preparar(c.vinos);
+    await guardado.preparar();
   } else {
     if (!ctx.rutaBodegas) ctx.log.warn("Dry-run sin --bodegas: no hay catálogo con el que emparejar (todo quedará pendiente)");
-    emp = ctx.rutaBodegas ? await catalogoDeJson(ctx.rutaBodegas) : new EmparejadorPremios([], []);
+    if (ctx.rutaBodegas) ({ emp, nombres } = await catalogoDeJsonConNombres(ctx.rutaBodegas));
+    else emp = new EmparejadorPremios([], []);
   }
   ctx.log.info(`Catálogo: ${emp.totalBodegas} bodegas`);
 
@@ -59,7 +62,7 @@ export async function scraperWineAnorak(ctx: Contexto): Promise<void> {
           idExterno: l.idExterno, leido: l.leido, nombre: l.nombre, anio: l.anio, region: l.region,
           puntos: l.puntos, escala: 100, url: l.url, titulo: l.titulo, fecha: l.fecha, autor: AUTOR, medio: MEDIO,
         };
-        const e = emparejarResena(emp, r);
+        const e = emparejarResena(emp, nombres, r);
         if (e.vinoId) conVino++;
         lote.push({ r, e });
         ctx.log.debug(`${l.leido} → ${e.vinoId ? `vino ${e.vinoId} (${e.motivo}, ${e.productor ?? "sin productor"})` : e.motivo}`);
