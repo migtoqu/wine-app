@@ -5,7 +5,8 @@
 //   c: identificar_etiqueta_v3(texto, pistas)   — con lo que extrae el LLM (llm-<variante>.json)
 // Salida: busqueda-<via>-<variante>.json { imagen_id: { ms, res: [{vino_id, p, etapa}] } }
 // Uso: node 03-buscar.mjs a|b|c fotos|movil|oraculo [etiqueta]
-//   c con etiqueta lee llm-<variante>-<etiqueta>.json y mide solo las fotos que tenga.
+//   c con etiqueta lee llm-<variante>-<etiqueta>.json y mide solo las fotos que tenga;
+//   a y b con etiqueta leen ocr-<variante>-<etiqueta>.json (p. ej. paddle-tiny).
 import { abrirDb } from "./db-local.mjs";
 import { bodegas, escribirJson, leerJson, pct, puntuar } from "./lib.mjs";
 
@@ -25,7 +26,7 @@ if (via === "c" || variante === "oraculo") {
     return { id: f.imagen_id, texto, pistas: JSON.stringify(j) };
   });
 } else {
-  const ocr = await leerJson(`ocr-${variante}.json`);
+  const ocr = await leerJson(`ocr-${variante}${sufijo}.json`);
   entradas = muestra.map((f) => ({ id: f.imagen_id, texto: ocr[f.imagen_id]?.texto ?? "", pistas: null }));
 }
 
