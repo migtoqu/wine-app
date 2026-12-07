@@ -6,6 +6,7 @@ import { Attribution } from "@/components/catalog/attribution";
 import { CatalogImage } from "@/components/catalog/catalog-image";
 import { FieldSources, SummarySources } from "@/components/catalog/field-sources";
 import { WineAwards } from "@/components/catalog/awards";
+import { WineReviews } from "@/components/catalog/reviews";
 import { AnadaNote, VinoActions } from "@/components/catalog/personal-actions";
 import { WhereToBuy } from "@/components/catalog/where-to-buy";
 import { WineCard, wineCardLabels } from "@/components/catalog/wine-card";
@@ -29,8 +30,8 @@ import {
 } from "@/lib/catalog/format";
 import { formatosDisponibles, pickFormato } from "@/lib/catalog/prices";
 import { pickResumen } from "@/lib/catalog/provenance";
-import { getOfertasVino, getOtrosVinos, getPremiosVino, getVino } from "@/lib/catalog/queries";
-import type { Anada, Oferta, Premio, VinoFicha } from "@/lib/catalog/types";
+import { getOfertasVino, getOtrosVinos, getPremiosVino, getResenasVino, getVino } from "@/lib/catalog/queries";
+import type { Anada, Oferta, Premio, ResenaExterna, VinoFicha } from "@/lib/catalog/types";
 import { cn } from "@/lib/cn";
 
 // Ficha de vino (§5.4). La lectura está cacheada (perfil "catalogo") y la
@@ -65,8 +66,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function WinePage({ params, searchParams }: Props) {
   const { slug } = await params;
-  // Ficha, ofertas y premios a la vez (van por slug, no esperan al id).
-  const [vino, ofertas, premios] = await Promise.all([getVino(slug), getOfertasVino(slug), getPremiosVino(slug)]);
+  // Ficha, ofertas, premios y reseñas a la vez (van por slug, no esperan al id).
+  const [vino, ofertas, premios, resenas] = await Promise.all([
+    getVino(slug),
+    getOfertasVino(slug),
+    getPremiosVino(slug),
+    getResenasVino(slug),
+  ]);
   if (!vino) notFound();
 
   const lang = await getLocale();
@@ -142,6 +148,11 @@ export default async function WinePage({ params, searchParams }: Props) {
           <SelectedAwards lang={lang} dict={dict} vino={vino} premios={premios} searchParams={searchParams} />
         </Suspense>
 
+        {/* Reseñas de otros medios; la añada de ?anada= resalta las suyas. */}
+        <Suspense fallback={<WineReviews lang={lang} dict={dict} resenas={resenas} />}>
+          <SelectedReviews lang={lang} dict={dict} vino={vino} resenas={resenas} searchParams={searchParams} />
+        </Suspense>
+
         {/* Diario de catas del usuario: depende de la sesión. */}
         <Suspense fallback={null}>
           <WineTastingNotes lang={lang} dict={dict} vinoId={vino.id} />
@@ -215,6 +226,19 @@ async function SelectedAwards({
   // Solo se resalta si la URL elige añada (por defecto se muestran todos por igual).
   const anada = params.anada !== undefined ? pickAnada(vino.anadas, params.anada) : null;
   return <WineAwards lang={lang} dict={dict} premios={premios} anio={anada ? anada.anio : undefined} />;
+}
+
+async function SelectedReviews({
+  lang,
+  dict,
+  vino,
+  resenas,
+  searchParams,
+}: { lang: Locale; dict: Dictionary; vino: VinoFicha; resenas: ResenaExterna[] } & SearchParamsProp) {
+  if (resenas.length === 0) return null;
+  const params = await searchParams;
+  const anada = params.anada !== undefined ? pickAnada(vino.anadas, params.anada) : null;
+  return <WineReviews lang={lang} dict={dict} resenas={resenas} anio={anada ? anada.anio : undefined} />;
 }
 
 async function SelectedWineImage({

@@ -17,6 +17,7 @@ import { scraperWikimedia, SLUG_FUENTE as SLUG_WIKIMEDIA } from "./fuentes/wikim
 import { scraperConcoursMondial, SLUG_FUENTE as SLUG_CONCOURS_MONDIAL } from "./fuentes/concours-mondial/index.ts";
 import { scraperDecanter, SLUG_FUENTE as SLUG_DECANTER } from "./fuentes/decanter/index.ts";
 import { scraperWineSpectator, SLUG_FUENTE as SLUG_WINE_SPECTATOR } from "./fuentes/wine-spectator/index.ts";
+import { scraperWineAnorak, SLUG_FUENTE as SLUG_WINE_ANORAK } from "./fuentes/wine-anorak/index.ts";
 
 // Alias de línea de comandos → slug de `fuentes` + scraper.
 const FUENTES: Record<string, { slug: string; scraper: Scraper }> = {
@@ -44,6 +45,8 @@ const FUENTES: Record<string, { slug: string; scraper: Scraper }> = {
   "concours-mondial": { slug: SLUG_CONCOURS_MONDIAL, scraper: scraperConcoursMondial },
   decanter: { slug: SLUG_DECANTER, scraper: scraperDecanter },
   "wine-spectator": { slug: SLUG_WINE_SPECTATOR, scraper: scraperWineSpectator },
+  // Reseñas externas: críticas con puntos de Jamie Goode (Wine Anorak), sin la nota de cata.
+  "wine-anorak": { slug: SLUG_WINE_ANORAK, scraper: scraperWineAnorak },
 };
 
 const AYUDA = `Uso: node scrapers/cli.ts <fuente> [opciones]
@@ -87,6 +90,9 @@ Decanter World Wine Awards (decanter):
 
 Wine Spectator Top 100 (wine-spectator):
   --ediciones A[-B],…  listas a leer (1988-2026, 2025,2026 o «todas»); por defecto, la del año y la anterior
+  --bodegas RUTA       (dry-run) instantánea del catálogo {bodegas, vinos} para emparejar
+
+Wine Anorak, reseñas (wine-anorak):
   --bodegas RUTA       (dry-run) instantánea del catálogo {bodegas, vinos} para emparejar
 
 Comprobador de enlaces (enlaces):

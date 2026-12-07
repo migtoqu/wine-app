@@ -15,6 +15,7 @@ import type {
   FilterOption,
   Oferta,
   Premio,
+  ResenaExterna,
   Procedencias,
   Resumen,
   SearchSuggestion,
@@ -36,6 +37,8 @@ export const CATALOG_TAG = "catalogo";
 export const OFERTAS_TAG = "ofertas";
 // Premios y puntuaciones (certámenes): se puede invalidar sin tocar el resto del catálogo.
 export const PREMIOS_TAG = "premios";
+// Reseñas externas (resenas_externas).
+export const RESENAS_TAG = "resenas";
 
 type RawImage = {
   url: string;
@@ -323,6 +326,34 @@ export async function getPremiosVino(slug: string): Promise<Premio[]> {
     delete premio.vino;
     return premio;
   });
+}
+
+// Reseñas externas de un vino, de la más reciente a la más antigua (la RLS ya oculta las
+// pendientes y las que el admin ha ocultado).
+export async function getResenasVino(slug: string): Promise<ResenaExterna[]> {
+  "use cache";
+  cacheLife("catalogo");
+  cacheTag(CATALOG_TAG, `vino:${slug}`, RESENAS_TAG);
+  if (!isValidSlug(slug)) return [];
+  const { data, error } = await createPublicClient()
+    .from("resenas_externas")
+    .select("id, medio, autor, titulo, anio, puntos, escala_max, extracto, url, fecha, vino:vinos!inner(slug)")
+    .eq("vino.slug", slug)
+    .order("fecha", { ascending: false, nullsFirst: false })
+    .limit(50);
+  if (error) throw new Error(`getResenasVino(${slug}): ${error.message}`);
+  return data.map((r) => ({
+    id: r.id,
+    medio: r.medio,
+    autor: r.autor,
+    titulo: r.titulo,
+    anio: r.anio,
+    puntos: r.puntos === null ? null : Number(r.puntos),
+    escala_max: r.escala_max,
+    extracto: r.extracto,
+    url: r.url,
+    fecha: r.fecha,
+  }));
 }
 
 // Premios de los vinos de una bodega (con el vino premiado). Una bodega tiene a lo sumo unos cientos.

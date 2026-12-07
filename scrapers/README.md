@@ -381,6 +381,18 @@ Los textos de la ficha nunca se copian: cada fuente guarda en `registros_fuente.
 2. `parsear.ts` + `normalizar.ts` → campos por entidad + hechos.
 3. En `guardar.ts`: `decisionAdmin(registro)` → `EmparejadorBodegas` / `EmparejadorVinos` (con supresiones) → upsert del registro → `Consolidador.consolidar()` → `Resumidor.resumir()`.
 
+## Reseñas externas (`lib/resenas.ts`)
+
+Críticas de otros medios sobre un vino (migración `20261207155544_resenas_externas`, tabla `resenas_externas`). Primera fuente: **Wine Anorak** (`wine-anorak`, blog de Jamie Goode, API pública de WordPress; ver docs/SOURCES.md §9.4).
+
+- Solo hechos: medio, autor, título y fecha del artículo, vino tal como lo nombra, añada, puntos y enlace. Nunca la nota de cata (`extracto` queda para fuentes de licencia abierta o con permiso).
+- `emparejarResena`: el medio pone productor y vino juntos («Torres Mas La Plana»); prueba como productor las 1–4 primeras palabras con `EmparejadorPremios` y se queda el vino con más confianza. Nunca crea bodegas ni vinos.
+- Las pendientes (sin `vino_id`) no se muestran y se reintentan en cada ejecución; un vínculo anterior se conserva mientras el vino exista. `oculto_admin` lo decide el admin (ficha del vino en el admin) y ningún scraper lo toca. En una fusión de vinos, un trigger pasa las reseñas al superviviente.
+
+```bash
+node scrapers/cli.ts wine-anorak --dry-run --bodegas catalogo.json --verbose
+```
+
 ## Premios (`lib/premios.ts`)
 
 Escritura compartida de premios y puntuaciones (migración `20261127183538_premios`, tablas `certamenes` y `premios`).

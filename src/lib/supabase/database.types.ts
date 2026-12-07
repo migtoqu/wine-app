@@ -1539,6 +1539,90 @@ export type Database = {
           },
         ]
       }
+      resenas_externas: {
+        Row: {
+          anio: number | null
+          autor: string | null
+          confianza: number | null
+          created_at: string
+          escala_max: number | null
+          extracto: string | null
+          fecha: string | null
+          fuente_id: string
+          id: string
+          id_externo: string
+          medio: string
+          motivo: string | null
+          nombre_leido: string
+          oculto_admin: boolean
+          puntos: number | null
+          titulo: string | null
+          updated_at: string
+          url: string
+          vino_id: string | null
+          visto_por_ultima_vez: string
+        }
+        Insert: {
+          anio?: number | null
+          autor?: string | null
+          confianza?: number | null
+          created_at?: string
+          escala_max?: number | null
+          extracto?: string | null
+          fecha?: string | null
+          fuente_id: string
+          id?: string
+          id_externo: string
+          medio: string
+          motivo?: string | null
+          nombre_leido: string
+          oculto_admin?: boolean
+          puntos?: number | null
+          titulo?: string | null
+          updated_at?: string
+          url: string
+          vino_id?: string | null
+          visto_por_ultima_vez?: string
+        }
+        Update: {
+          anio?: number | null
+          autor?: string | null
+          confianza?: number | null
+          created_at?: string
+          escala_max?: number | null
+          extracto?: string | null
+          fecha?: string | null
+          fuente_id?: string
+          id?: string
+          id_externo?: string
+          medio?: string
+          motivo?: string | null
+          nombre_leido?: string
+          oculto_admin?: boolean
+          puntos?: number | null
+          titulo?: string | null
+          updated_at?: string
+          url?: string
+          vino_id?: string | null
+          visto_por_ultima_vez?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "resenas_externas_fuente_id_fkey"
+            columns: ["fuente_id"]
+            isOneToOne: false
+            referencedRelation: "fuentes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "resenas_externas_vino_id_fkey"
+            columns: ["vino_id"]
+            isOneToOne: false
+            referencedRelation: "vinos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       resumenes: {
         Row: {
           campo: string
