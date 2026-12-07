@@ -3,7 +3,6 @@
 import NextLink from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { Worker } from "tesseract.js";
 import { CatalogImage } from "@/components/catalog/catalog-image";
 import { CameraIcon, CloseIcon, ImageIcon, TorchIcon } from "@/components/catalog/icons";
 import { Badge, buttonStyles } from "@/components/ui";
@@ -11,19 +10,19 @@ import type { Dictionary } from "@/i18n/dictionaries/es";
 import { localePath, type Locale } from "@/i18n/config";
 import { identificarEtiqueta, type Coincidencia, type IdentificarResultado } from "@/lib/identificar/actions";
 import { limpiarTextoOcr, textoBuscable } from "@/lib/identificar/etiqueta";
+import type { Lector } from "@/lib/identificar/lector";
 import { cn } from "@/lib/cn";
 
 // Escáner de botellas. La cámara se abre dentro de la app (getUserMedia, la
 // trasera) con un recuadro donde encajar la etiqueta; al disparar se recorta
-// la imagen a ese recuadro, se pasa a grises y tesseract.js la lee aquí mismo
-// (worker, núcleo y modelo servidos desde /vendor). Solo el texto va al
+// la imagen a ese recuadro y PaddleOCR la lee aquí mismo (onnxruntime-web en
+// WebAssembly; núcleo y modelos servidos desde /vendor, ver lector.ts). Solo el texto va al
 // servidor, que lo cruza con el catálogo. El texto leído no se enseña: el
 // usuario solo ve las botellas candidatas.
 //
 // Respaldo: subir una foto de la galería y, si no hay permiso o no hay cámara,
 // la cámara nativa del móvil (<input capture>).
 
-const TESSERACT = "/vendor/tesseract-7.0.0";
 const MAX_SIDE = 1600;
 // Margen alrededor del recuadro al recortar, para no cortar letras del borde.
 const MARGEN = 0.06;
@@ -56,10 +55,9 @@ function plantilla(texto: string, valores: Record<string, string | number>) {
   return texto.replace(/\{(\w+)\}/g, (_, k: string) => String(valores[k] ?? ""));
 }
 
-// Fuente (vídeo o foto) → canvas para el OCR (grises, más contraste, escala
-// razonable: se amplía un poco si el recorte es pequeño) y miniatura en color.
-// ctx.filter no existe en todos los navegadores; sin él queda en color, que
-// también vale.
+// Fuente (vídeo o foto) → canvas para el OCR (en color, que PaddleOCR lee
+// mejor que en grises; escala razonable: se amplía un poco si el recorte es
+// pequeño) y miniatura.
 function prepararRecorte(
   fuente: CanvasImageSource,
   r: { x: number; y: number; w: number; h: number },
@@ -69,7 +67,6 @@ function prepararRecorte(
   ocr.width = Math.round(r.w * escala);
   ocr.height = Math.round(r.h * escala);
   const ctx = ocr.getContext("2d")!;
-  ctx.filter = "grayscale(1) contrast(1.3)";
   ctx.drawImage(fuente, r.x, r.y, r.w, r.h, 0, 0, ocr.width, ocr.height);
 
   const mini = document.createElement("canvas");
@@ -134,9 +131,7 @@ export function BottleScanner({ lang, labels }: { lang: Locale; labels: BottleSc
   const streamRef = useRef<MediaStream | null>(null);
   const galeriaRef = useRef<HTMLInputElement>(null);
   const nativaRef = useRef<HTMLInputElement>(null);
-  const workerRef = useRef<Promise<Worker> | null>(null);
-  // Qué recibe el progreso del logger del worker (carga del modelo o lectura).
-  const faseOcrRef = useRef<"modelo" | "leyendo">("modelo");
+  const lectorRef = useRef<Promise<Lector> | null>(null);
   // Cada intento lleva un número: si se cierra o se repite, los resultados
   // del intento anterior se descartan.
   const intentoRef = useRef(0);
@@ -148,47 +143,36 @@ export function BottleScanner({ lang, labels }: { lang: Locale; labels: BottleSc
     setLinterna({ disponible: false, encendida: false });
   }, []);
 
-  // Un solo worker por visita; todo se cierra al salir de la página.
+  // Un solo lector por visita; todo se cierra al salir de la página.
   useEffect(() => {
     return () => {
       pararCamara();
-      const w = workerRef.current;
-      workerRef.current = null;
-      void w?.then((worker) => worker.terminate()).catch(() => {});
+      const l = lectorRef.current;
+      lectorRef.current = null;
+      void l?.then((lector) => lector.cerrar()).catch(() => {});
     };
   }, [pararCamara]);
 
-  const obtenerWorker = useCallback((): Promise<Worker> => {
-    if (!workerRef.current) {
-      const origen = window.location.origin;
-      workerRef.current = import("tesseract.js").then(async ({ createWorker, OEM, PSM }) => {
-        const worker = await createWorker("spa", OEM.LSTM_ONLY, {
-          workerPath: `${origen}${TESSERACT}/worker.min.js`,
-          corePath: `${origen}${TESSERACT}/core`,
-          langPath: `${origen}${TESSERACT}/lang`,
-          logger: (m) => {
-            const fase = faseOcrRef.current;
-            if (fase === "leyendo" && m.status !== "recognizing text") return;
-            setEscena((e) => (e.modo === "procesando" && e.paso === fase ? { ...e, pct: pct(m.progress) } : e));
-          },
-        });
-        // Etiquetas: texto suelto en varias zonas, no párrafos.
-        await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT });
-        return worker;
-      });
+  const obtenerLector = useCallback((): Promise<Lector> => {
+    if (!lectorRef.current) {
+      lectorRef.current = import("@/lib/identificar/lector").then(({ crearLector }) =>
+        crearLector((p) =>
+          setEscena((e) => (e.modo === "procesando" && e.paso === "modelo" ? { ...e, pct: pct(p) } : e)),
+        ),
+      );
       // Si falla la carga, se podrá reintentar.
-      workerRef.current.catch(() => {
-        workerRef.current = null;
+      lectorRef.current.catch(() => {
+        lectorRef.current = null;
       });
     }
-    return workerRef.current;
+    return lectorRef.current;
   }, []);
 
   const abrirCamara = useCallback(async () => {
     intentoRef.current++;
     setEscena({ modo: "vivo", camara: "abriendo" });
     // El lector se va preparando mientras se encuadra.
-    void obtenerWorker().catch(() => {});
+    void obtenerLector().catch(() => {});
     if (!navigator.mediaDevices?.getUserMedia) {
       setEscena({ modo: "cerrada" });
       setPagina({ tipo: "inicio", aviso: "no-disponible" });
@@ -227,7 +211,7 @@ export function BottleScanner({ lang, labels }: { lang: Locale; labels: BottleSc
         aviso: nombre === "NotAllowedError" || nombre === "SecurityError" ? "denegada" : "no-disponible",
       });
     }
-  }, [obtenerWorker, pararCamara]);
+  }, [obtenerLector, pararCamara]);
 
   const cerrar = useCallback(() => {
     intentoRef.current++;
@@ -271,11 +255,10 @@ export function BottleScanner({ lang, labels }: { lang: Locale; labels: BottleSc
       if (vigente()) setEscena({ modo: "fallo", foto, clave });
     };
 
-    faseOcrRef.current = "modelo";
     setEscena({ modo: "procesando", foto, paso: "modelo", pct: 0 });
-    let worker: Worker;
+    let lector: Lector;
     try {
-      worker = await obtenerWorker();
+      lector = await obtenerLector();
     } catch {
       return fallo("ocr");
     }
@@ -283,10 +266,8 @@ export function BottleScanner({ lang, labels }: { lang: Locale; labels: BottleSc
 
     let leido: string;
     try {
-      faseOcrRef.current = "leyendo";
       setEscena({ modo: "procesando", foto, paso: "leyendo", pct: 0 });
-      const { data } = await worker.recognize(ocr);
-      leido = limpiarTextoOcr(data.text);
+      leido = limpiarTextoOcr(await lector.leer(ocr));
     } catch {
       return fallo("ocr");
     }
@@ -621,9 +602,9 @@ function Visor({
             <span
               className={cn(
                 "block h-full rounded-full bg-white transition-[width] duration-300 ease-out",
-                escena.paso === "buscando" && "scanner-indeterminate",
+                escena.paso !== "modelo" && "scanner-indeterminate",
               )}
-              style={{ width: `${escena.paso === "buscando" ? 40 : Math.max(6, escena.pct)}%` }}
+              style={{ width: `${escena.paso !== "modelo" ? 40 : Math.max(6, escena.pct)}%` }}
             />
           </span>
         )}

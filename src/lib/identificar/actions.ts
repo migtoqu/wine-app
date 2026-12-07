@@ -72,7 +72,7 @@ type Fila = {
 
 // identificar_etiqueta_v3 (tres etapas: bodega, vinos de la bodega, búsqueda
 // global por nombre) acierta más que la primera versión con el texto de
-// tesseract; ver docs/research/escaner-algoritmos.md. Si falla (p. ej. la
+// OCR; ver docs/research/escaner-algoritmos.md. Si falla (p. ej. la
 // función aún no está en la base de datos), se usa la primera versión.
 async function buscar(supabase: Awaited<ReturnType<typeof createClient>>, texto: string): Promise<Fila[] | null> {
   const v3 = await supabase.rpc("identificar_etiqueta_v3", { texto, limite: 8 });
