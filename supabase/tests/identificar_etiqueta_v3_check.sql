@@ -1,5 +1,5 @@
 -- Comprobación de identificar_etiqueta_v3 (migraciones
--- 20261207140000_identificar_etiqueta_v3 y 20261207150000_..._nulos): bodega por su marca, desempate por
+-- 20261207140000_identificar_etiqueta_v3 y 20261207150000_..._nulos y 20261207160000_..._desempate): bodega por su marca, desempate por
 -- lo que dice la etiqueta, contradicción de variedad y pistas de un modelo de
 -- visión. Autocontenido: todo se deshace con rollback. Cualquier fallo lanza
 -- una excepción con el prefijo "FALLO".
@@ -16,7 +16,8 @@ insert into public.vinos (id, bodega_id, nombre, slug, tipo) values
   ('a0000000-0000-4000-8000-0000000000e3', 'b0000000-0000-4000-8000-0000000000e1', 'Yllera Sauvignon Blanc Vendimia Nocturna', 'v3-check-yllera-sb', 'blanco'),
   ('a0000000-0000-4000-8000-0000000000e4', 'b0000000-0000-4000-8000-0000000000e2', 'Zarzalejo Crianza', 'v3-check-zarzalejo', 'tinto'),
   ('a0000000-0000-4000-8000-0000000000e5', 'b0000000-0000-4000-8000-0000000000e3', 'Quintanar Velasco', 'v3-check-quintanar-vino', 'tinto'),
-  ('a0000000-0000-4000-8000-0000000000e6', 'b0000000-0000-4000-8000-0000000000e3', 'Otero Alto', 'v3-check-otero', 'tinto');
+  ('a0000000-0000-4000-8000-0000000000e6', 'b0000000-0000-4000-8000-0000000000e3', 'Otero Alto', 'v3-check-otero', 'tinto'),
+  ('a0000000-0000-4000-8000-0000000000e7', 'b0000000-0000-4000-8000-0000000000e3', 'Velasco', 'v3-check-velasco', 'tinto');
 
 do $$
 declare
@@ -58,6 +59,7 @@ begin
   end if;
   select vino_slug into _top from public.identificar_etiqueta_v3('QUINTANAR VELASCO', null, 3) limit 1;
   if _top is distinct from 'v3-check-quintanar-vino' then
+    -- «Velasco» empata en puntuación; gana el que explica más texto.
     raise exception 'FALLO: vino con el nombre de la bodega → %', _top;
   end if;
 
