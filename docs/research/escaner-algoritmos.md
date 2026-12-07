@@ -119,6 +119,13 @@ como hoy y el texto pasa por el mismo `limpiarTextoOcr()` y la misma v3.
 | latino, confianza ≥ 0,3 | 27,7 % | 38,3 % | 50,3 % | 27,0 % | 0,26 s | 12 MB |
 | latino, caja a caja (`per-box`) | 28,7 % | 39,0 % | 51,0 % | 26,3 % | 0,26 s | 12 MB |
 | **latino, confianza ≥ 0,3 y caja a caja** | **29,0 %** | **39,7 %** | **52,0 %** | 26,0 % | 0,26 s | 12 MB |
+| ídem con el motor del navegador (`canvas-native`) | 28,0 % | 39,3 % | 50,3 % | 26,3 % | 0,29 s | 12 MB |
+| ídem + recuperar espacios (`spaceRecovery`) | 25,0 % | 35,3 % | 45,0 % | 30,0 % | 0,32 s | 12 MB |
+
+En el navegador, `ppu-paddle-ocr/web` usa siempre el motor `canvas-native` (sin
+OpenCV); rinde igual que en Node (la diferencia es ruido). Recuperar los
+espacios que se come el modelo parecía la solución a «GRANRESERVA», pero mete
+espacios de más y empeora: se deja desactivado.
 
 - **El modelo latino gana a los multilingües**: conoce las tildes y la ñ y no
   confunde letras con caracteres chinos (el small llegó a leer «中» en una
@@ -267,7 +274,7 @@ Todo con modelos gratuitos.
 
 1. **Hecho: la app ya usa la v3** con el texto de tesseract (gana 4-7 puntos en
    top-1 y 9 en top-3).
-2. **Siguiente: PaddleOCR en el navegador en lugar de tesseract.** Dobla el
+2. **Hecho: PaddleOCR en el navegador en lugar de tesseract.** Dobla el
    acierto (29 % frente a 13 % con móvil; 34 % frente a 17 % con fotos
    limpias), es gratis, no necesita servidor y la foto sigue sin salir del
    móvil. Solo cambia el lector: la v3 y la base de datos se quedan igual.
@@ -293,8 +300,9 @@ Todo con modelos gratuitos.
 
 ## Pendiente
 
-- **PaddleOCR en la app**: sustituir tesseract.js por `ppu-paddle-ocr/web` con
-  el modelo latino en el escáner, y medir el tiempo en un móvil real.
+- **PaddleOCR ya está en la app** (`src/lib/identificar/lector.ts`, solo WASM, con
+  modelos y núcleo servidos desde `/vendor`). Falta medir el tiempo en un móvil
+  real y, si va lento, pasarlo a un Web Worker.
 - **Fotos reales de móvil**: la versión «móvil» es simulada a partir del
   packshot. Con 20-30 fotos reales, añadidas como tercera versión (carpeta junto
   a `fotos/` y `movil/`, con su vino correcto), el resultado sería mucho más

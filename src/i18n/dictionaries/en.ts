@@ -872,7 +872,7 @@ const en = {
     nativeCamera: "Use the phone's camera",
     preview: "Photo of the label",
     loadingModel: "Getting the reader ready… {pct}%",
-    loadingModelFirst: "About 6 MB the first time",
+    loadingModelFirst: "About 16 MB the first time",
     reading: "Reading the label…",
     searching: "Searching the catalogue…",
     tryAgain: "Try again",

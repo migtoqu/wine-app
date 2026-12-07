@@ -4,7 +4,7 @@
 // Foto reducida a ≤1600 px como en la app, en color (Paddle no necesita el
 // paso a grises), y el mismo limpiarTextoOcr() que usa la app.
 // Salida: ocr-<variante>-paddle-<modelo>.json { imagen_id: { texto, ms } }
-// Uso: node 08-paddle.mjs fotos|movil [--modelo tiny|small|medium|latin] [--conf 0.3] [--estrategia per-box]
+// Uso: node 08-paddle.mjs fotos|movil [--modelo tiny|small|medium|latin] [--conf 0.3] [--estrategia per-box] [--motor canvas-native] [--espacios]
 // Después: node 03-buscar.mjs b movil paddle-<modelo>
 import { existsSync } from "node:fs";
 import sharp from "sharp";
@@ -18,17 +18,22 @@ const variante = args.find((a) => a === "fotos" || a === "movil") ?? "movil";
 const MODELO = opt("--modelo", "tiny");
 const CONF = opt("--conf", null); // umbral de confianza (por defecto 0.5)
 const ESTRATEGIA = opt("--estrategia", null); // per-line (por defecto) | per-box | cross-line
+// En el navegador (ppu-paddle-ocr/web) el motor es siempre canvas-native.
+const MOTOR = opt("--motor", null); // opencv (por defecto en Node) | canvas-native
+// Recupera espacios entre palabras que el modelo se come («GRANRESERVA»).
+const ESPACIOS = args.includes("--espacios");
 const modelos = { tiny: V6_TINY_MODEL, small: V6_SMALL_MODEL, medium: V6_MEDIUM_MODEL, latin: V5_LATIN_MOBILE_MODEL };
 if (!modelos[MODELO]) throw new Error(`modelo desconocido: ${MODELO}`);
 
-const extra = `${CONF ? `-c${CONF}` : ""}${ESTRATEGIA ? `-${ESTRATEGIA}` : ""}`;
+const extra = `${CONF ? `-c${CONF}` : ""}${ESTRATEGIA ? `-${ESTRATEGIA}` : ""}${MOTOR ? `-${MOTOR}` : ""}${ESPACIOS ? "-espacios" : ""}`;
 const salida = `ocr-${variante}-paddle-${MODELO}${extra}.json`;
 const muestra = await leerJson("muestra.json");
 const hechos = existsSync(ruta(salida)) ? await leerJson(salida) : {};
 
 const ocr = new PaddleOcrService({
   model: modelos[MODELO],
-  recognition: { ...(CONF ? { minimumConfidence: Number(CONF) } : {}), ...(ESTRATEGIA ? { strategy: ESTRATEGIA } : {}) },
+  ...(MOTOR ? { processing: { engine: MOTOR } } : {}),
+  recognition: { ...(CONF ? { minimumConfidence: Number(CONF) } : {}), ...(ESTRATEGIA ? { strategy: ESTRATEGIA } : {}), ...(ESPACIOS ? { spaceRecovery: true } : {}) },
 });
 await ocr.initialize();
 

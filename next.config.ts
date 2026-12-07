@@ -17,6 +17,12 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: "3mb" },
   },
   turbopack: {
+    // Escáner de botellas (ppu-paddle-ocr): en el navegador, la versión de
+    // onnxruntime-web solo con WebAssembly. La de por defecto trae WebGPU y
+    // descarga un núcleo del doble de tamaño (ver src/lib/identificar/lector.ts).
+    resolveAlias: {
+      "onnxruntime-web": { browser: "onnxruntime-web/wasm" },
+    },
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],

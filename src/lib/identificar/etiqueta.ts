@@ -1,5 +1,5 @@
 // Reconocimiento de botellas: lo que se puede comprobar sin navegador ni base
-// de datos. El OCR corre en el navegador (tesseract.js) y la búsqueda en SQL
+// de datos. El OCR corre en el navegador (PaddleOCR, lector.ts) y la búsqueda en SQL
 // (identificar_etiqueta); aquí se limpia el texto leído y se busca la añada.
 
 export const TEXTO_MAX = 2000;
