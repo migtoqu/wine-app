@@ -7,8 +7,15 @@ Fecha: diciembre de 2026. Catálogo: 14.852 vinos, 4.647 fotos de botella descar
 ## Resumen
 
 Todo lo medido es **gratis y en local**: tesseract, modelos de visión abiertos
-servidos con Ollama y embeddings con transformers.js. No se ha usado ninguna API
-de pago.
+servidos con Ollama, PaddleOCR y embeddings con transformers.js. No se ha usado
+ninguna API de pago.
+
+- **Cambiar tesseract por PaddleOCR dobla el acierto sin servidor.** Con el
+  modelo latino de PaddleOCR (12 MB, corre en el navegador) y la v3, se acierta
+  el **29 %** a la primera y el **40 %** entre tres con fotos de móvil (tesseract:
+  13 % y 21 %); con fotos limpias, el **34 % / 49 %**. Es lo mismo que Gemma (C),
+  pero en 0,26 s por foto en un Mac en vez de 3,8 s y sin descargar 3 GB.
+  Detalle en «B con PaddleOCR».
 
 - **El OCR de tesseract es el cuello de botella, no la búsqueda.** Con el escáner
   actual (A) se acierta el vino a la primera en el **13 %** de las fotos limpias y
@@ -39,10 +46,11 @@ de pago.
   `20261207150000_identificar_etiqueta_v3_nulos.sql`, con su prueba. Subió B de
   10 % a 13 % (móvil) y C de 22 % a 29 %.
 
-**Recomendación:** mantener tesseract en el móvil y pasar a la v3 ya, que es
-gratis y no cambia nada más. Como siguiente paso, probar **Gemma 4 E2B** (o un
-modelo similar) en el propio móvil o en un servidor propio con Ollama, con la
-v3 y sus pistas. Antes de decidir hacen falta 20-30 fotos reales de móvil: las
+**Recomendación:** la app ya usa la v3. El siguiente paso es **sustituir
+tesseract por PaddleOCR en el navegador**: gratis, sin servidor, la foto no sale
+del móvil y dobla el acierto. Un modelo de visión (Gemma, Qwen) en un servidor
+propio queda para después: con Qwen se llega al 36 %, pero hay que mantener un
+equipo encendido. Antes de decidir hacen falta 20-30 fotos reales de móvil: las
 de este banco son packshots pequeños y castigan sobre todo al OCR. D (SigLIP)
 sirve para proponer la bodega, no como vía principal. Detalle en
 «Recomendación».
@@ -62,6 +70,7 @@ versiones:
 |---|---|---|---|---|---|---|---|---|
 | A. Tesseract + `identificar_etiqueta` (actual) | 13,3 % | 17,7 % | 6,3 % | 11,7 % | 16,0 % | OCR 0,1-0,5 s en Mac¹ + SQL ~0,15 s | 0 | No (solo el texto) |
 | B. Tesseract + `identificar_etiqueta_v3` | 17,0 % | 26,7 % | 13,0 % | 20,7 % | 27,7 % | OCR igual + SQL ~0,25 s | 0 | No (solo el texto) |
+| B. **PaddleOCR** latino + `identificar_etiqueta_v3`⁶ | 33,7 % | 48,7 % | 29,0 % | 39,7 % | 52,0 % | OCR 0,26 s en Mac (p90 0,33 s)¹ + SQL ~0,3 s | 0 | No (solo el texto) |
 | C. Gemma 4 E2B (Ollama, local) + v3 con pistas | 28,0 % | 44,3 % | 29,3 % | 42,7 % | 58,7 % | 3,8 s (p90 4,4 s) en M1 8 GB² + SQL ~0,4 s | 0 | No si corre en el móvil o en un servidor propio |
 | C. Qwen 3.5 4B (Ollama, local) + v3, 150 fotos³ | — | — | 36,0 % | 49,3 % | 64,0 % | 11,3 s (p90 17,5 s)² | 0 | Igual |
 | C, techo (pistas perfectas del catálogo) | 95,7 % | 99,3 % | = | = | 99,3 % | SQL ~0,46 s | — | — |
@@ -84,10 +93,51 @@ un móvil sería más lento; en un servidor con GPU, bastante más rápido.
 56,0 % / 72,7 %. Qwen solo se midió en 150 por tiempo (~11 s por foto).
 ⁴ Con la foto limpia no se mide: es la misma imagen que está en el índice.
 ⁵ Prueba cruzada (abajo).
+⁶ PP-OCRv5 mobile, detector + reconocedor latino (4,5 + 7,7 MB en ONNX), con
+`ppu-paddle-ocr`, umbral de confianza 0,3 y lectura caja a caja. Detalle en
+«B con PaddleOCR».
 
 Con n = 300, el margen de error (95 %) es de unos ±4 puntos en torno al 15 % y
 de ±5,5 en torno al 60 %: las diferencias de 1-2 puntos entre variantes de B son
 ruido.
+
+### B con PaddleOCR: mejor lector de texto, mismo buscador
+
+Tesseract está hecho para documentos escaneados; PaddleOCR, para texto en fotos
+(torcido, con brillos, con letras de fantasía). Se probó con
+[`ppu-paddle-ocr`](https://www.npmjs.com/package/ppu-paddle-ocr), que corre el
+mismo modelo ONNX en Node y en el navegador (`onnxruntime-web`, también con
+WebGPU), así que lo medido es lo que haría la app. La foto se reduce a 1600 px
+como hoy y el texto pasa por el mismo `limpiarTextoOcr()` y la misma v3.
+
+| Variante (fotos de móvil) | Top-1 | Top-3 | Bodega | Sin resultado | OCR mediana (Mac) | Modelos |
+|---|---|---|---|---|---|---|
+| Tesseract (lo de ahora) | 12,7 % | 20,7 % | 27,7 % | 48,7 % | — | 2,1 MB (spa, gzip) |
+| PP-OCRv6 tiny (multilingüe) | 24,0 % | 32,0 % | 40,3 % | 36,7 % | 0,19 s | ~6 MB |
+| PP-OCRv6 small (multilingüe) | 22,0 % | 32,0 % | 39,0 % | 43,7 % | 0,40 s | ~30 MB |
+| PP-OCRv5 latino | 27,0 % | 37,3 % | 50,0 % | 27,7 % | 0,26 s | 12 MB |
+| latino, confianza ≥ 0,3 | 27,7 % | 38,3 % | 50,3 % | 27,0 % | 0,26 s | 12 MB |
+| latino, caja a caja (`per-box`) | 28,7 % | 39,0 % | 51,0 % | 26,3 % | 0,26 s | 12 MB |
+| **latino, confianza ≥ 0,3 y caja a caja** | **29,0 %** | **39,7 %** | **52,0 %** | 26,0 % | 0,26 s | 12 MB |
+
+- **El modelo latino gana a los multilingües**: conoce las tildes y la ñ y no
+  confunde letras con caracteres chinos (el small llegó a leer «中» en una
+  etiqueta).
+- **Lee mucho más**: tesseract no saca nada útil de casi la mitad de las fotos
+  de móvil; PaddleOCR deja sin resultado a una de cada cuatro, casi siempre
+  etiquetas desenfocadas o letras muy pequeñas que ningún OCR lee.
+- **Fallos que quedan**: duplicados del catálogo (Macán y RyS Orange Wine están
+  dos veces con bodegas distintas), y **palabras pegadas**: PaddleOCR a veces se
+  come el espacio («GRANRESERVA», «VERDEJOROSE», «MontReaga»), y la v3, que
+  busca palabra a palabra, no las reconoce. Partir esas palabras antes de buscar
+  (o que la v3 pruebe prefijos y sufijos del vocabulario) es la siguiente mejora
+  barata.
+- **Combinarlo con la imagen (D)** no ayuda: reordenar SigLIP con este texto da
+  57,3 % / 76,3 %, lo mismo que SigLIP solo.
+- **En el móvil** será más lento que en el Mac (WASM, sin la CPU nativa), pero
+  los modelos son pequeños: 12 MB de descarga una sola vez, cacheables, frente a
+  los 2,1 MB del modelo español de tesseract. Con WebGPU debería quedar por debajo de
+  un segundo; sin medir en un teléfono real.
 
 ### C a fondo: modelos de visión gratuitos
 
@@ -215,10 +265,15 @@ el vocabulario puede ir a una vista materializada con índice de trigramas.
 
 Todo con modelos gratuitos.
 
-1. **Ya: aplicar la v3 y usarla en la app con el texto de tesseract.** Gana 4-7
-   puntos en top-1 y 9 en top-3, con menos búsquedas vacías, a cambio del doble
-   de tiempo de SQL. No cambia la privacidad: solo sale el texto.
-2. **Siguiente: un modelo de visión abierto + v3 con pistas (C).** Gemma 4 E2B
+1. **Hecho: la app ya usa la v3** con el texto de tesseract (gana 4-7 puntos en
+   top-1 y 9 en top-3).
+2. **Siguiente: PaddleOCR en el navegador en lugar de tesseract.** Dobla el
+   acierto (29 % frente a 13 % con móvil; 34 % frente a 17 % con fotos
+   limpias), es gratis, no necesita servidor y la foto sigue sin salir del
+   móvil. Solo cambia el lector: la v3 y la base de datos se quedan igual.
+   Conviene medir el tiempo en un teléfono real y, si va lento, usar WebGPU.
+   Mejora barata añadida: partir palabras pegadas antes de buscar.
+3. **Después: un modelo de visión abierto + v3 con pistas (C).** Gemma 4 E2B
    dobla el acierto del OCR (29 % frente a 13 % con móvil) y Qwen 3.5 4B lo
    triplica (36 %), sin pagar nada. Opciones:
    - **Servidor propio con Ollama** (un Mac mini o una máquina con GPU): lo más
@@ -227,20 +282,19 @@ Todo con modelos gratuitos.
    - **En el móvil**: Gemma E2B está hecho para eso, pero son unos 3 GB de
      descarga y varios segundos por foto. Para más adelante.
    - Hay que decir en la pantalla del escáner a dónde va la foto y no guardarla.
-3. **D (SigLIP) como apoyo**: acierta la bodega el 85-90 % de las veces, pero
+4. **D (SigLIP) como apoyo**: acierta la bodega el 85-90 % de las veces, pero
    solo para el 28 % del catálogo con foto. Reordenar con texto apenas mejora
    (59 % frente a 58 %). Pide pgvector y un modelo de ~95 MB.
-4. **Consolidar duplicados del catálogo**: son buena parte de los fallos de C y
+5. **Consolidar duplicados del catálogo**: son buena parte de los fallos de C y
    la mayoría de los que quedan con pistas perfectas.
-5. **Validar con fotos reales**: 20-30 fotos de móvil de cerca de la etiqueta.
+6. **Validar con fotos reales**: 20-30 fotos de móvil de cerca de la etiqueta.
    Con esas, tesseract debería leer bastante mejor que con estos packshots
    pequeños, y quizá cambie el orden.
 
 ## Pendiente
 
-- **Aplicar en producción** las migraciones `20261207140000_identificar_etiqueta_v3`
-  y `20261207150000_identificar_etiqueta_v3_nulos` con `npm run db:push`. Son
-  funciones nuevas que la app aún no usa.
+- **PaddleOCR en la app**: sustituir tesseract.js por `ppu-paddle-ocr/web` con
+  el modelo latino en el escáner, y medir el tiempo en un móvil real.
 - **Fotos reales de móvil**: la versión «móvil» es simulada a partir del
   packshot. Con 20-30 fotos reales, añadidas como tercera versión (carpeta junto
   a `fotos/` y `movil/`, con su vino correcto), el resultado sería mucho más
@@ -267,6 +321,8 @@ node 07-fusion.mjs b-movil d-siglip-movil 0
 node 05-llm.mjs movil --etiqueta gemma                      # vía C con Ollama (gratis, local)
 node 05-llm.mjs movil --modelo qwen3.5:4b --n 150 --etiqueta qwen
 node 03-buscar.mjs c movil gemma
+node 08-paddle.mjs movil --modelo latin --conf 0.3 --estrategia per-box   # OCR con PaddleOCR
+node 03-buscar.mjs b movil paddle-latin-c0.3-per-box
 node analizar.mjs b fotos 30          # fallos con texto leído y resultado
 ```
 
