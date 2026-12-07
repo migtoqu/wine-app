@@ -328,7 +328,7 @@ export async function getPremiosVino(slug: string): Promise<Premio[]> {
   });
 }
 
-// Reseñas externas de un vino, de la más reciente a la más antigua (la RLS ya oculta las
+// Reseñas externas de un vino, de la más reciente a la más antigua y, en un mismo artículo, por añada (la RLS ya oculta las
 // pendientes y las que el admin ha ocultado).
 export async function getResenasVino(slug: string): Promise<ResenaExterna[]> {
   "use cache";
@@ -340,6 +340,7 @@ export async function getResenasVino(slug: string): Promise<ResenaExterna[]> {
     .select("id, medio, autor, titulo, anio, puntos, escala_max, extracto, url, fecha, vino:vinos!inner(slug)")
     .eq("vino.slug", slug)
     .order("fecha", { ascending: false, nullsFirst: false })
+    .order("anio", { ascending: false, nullsFirst: false })
     .limit(50);
   if (error) throw new Error(`getResenasVino(${slug}): ${error.message}`);
   return data.map((r) => ({
