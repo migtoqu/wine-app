@@ -3,11 +3,14 @@
 import { getCurrentUser } from "@/lib/auth/server";
 import type { TipoVino } from "@/lib/catalog/types";
 import { createClient } from "@/lib/supabase/server";
+import { combinarCandidatos, type Via } from "./combinar";
 import { detectarAnada, limpiarTextoOcr, TEXTO_MAX, textoBuscable } from "./etiqueta";
 
-// Busca en el catálogo los vinos que encajan con el texto leído de una
-// etiqueta (identificar_etiqueta_v3). Solo viaja el texto: la foto no sale
-// del dispositivo.
+// Busca en el catálogo los vinos que encajan con una etiqueta por dos vías a
+// la vez: el texto leído (identificar_etiqueta_v3) y el parecido de la foto
+// con las del catálogo (identificar_por_imagen, con el embedding que calcula
+// el navegador). Junta las dos listas con combinarCandidatos(). Solo viajan el
+// texto y el embedding: la foto no sale del dispositivo.
 
 export type Coincidencia = {
   vinoSlug: string;
@@ -19,28 +22,49 @@ export type Coincidencia = {
   denominacion: string | null;
   imagenUrl: string | null;
   imagenAlt: string | null;
+  // Por qué vía salió: texto de la etiqueta, parecido de la foto o ambas.
+  via: Via;
 };
 
 export type IdentificarResultado =
   | { status: "ok"; texto: string; anada: number | null; coincidencias: Coincidencia[] }
   | { status: "error"; message: "empty" | "auth" | "generic" };
 
-export async function identificarEtiqueta(texto: unknown): Promise<IdentificarResultado> {
+const DIMENSION = 768;
+
+function embeddingValido(e: unknown): e is number[] {
+  return Array.isArray(e) && e.length === DIMENSION && e.every((x) => typeof x === "number" && Number.isFinite(x));
+}
+
+export async function identificarEtiqueta(texto: unknown, embedding?: unknown): Promise<IdentificarResultado> {
   if (typeof texto !== "string" || texto.length > TEXTO_MAX * 4) return { status: "error", message: "empty" };
   const limpio = limpiarTextoOcr(texto);
-  if (!textoBuscable(limpio)) return { status: "error", message: "empty" };
+  const conTexto = textoBuscable(limpio);
+  const conImagen = embeddingValido(embedding);
+  if (!conTexto && !conImagen) return { status: "error", message: "empty" };
   if (!(await getCurrentUser())) return { status: "error", message: "auth" };
 
   const supabase = await createClient();
-  const filas = await buscar(supabase, limpio);
-  if (!filas) return { status: "error", message: "generic" };
-  const anada = detectarAnada(limpio);
+  const [porTexto, porImagen] = await Promise.all([
+    conTexto ? buscar(supabase, limpio) : Promise.resolve([]),
+    conImagen ? buscarPorImagen(supabase, embedding) : Promise.resolve([]),
+  ]);
+  // Si una vía falla, se sigue con la otra; solo es error si fallan las dos.
+  if (!porTexto && !porImagen) return { status: "error", message: "generic" };
+  const filas = combinarCandidatos(porTexto ?? [], porImagen ?? [], 8);
+  const anada = conTexto ? detectarAnada(limpio) : null;
   const extras = await extrasVinos(supabase, filas.map((r) => r.vino_id));
   // El texto leído ya no se enseña en la UI: queda en el log para afinar el
   // reconocimiento.
   console.info(
     "identificar_etiqueta",
-    JSON.stringify({ texto: limpio, anada, coincidencias: filas.length }),
+    JSON.stringify({
+      texto: limpio,
+      anada,
+      texto_resultados: porTexto?.length ?? null,
+      imagen_resultados: porImagen?.length ?? null,
+      vias: filas.map((r) => r.via),
+    }),
   );
   return {
     status: "ok",
@@ -56,6 +80,7 @@ export async function identificarEtiqueta(texto: unknown): Promise<IdentificarRe
       denominacion: extras.get(r.vino_id)?.denominacion ?? null,
       imagenUrl: extras.get(r.vino_id)?.imagenUrl ?? null,
       imagenAlt: extras.get(r.vino_id)?.imagenAlt ?? null,
+      via: r.via,
     })),
   };
 }
@@ -68,6 +93,7 @@ type Fila = {
   bodega_slug: string;
   bodega_nombre: string;
   bodega_reconocida: boolean;
+  puntuacion: number;
 };
 
 // identificar_etiqueta_v3 (tres etapas: bodega, vinos de la bodega, búsqueda
@@ -81,6 +107,18 @@ async function buscar(supabase: Awaited<ReturnType<typeof createClient>>, texto:
   const v1 = await supabase.rpc("identificar_etiqueta", { texto, limite: 8 });
   if (!v1.error) return v1.data ?? [];
   console.error("identificar_etiqueta", v1.error.message);
+  return null;
+}
+
+// Parecido de imagen. Si falla (p. ej. la función aún no está en la base de
+// datos), devuelve null y el escáner sigue solo con el texto.
+async function buscarPorImagen(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  embedding: number[],
+): Promise<Fila[] | null> {
+  const r = await supabase.rpc("identificar_por_imagen", { embedding, limite: 8 });
+  if (!r.error) return r.data ?? [];
+  console.error("identificar_por_imagen", r.error.message);
   return null;
 }
 

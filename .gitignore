@@ -52,4 +52,5 @@ next-env.d.ts
 
 # banco de pruebas del escáner: dependencias propias y datos descargados
 /scripts/escaner-benchmark/node_modules/
+/scripts/embeddings-imagenes/node_modules/
 /scripts/escaner-benchmark/.datos/

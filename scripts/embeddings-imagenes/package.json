@@ -1,0 +1,10 @@
+{
+  "name": "embeddings-imagenes",
+  "private": true,
+  "type": "module",
+  "description": "Calcula y sube los embeddings (SigLIP) de las fotos de botella del catálogo para el escáner. No forma parte de la app.",
+  "dependencies": {
+    "@huggingface/transformers": "4.3.2",
+    "sharp": "0.35.6"
+  }
+}

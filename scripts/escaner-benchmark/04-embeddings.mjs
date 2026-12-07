@@ -3,7 +3,9 @@
 // resultado por vino. (Con la foto limpia no se mide: es la misma imagen que
 // está en el índice.) Todo en local con transformers.js.
 // Salida: emb-<modelo>-indice.bin/.json y busqueda-d-<modelo>-movil.json
-// Uso: node 04-embeddings.mjs clip|siglip|dinov2
+// Uso: node 04-embeddings.mjs clip|siglip|dinov2 [--dtype q8|q4|fp16|...]
+//   --dtype: precisión del modelo para las fotos de consulta (la del móvil);
+//   el índice se calcula siempre en fp32, como haría el servidor.
 import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import {
@@ -19,11 +21,15 @@ const MODELOS = {
 };
 
 const nombre = process.argv[2] ?? "clip";
+const argv = process.argv.slice(2);
+const DTYPE = argv.includes("--dtype") ? argv[argv.indexOf("--dtype") + 1] : "fp32";
+const sufijo = DTYPE === "fp32" ? "" : `-${DTYPE}`;
 const cfg = MODELOS[nombre];
 const processor = await AutoProcessor.from_pretrained(cfg.id);
-const model = await cfg.clase.from_pretrained(cfg.id, { dtype: "fp32" });
+const modelIndice = await cfg.clase.from_pretrained(cfg.id, { dtype: "fp32" });
+const modelConsulta = DTYPE === "fp32" ? modelIndice : await cfg.clase.from_pretrained(cfg.id, { dtype: DTYPE });
 
-async function embed(file) {
+async function embed(file, model = modelIndice) {
   const img = await RawImage.read(file);
   const out = cfg.salida(await model(await processor(img)));
   const v = Float32Array.from(out.data);
@@ -62,7 +68,7 @@ const resultados = {};
 const tiempos = [];
 for (const f of muestra) {
   const t0 = performance.now();
-  const q = await embed(ruta("movil", `${f.imagen_id}.jpg`));
+  const q = await embed(ruta("movil", `${f.imagen_id}.jpg`), modelConsulta);
   const tEmb = performance.now() - t0;
   // Mejor parecido por vino.
   const porVino = new Map();
@@ -77,7 +83,7 @@ for (const f of muestra) {
   tiempos.push({ emb: tEmb, total: performance.now() - t0 });
   resultados[f.imagen_id] = { ms: Math.round(performance.now() - t0), msEmbedding: Math.round(tEmb), res };
 }
-await escribirJson(`busqueda-d-${nombre}-movil.json`, resultados);
+await escribirJson(`busqueda-d-${nombre}${sufijo}-movil.json`, resultados);
 const p = puntuar(muestra, Object.fromEntries(Object.entries(resultados).map(([k, v]) => [k, v.res])));
 const ms = tiempos.map((t) => t.emb).sort((a, b) => a - b);
-console.log(`d-${nombre}/movil: top-1 ${pct(p.top1)} · top-3 ${pct(p.top3)} · embedding mediana ${Math.round(ms[ms.length >> 1])} ms`);
+console.log(`d-${nombre}${sufijo}/movil: top-1 ${pct(p.top1)} · top-3 ${pct(p.top3)} · embedding mediana ${Math.round(ms[ms.length >> 1])} ms`);
