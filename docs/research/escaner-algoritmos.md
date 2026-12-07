@@ -6,6 +6,10 @@ Fecha: diciembre de 2026. Catálogo: 14.852 vinos, 4.647 fotos de botella descar
 
 ## Resumen
 
+Todo lo medido es **gratis y en local**: tesseract, modelos de visión abiertos
+servidos con Ollama y embeddings con transformers.js. No se ha usado ninguna API
+de pago.
+
 - **El OCR de tesseract es el cuello de botella, no la búsqueda.** Con el escáner
   actual (A) se acierta el vino a la primera en el **13 %** de las fotos limpias y
   en el **6 %** de las «de móvil». Si al buscador le llega el texto bueno (bodega y
@@ -13,27 +17,35 @@ Fecha: diciembre de 2026. Catálogo: 14.852 vinos, 4.647 fotos de botella descar
   142 de 300 aparece en el texto leído alguna palabra distintiva del vino o de la
   bodega.
 - **La búsqueda en tres etapas (B, `identificar_etiqueta_v3`) gana sobre todo con
-  datos estructurados**: con bodega, nombre, tipo y D.O. por separado (lo que
-  daría un modelo de visión) acierta el **93,7 %** a la primera y el **98,3 %**
-  entre los tres primeros. Con texto de OCR mejora poco (de 6 % a 10 % con
-  móvil, de 13 % a 14-16 % con fotos limpias) y tarda el doble.
-- **El parecido de imagen (D) funciona mejor de lo esperado, pero con trampa.**
-  SigLIP acierta el 58 % con móvil simulado y el 46 % cuando la consulta es
-  otra foto distinta del mismo vino. Encuentra la bodega en el 85-90 % de los
-  casos, pero **3 de cada 4 fallos son otro vino de la misma bodega** (crianza
-  frente a reserva, la misma etiqueta de otra gama). Además, solo puede
-  encontrar el 28 % del catálogo que tiene foto.
-- **El LLM con visión (C) está preparado pero sin medir**: falta una clave de la
-  API de Anthropic (ver «Pendiente»). Con su salida, el techo medido con el
-  oráculo es el 93,7 % de B con pistas.
+  datos estructurados**: con bodega, nombre, tipo y D.O. perfectos acierta el
+  **95,7 %** a la primera y el **99,3 %** entre los tres primeros. Con texto de
+  OCR mejora algo a A (del 6 % al 13 % con móvil, del 13 % al 17 % con fotos
+  limpias) y tarda el doble.
+- **Un modelo de visión pequeño y gratuito (C) dobla al OCR, pero se queda lejos
+  del techo.** Gemma 4 E2B (cuantizado, 4,6 B, en Ollama) acierta el **29 %** a
+  la primera y el **43 %** entre tres con fotos de móvil (la bodega, el 59 %).
+  Qwen 3.5 4B llega al **36 % / 49 %** en las 150 primeras, pero tarda el triple
+  (11 s por foto en un M1 de 8 GB, frente a 3,8 s). Leen bien el nombre grande,
+  pero confunden letras de fantasía y el tipo de vino, y no ven la palabra que
+  separa Crianza de Reserva.
+- **El parecido de imagen (D) es lo que más acierta, pero con trampa.** SigLIP
+  acierta el 58 % con móvil simulado y el 46 % cuando la consulta es otra foto
+  distinta del mismo vino. Encuentra la bodega en el 85-90 % de los casos, pero
+  **3 de cada 4 fallos son otro vino de la misma bodega** (crianza frente a
+  reserva, la misma etiqueta de otra gama). Además, solo puede encontrar el
+  28 % del catálogo que tiene foto.
+- **De paso, un error de la v3**: con algunos textos la puntuación salía NULL y
+  esos candidatos se colocaban los primeros. Arreglado en la migración
+  `20261207150000_identificar_etiqueta_v3_nulos.sql`, con su prueba. Subió B de
+  10 % a 13 % (móvil) y C de 22 % a 29 %.
 
-**Recomendación:** pasar a **C + B**: Claude Haiku 5.5 lee la foto y devuelve
-JSON, y `identificar_etiqueta_v3` busca con esas pistas. Hay que avisar al usuario
-de que la foto sale del dispositivo. Antes de cambiar la app hay que medir C de
-verdad (unos 0,10 $ para las 300 fotos) y probar con 20-30 fotos reales de móvil.
-Tesseract puede quedar como alternativa sin conexión o para quien no quiera
-enviar la foto. D (SigLIP) es buen complemento para acertar la bodega, pero no
-sirve como vía principal. Detalle en «Recomendación».
+**Recomendación:** mantener tesseract en el móvil y pasar a la v3 ya, que es
+gratis y no cambia nada más. Como siguiente paso, probar **Gemma 4 E2B** (o un
+modelo similar) en el propio móvil o en un servidor propio con Ollama, con la
+v3 y sus pistas. Antes de decidir hacen falta 20-30 fotos reales de móvil: las
+de este banco son packshots pequeños y castigan sobre todo al OCR. D (SigLIP)
+sirve para proponer la bodega, no como vía principal. Detalle en
+«Recomendación».
 
 ## Resultados
 
@@ -48,31 +60,65 @@ versiones:
 
 | Vía | Top-1 limpia | Top-3 limpia | Top-1 móvil | Top-3 móvil | Bodega acertada (móvil) | Latencia | Coste/foto | ¿Sale la foto del dispositivo? |
 |---|---|---|---|---|---|---|---|---|
-| A. Tesseract + `identificar_etiqueta` (actual) | 13,3 % | 17,7 % | 6,3 % | 11,7 % | 16,0 % | OCR 0,1-0,5 s en Mac¹ + SQL ~0,13 s | 0 | No (solo el texto) |
-| B. Tesseract + `identificar_etiqueta_v3` | 14,0 % | 22,0 % | 10,0 % | 16,0 % | 24,0 % | OCR igual + SQL ~0,25 s | 0 | No (solo el texto) |
-| C. Haiku 5.5 con visión + v3 con pistas | *pendiente* | | *pendiente* | | | ~1-3 s (estimado) | ~0,0003 $ (estimado²) | **Sí** (a la API de Anthropic) |
-| C, techo (pistas perfectas del catálogo) | 93,7 % | 98,3 % | = | = | 97,7 % | SQL ~0,46 s | — | — |
-| D. SigLIP base (imagen) | —³ | —³ | 58,3 % | 74,0 % | 85-90 %⁴ | 0,17 s embedding + búsqueda | 0 | No si corre en el navegador |
-| D. CLIP ViT-B/32 | —³ | —³ | 40,7 % | 58,0 % | 76 %⁴ | 0,05 s | 0 | Igual |
-| D. DINOv2 small | —³ | —³ | 41,7 % | 56,0 % | 76 %⁴ | 0,08 s | 0 | Igual |
-| D (SigLIP) reordenado con B | — | — | 59,0 % | 75,7 % | 82,3 % | suma de ambas | 0 | No |
+| A. Tesseract + `identificar_etiqueta` (actual) | 13,3 % | 17,7 % | 6,3 % | 11,7 % | 16,0 % | OCR 0,1-0,5 s en Mac¹ + SQL ~0,15 s | 0 | No (solo el texto) |
+| B. Tesseract + `identificar_etiqueta_v3` | 17,0 % | 26,7 % | 13,0 % | 20,7 % | 27,7 % | OCR igual + SQL ~0,25 s | 0 | No (solo el texto) |
+| C. Gemma 4 E2B (Ollama, local) + v3 con pistas | 28,0 % | 44,3 % | 29,3 % | 42,7 % | 58,7 % | 3,8 s (p90 4,4 s) en M1 8 GB² + SQL ~0,4 s | 0 | No si corre en el móvil o en un servidor propio |
+| C. Qwen 3.5 4B (Ollama, local) + v3, 150 fotos³ | — | — | 36,0 % | 49,3 % | 64,0 % | 11,3 s (p90 17,5 s)² | 0 | Igual |
+| C, techo (pistas perfectas del catálogo) | 95,7 % | 99,3 % | = | = | 99,3 % | SQL ~0,46 s | — | — |
+| D. SigLIP base (imagen) | —⁴ | —⁴ | 58,3 % | 74,0 % | 85-90 %⁵ | 0,17 s embedding + búsqueda | 0 | No si corre en el navegador |
+| D. CLIP ViT-B/32 | —⁴ | —⁴ | 40,7 % | 58,0 % | 76 %⁵ | 0,05 s | 0 | Igual |
+| D. DINOv2 small | —⁴ | —⁴ | 41,7 % | 56,0 % | 76 %⁵ | 0,08 s | 0 | Igual |
+| D (SigLIP) reordenado con B | — | — | 59,3 % | 76,3 % | 82,7 % | suma de ambas | 0 | No |
+| D (SigLIP) reordenado con C (Gemma) | — | — | 59,0 % | 76,0 % | 83,7 % | suma de ambas | 0 | No |
 
 Más medidas, para separar la búsqueda del OCR (texto «bodega + nombre» del
 catálogo, sin pistas): A acierta el **82,3 %** (95,7 % en el top-3) y B el
-**79,7 %** (93,7 %). Con texto limpio y sin pistas, B no mejora a A: su ventaja
+**82,0 %** (95,3 %). Con texto limpio y sin pistas, B no mejora a A: su ventaja
 está en las pistas estructuradas y en aguantar mejor las erratas del OCR.
 
 ¹ OCR medido en un Mac con 3 workers. En un móvil de gama media, tesseract.js
 tarda varias veces más (lo que ya se ve en la app: unos segundos).
-² Estimado: imagen reducida a 1.280 px (≈ 1.200-1.600 tokens de entrada a
-0,10 $/M) + ~100-300 de salida a 0,50 $/M ≈ 0,0003 $, unos 0,30 $ por cada
-1.000 fotos. El script mide el coste real por la `usage` de cada respuesta.
-³ Con la foto limpia no se mide: es la misma imagen que está en el índice.
-⁴ Prueba cruzada (abajo).
+² Una foto cada vez, imagen reducida a 896 px, sin «thinking», temperatura 0. En
+un móvil sería más lento; en un servidor con GPU, bastante más rápido.
+³ En las mismas 150 fotos, Gemma acierta el 30,0 % / 41,3 % y SigLIP el
+56,0 % / 72,7 %. Qwen solo se midió en 150 por tiempo (~11 s por foto).
+⁴ Con la foto limpia no se mide: es la misma imagen que está en el índice.
+⁵ Prueba cruzada (abajo).
 
 Con n = 300, el margen de error (95 %) es de unos ±4 puntos en torno al 15 % y
 de ±5,5 en torno al 60 %: las diferencias de 1-2 puntos entre variantes de B son
 ruido.
+
+### C a fondo: modelos de visión gratuitos
+
+`05-llm.mjs` manda cada foto a Ollama (`/api/chat`, en local) y pide un JSON
+`{bodega, nombre, variedades, denominacion, tipo, anada}`. Con Gemma se fija el
+esquema con `format`. Ollama sirve Qwen 3.5 con MLX, que no acepta `format`
+(responde 501), así que a Qwen se le pide el JSON en el prompt y se extrae del
+texto. Ninguno dejó de dar JSON más de 2 veces en 300.
+
+- **Lee mucho más que tesseract**: Gemma devuelve alguna palabra distintiva del
+  vino o la bodega en 221 de 300 fotos de móvil, frente a menos de la mitad con
+  OCR. Pero solo acierta el vino en 86 de esas 221.
+- **Por qué falla cuando lee algo** (135 casos; en 39 el vino está en el top-3):
+  - Duplicados del catálogo: «Macán» en dos bodegas, «RyS Orange Wine»,
+    «Bordón d'Anglade», «Laudum», «Orchidea». No es culpa del escáner.
+  - Gamas de una línea: «Trus» frente a «Trus Roble», «Viña Real Reserva»
+    frente a «Gran Reserva Especial», «Osca Crianza» frente a «Osca Reserva».
+    La palabra que las separa suele estar en letra pequeña, y el modelo no la
+    copia.
+  - Letras mal leídas: «MATARROMA» (Matarromera), «HARTIVILLI» (Martivillí),
+    «Cuevas de Arcos» (Cuevas de Arom), «Lee», «M.V.A».
+  - Tipo equivocado: Gemma acierta el tipo en 197 de 263 casos y llama «tinto» a
+    un Chardonnay. Quitar el tipo de las pistas no cambia el resultado (29,0 %).
+- **Modelo más grande, mejor**: Qwen 3.5 4B saca 6 puntos más que Gemma en las
+  mismas fotos, pero tarda el triple. Con 8 GB de RAM no cabe nada mayor. Un
+  modelo de 8-12 B en un servidor con GPU debería acercarse más al techo.
+- **Coste y privacidad**: 0 € por foto. La foto no sale del equipo donde corre
+  el modelo. Gemma 4 E2B está pensado para móviles (≈ 3 GB cuantizado), pero
+  descargarlo en la app es demasiado para una primera versión. Lo realista es
+  un servidor propio con Ollama, y entonces la foto sí sale del móvil, aunque
+  no a un tercero.
 
 ### D a fondo: parecido de imagen
 
@@ -167,45 +213,46 @@ el vocabulario puede ir a una vista materializada con índice de trigramas.
 
 ## Recomendación
 
-1. **Vía principal: C + B.** Haiku 5.5 con visión devuelve JSON y
-   `identificar_etiqueta_v3` busca con pistas. Con pistas perfectas acierta el
-   93,7 %. Haiku no las dará perfectas, pero suele leer bien la bodega y el
-   nombre grande, que es justo lo que falla con tesseract. Cuesta unos 0,30 $
-   cada 1.000 fotos.
-   - **Privacidad**: la foto sale del dispositivo hacia la API de Anthropic.
-     Hoy solo sale el texto. Hay que decirlo en la pantalla del escáner y en
-     la política de privacidad. Conviene reducir la foto antes de enviarla
-     (1.280 px) y no guardarla.
-   - Necesita una clave de la API en el servidor (server action) y un límite de
-     uso por usuario.
-2. **Tesseract (A/B) como alternativa** sin conexión o para quien no quiera
-   enviar la foto. Si se queda, la v3 aguanta algo mejor las erratas del OCR
-   (+4 puntos con móvil, menos búsquedas vacías), a cambio del doble de tiempo
-   de SQL.
-3. **D (SigLIP), solo como complemento** y más adelante: acierta la bodega el
-   85-90 % de las veces y el vino exacto alrededor del 50 %, pero solo para el
-   28 % del catálogo con foto. Pide pgvector y un modelo de ~95 MB; si corre en
-   el servidor, la foto también sale del dispositivo. Reordenar con texto apenas
-   mejora (59,0 % frente a 58,3 %).
-4. **Consolidar duplicados del catálogo**: son la mayoría de los fallos que
-   quedan cuando el texto es bueno.
+Todo con modelos gratuitos.
+
+1. **Ya: aplicar la v3 y usarla en la app con el texto de tesseract.** Gana 4-7
+   puntos en top-1 y 9 en top-3, con menos búsquedas vacías, a cambio del doble
+   de tiempo de SQL. No cambia la privacidad: solo sale el texto.
+2. **Siguiente: un modelo de visión abierto + v3 con pistas (C).** Gemma 4 E2B
+   dobla el acierto del OCR (29 % frente a 13 % con móvil) y Qwen 3.5 4B lo
+   triplica (36 %), sin pagar nada. Opciones:
+   - **Servidor propio con Ollama** (un Mac mini o una máquina con GPU): lo más
+     sencillo. La foto sale del móvil, pero solo a un equipo nuestro. Con GPU,
+     un modelo de 8-12 B debería pasar del 50 %.
+   - **En el móvil**: Gemma E2B está hecho para eso, pero son unos 3 GB de
+     descarga y varios segundos por foto. Para más adelante.
+   - Hay que decir en la pantalla del escáner a dónde va la foto y no guardarla.
+3. **D (SigLIP) como apoyo**: acierta la bodega el 85-90 % de las veces, pero
+   solo para el 28 % del catálogo con foto. Reordenar con texto apenas mejora
+   (59 % frente a 58 %). Pide pgvector y un modelo de ~95 MB.
+4. **Consolidar duplicados del catálogo**: son buena parte de los fallos de C y
+   la mayoría de los que quedan con pistas perfectas.
+5. **Validar con fotos reales**: 20-30 fotos de móvil de cerca de la etiqueta.
+   Con esas, tesseract debería leer bastante mejor que con estos packshots
+   pequeños, y quizá cambie el orden.
 
 ## Pendiente
 
-- **Medir C**: falta `ANTHROPIC_API_KEY` en `.env.local`, o una sesión de
-  `ant auth login`. Con la clave puesta: `node 05-llm.mjs fotos` y
-  `node 05-llm.mjs movil` (unos 0,10 $ en total), luego `node 03-buscar.mjs c fotos`
-  y `c movil`.
+- **Aplicar en producción** las migraciones `20261207140000_identificar_etiqueta_v3`
+  y `20261207150000_identificar_etiqueta_v3_nulos` con `npm run db:push`. Son
+  funciones nuevas que la app aún no usa.
 - **Fotos reales de móvil**: la versión «móvil» es simulada a partir del
-  packshot. Con 20-30 fotos reales, añadidas como tercera versión (carpeta junto a
-  `fotos/` y `movil/`, con su vino correcto), el resultado sería mucho más fiable, sobre todo para tesseract, que
-  con una foto de cerca de la etiqueta debería leer bastante mejor que con un
-  packshot pequeño.
+  packshot. Con 20-30 fotos reales, añadidas como tercera versión (carpeta junto
+  a `fotos/` y `movil/`, con su vino correcto), el resultado sería mucho más
+  fiable.
+- **Qwen en las 300** y algún modelo mayor en un equipo con más memoria.
 
 ## Cómo repetirlo
 
 Requisitos: `supabase login` hecho (las consultas a producción son de solo
-lectura, con `supabase db query --read-only`) y Node 22+.
+lectura, con `supabase db query --read-only`) y Node 22+. Para la vía C,
+[Ollama](https://ollama.com) con `ollama pull gemma4:e2b-it-qat` (o `qwen3.5:4b`)
+y `ollama serve` en marcha.
 
 ```bash
 cd scripts/escaner-benchmark && npm install
@@ -217,7 +264,9 @@ node oraculo.mjs && node 03-buscar.mjs c oraculo
 node 04-embeddings.mjs siglip         # clip|siglip|dinov2
 node 06-embeddings-analisis.mjs siglip
 node 07-fusion.mjs b-movil d-siglip-movil 0
-node 05-llm.mjs movil                 # vía C (necesita ANTHROPIC_API_KEY)
+node 05-llm.mjs movil --etiqueta gemma                      # vía C con Ollama (gratis, local)
+node 05-llm.mjs movil --modelo qwen3.5:4b --n 150 --etiqueta qwen
+node 03-buscar.mjs c movil gemma
 node analizar.mjs b fotos 30          # fallos con texto leído y resultado
 ```
 
