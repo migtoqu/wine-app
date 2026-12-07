@@ -24,7 +24,8 @@ Decisiones de partida (del usuario): **textos** = resumen propio redactado a par
 | 9.2 | **Decanter World Wine Awards** (resultados) | Medallas y puntos de ~2.000 vinos españoles por edición (2018–2026) | **Apta**; implementada en `scrapers/fuentes/decanter/` (§9.2) |
 | 9.3 | **Wine Spectator Top 100** (lista anual) | Puntos y puesto de los 100 vinos del año, de todo el mundo (1988–2026) | **Apta**: robots.txt sin prohibiciones; las listas van en los ficheros JS públicos de la aplicación (`main.<hash>.js` y un trozo por año). Solo hechos, nunca la nota de cata. Implementada en `scrapers/fuentes/wine-spectator/` |
 | 9.4 | **Wine Anorak** (blog de Jamie Goode) | Reseñas con puntos sobre 100 de ~790 vinos españoles (2019–) | **Apta**: robots.txt solo prohíbe `/wp-admin/`; API pública de WordPress, 2 peticiones. Solo hechos (vino, añada, puntos, autor, título, fecha y enlace), nunca la nota. Implementada en `scrapers/fuentes/wine-anorak/` (§9.4) |
-| 9.2 | Premios Zarcillo, Guía Peñín, Guía Proensa, Decanter WWA, Bacchus | Medallas y puntuaciones | **Aplazadas** o **no aptas** (§9.2) |
+| 9.5 | **Premios Zarcillo** (`premioszarcillo.com`) | Gran Zarcillo de Oro, Zarcillo de Oro y de Plata por edición (2018–) | **Apta**: robots.txt solo prohíbe `/wp-admin/`; PDF públicos de ganadores. Implementada en `scrapers/fuentes/zarcillo/` (§9.5) |
+| 9.2 | Guía Peñín, Guía Proensa, Bacchus | Medallas y puntuaciones | **Aplazadas** o **no aptas** (§9.2) |
 | 5.1 | **C.R. DOCa Rioja** (`riojawine.com`) | ~213 bodegas, ~700 vinos, ~370 experiencias con reserva | **Apta con condiciones** (§5.1) |
 | 5.2 | **D.O. Rueda** (2.ª D.O. recomendada) y **D.O. Navarra** | Bodegas con web; Navarra: bodegas, vinos y experiencias estructurados | **Apta con condiciones** (§5.2) |
 | 5.3 | **C.R. Toro, Cigales, Bierzo, Priorat y Rueda** (ola C) | ≈ 350 bodegas con contacto y municipio; marcas (Toro, Cigales); coordenadas (Bierzo, Priorat); visitable y tienda (Rueda) | **Apta con condiciones**; implementada (§5.3) |
@@ -647,11 +648,20 @@ Más `Accept-Language: es-ES,es;q=0.9`. Usar un email de contacto dedicado del p
 
 ### 9.2 Otras guías y concursos
 
-- **Premios Zarcillo** (`premioszarcillo.com`): robots.txt abierto; el Gran Zarcillo de Oro y los premios especiales están en HTML, pero las medallas de oro y plata solo en PDF por edición. Candidata para una segunda iteración (lector de PDF).
+- **Premios Zarcillo** (`premioszarcillo.com`): implementada (§9.5).
 - **Guía Peñín** (`guiapenin.wine`): robots.txt abierto, pero la puntuación de cada vino está tras registro. Es su producto comercial: **no apta** sin permiso.
 - **Guía Proensa** (`proensa.com`): las fichas de cata se venden (WooCommerce). **No apta**.
 - **Decanter World Wine Awards** (`awards.decanter.com`): aplicación React sobre una API privada (`decanterresultsapi.decanter.com`) sin robots.txt. Usarla sería rastrear una API no publicada: **aplazada** hasta que haya un listado público o permiso.
 - **Concurso Bacchus** (`bacchus.es`): el dominio está a la venta; habrá que localizar la nueva web.
+
+### 9.5 Premios Zarcillo (`premioszarcillo.com`) — apta
+
+- **robots.txt (2026-12-07):** solo `Disallow: /wp-admin/`.
+- **Qué se lee:** las páginas públicas `/gran-zarcillo-de-oro/` y `/zarcillo-oro-plata/` y los PDF que enlazan, uno por edición y medalla (Gran Zarcillo de Oro, Zarcillo de Oro, Zarcillo de Plata). Desde 2018 son tablas: marca, añada, bodega, grupo (categoría), D.O. y, hasta 2021, país. Se leen con pdf.js (texto con posición): las añadas anclan las filas y las cabeceras dan las columnas; hay PDF con celdas en varias líneas, palabras sueltas justificadas y dos capas de texto superpuestas.
+- **Qué no se lee:** 2013 y 2015 (escaneos o fichas sin estructura de tabla).
+- **Edición:** el año del nombre del fichero; si no lo lleva, «Edición AAAA» de su tarjeta o el año de subida.
+- **Emparejamiento y guardado:** como Decanter (`lib/premios.ts`): un Gran Zarcillo de Oro puede crear la bodega; fuera de España solo lo destacado y lo que ya está en el catálogo. Un vino con Gran Zarcillo sale también entre los oros: se guarda una vez, con la medalla más alta.
+- **Ritmo:** unas 15 peticiones la carga histórica, a 5 s; mensual el día 19 (dos últimas ediciones).
 
 ### 9.2 Decanter World Wine Awards (`awards.decanter.com`) — apta
 

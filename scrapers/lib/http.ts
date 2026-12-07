@@ -34,6 +34,8 @@ export interface Respuesta {
   texto: string;
   /** Cabeceras de la respuesta (X-Robots-Tag, X-WP-TotalPages, Content-Type…). */
   cabeceras?: Headers;
+  /** Cuerpo tal cual (para PDF y otros binarios). */
+  bytes?: Uint8Array;
 }
 
 export interface OpcionesGet {
@@ -169,7 +171,8 @@ export class ClienteHttp {
       throw new Reintentable(`GET ${url} → HTTP ${res.status}`);
     }
     try {
-      return { url: res.url || url, status: res.status, texto: decodificarCuerpo(await res.arrayBuffer()), cabeceras: res.headers };
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      return { url: res.url || url, status: res.status, texto: decodificarCuerpo(bytes), cabeceras: res.headers, bytes };
     } catch (e) {
       throw new Reintentable(`GET ${url}: cuerpo incompleto: ${(e as Error).message}`);
     }
