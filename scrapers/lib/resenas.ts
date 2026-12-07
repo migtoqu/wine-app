@@ -9,7 +9,7 @@ import { sinError, type ClienteDb } from "./db.ts";
 import type { Contadores } from "./ejecucion.ts";
 import type { Log } from "./log.ts";
 import { tipoDeNombre, type EmparejadorPremios, type PremioLeido } from "./premios.ts";
-import { limpiarEspacios } from "./texto.ts";
+import { claveTexto, limpiarEspacios } from "./texto.ts";
 
 /** Una reseña tal como la da el medio, ya normalizada. */
 export interface ResenaExterna {
@@ -39,6 +39,32 @@ export interface EmparejamientoResena {
   productor: string | null;
 }
 
+/** Nombres del catálogo con los que comprobar que una reseña es de verdad de ese vino. */
+export interface NombresCatalogo {
+  /** Nombre y nombres anteriores (alias) de cada vino. */
+  vino: Map<string, string[]>;
+  /** Nombre, marcas y nombres alternativos (razón social…) de cada bodega. */
+  bodega: Map<string, string[]>;
+}
+
+// Palabras que el medio añade sin que nombren otro vino: tipo de bodega, crianza, «parcela», «finca»…
+const RELLENO = new Set([
+  "bodega", "bodegas", "celler", "cellers", "cava", "cavas", "vinos", "parcela", "paraje", "finca", "roble",
+  "crianza", "reserva", "gran", "vino", "tierra", "doca", "the", "and", "del", "las", "los",
+]);
+
+const palabras = (s: string) => claveTexto(s).split(" ").filter((p) => p.length >= 3);
+
+/**
+ * ¿Cada palabra de la reseña sale en el nombre del vino, en el de su bodega o en la región, o es
+ * relleno? Evita dar por bueno un vino por la cola del nombre: «Can Sumoi Xarel.lo» no es el
+ * «Mont-Rubí Xarel·lo», ni «Lustau Anniversario 125 Añada» el «Añada» de Lustau.
+ */
+export function palabrasExplicadas(nombre: string, region: string | null, vino: string[], bodega: string[]): boolean {
+  const conocidas = new Set([...vino, ...bodega, region ?? ""].flatMap(palabras));
+  return palabras(nombre).every((p) => conocidas.has(p) || RELLENO.has(p));
+}
+
 /** Palabras que como mucho puede tener el productor delante del vino. */
 const MAX_PRODUCTOR = 4;
 
@@ -47,7 +73,11 @@ const MAX_PRODUCTOR = 4;
  * vino el resto o el nombre entero). Gana el vino con más confianza; un empate entre vinos
  * distintos no se resuelve (pendiente).
  */
-export function emparejarResena(emp: EmparejadorPremios, r: Pick<ResenaExterna, "nombre" | "anio" | "region" | "idExterno" | "url">): EmparejamientoResena {
+export function emparejarResena(
+  emp: EmparejadorPremios,
+  nombres: NombresCatalogo,
+  r: Pick<ResenaExterna, "nombre" | "anio" | "region" | "idExterno" | "url">,
+): EmparejamientoResena {
   const palabras = limpiarEspacios(r.nombre).split(" ");
   const intentos: { productor: string | null; nombre: string }[] = [];
   for (let k = 1; k <= Math.min(MAX_PRODUCTOR, palabras.length - 1); k++) {
@@ -67,6 +97,12 @@ export function emparejarResena(emp: EmparejadorPremios, r: Pick<ResenaExterna, 
     };
     const res = emp.emparejar(p);
     if (res.estado === "emparejado" && res.vinoId) {
+      const bodegaId = res.bodegaId ?? emp.bodegaDelVino(res.vinoId);
+      const ok = palabrasExplicadas(r.nombre, r.region, nombres.vino.get(res.vinoId) ?? [], (bodegaId && nombres.bodega.get(bodegaId)) || []);
+      if (!ok) {
+        motivoFallo = "nombre con palabras que no son de ese vino";
+        continue;
+      }
       const previo = aciertos.get(res.vinoId);
       if (!previo || res.confianza > previo.confianza) {
         aciertos.set(res.vinoId, { confianza: res.confianza, motivo: res.motivo, productor: i.productor });
@@ -94,7 +130,6 @@ interface ResenaPrevia {
 /** Guarda las reseñas de una fuente: alta de las nuevas, vínculo de las pendientes que ya se reconocen. */
 export class GuardadoResenas {
   private previas = new Map<string, ResenaPrevia>();
-  private vinosVivos = new Set<string>();
   readonly resumen = { leidas: 0, conVino: 0, pendientes: 0, nuevas: 0 };
 
   private db: ClienteDb;
@@ -109,8 +144,7 @@ export class GuardadoResenas {
     this.contadores = contadores;
   }
 
-  async preparar(vinos: Iterable<string>) {
-    for (const v of vinos) this.vinosVivos.add(v);
+  async preparar() {
     for (let d = 0; ; d += 1000) {
       const filas = sinError(
         await this.db.from("resenas_externas").select("id, id_externo, vino_id")
@@ -128,16 +162,16 @@ export class GuardadoResenas {
     const ahora = new Date().toISOString();
     const filas = lote.map(({ r, e }) => {
       const previa = this.previas.get(r.idExterno);
-      // Si ya no se reconoce, se conserva el vínculo anterior mientras el vino exista.
-      const anterior = previa?.vino_id && this.vinosVivos.has(previa.vino_id) ? previa.vino_id : null;
-      const vinoId = e.vinoId ?? anterior;
+      // El vínculo se recalcula en cada ejecución (el catálogo cambia y el emparejamiento mejora);
+      // lo que el admin decide (ocultar) va en `oculto_admin`, que aquí no se toca.
+      const vinoId = e.vinoId;
       this.resumen.leidas++;
       if (vinoId) this.resumen.conVino++;
       else this.resumen.pendientes++;
       if (!previa) {
         this.resumen.nuevas++;
         this.contadores.nuevos++;
-      } else if (!previa.vino_id && vinoId) this.contadores.actualizados++;
+      } else if (previa.vino_id !== vinoId) this.contadores.actualizados++;
       else this.contadores.sinCambios++;
       return {
         fuente_id: this.fuenteId,
@@ -152,7 +186,7 @@ export class GuardadoResenas {
         escala_max: r.escala,
         url: r.url,
         fecha: r.fecha,
-        motivo: e.vinoId ? e.motivo : anterior ? "vínculo anterior" : e.motivo,
+        motivo: e.motivo,
         confianza: e.vinoId ? e.confianza : null,
         visto_por_ultima_vez: ahora,
       };

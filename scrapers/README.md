@@ -387,7 +387,8 @@ Críticas de otros medios sobre un vino (migración `20261207155544_resenas_exte
 
 - Solo hechos: medio, autor, título y fecha del artículo, vino tal como lo nombra, añada, puntos y enlace. Nunca la nota de cata (`extracto` queda para fuentes de licencia abierta o con permiso).
 - `emparejarResena`: el medio pone productor y vino juntos («Torres Mas La Plana»); prueba como productor las 1–4 primeras palabras con `EmparejadorPremios` y se queda el vino con más confianza. Nunca crea bodegas ni vinos.
-- Las pendientes (sin `vino_id`) no se muestran y se reintentan en cada ejecución; un vínculo anterior se conserva mientras el vino exista. `oculto_admin` lo decide el admin (ficha del vino en el admin) y ningún scraper lo toca. En una fusión de vinos, un trigger pasa las reseñas al superviviente.
+- Para no dar por bueno un vino por la cola del nombre («Can Sumoi Xarel.lo» ≠ «Mont-Rubí Xarel·lo»), cada palabra de la reseña tiene que salir en el nombre del vino, en el de su bodega (o sus marcas y nombres alternativos) o en la región, o ser relleno («parcela», «finca», «crianza»…).
+- Las pendientes (sin `vino_id`) no se muestran; el vínculo se recalcula en cada ejecución. `oculto_admin` lo decide el admin (ficha del vino en el admin) y ningún scraper lo toca. En una fusión de vinos, un trigger pasa las reseñas al superviviente.
 
 ```bash
 node scrapers/cli.ts wine-anorak --dry-run --bodegas catalogo.json --verbose
