@@ -14,6 +14,8 @@ export const dormir = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)
 export class LimitadorPorHost {
   private colas = new Map<string, Promise<unknown>>();
   private ultimaPeticion = new Map<string, number>();
+  /** Pausa mínima por host (el `Crawl-delay` de su robots.txt). */
+  private minimos = new Map<string, number>();
   private opciones: Required<OpcionesLimitador>;
 
   constructor(opciones: OpcionesLimitador) {
@@ -26,6 +28,11 @@ export class LimitadorPorHost {
     return Math.round(minMs + (maxMs - minMs) * aleatorio());
   }
 
+  /** Fija la pausa mínima entre peticiones a un host (nunca por debajo del ritmo general). */
+  fijarPausaMinima(host: string, ms: number): void {
+    this.minimos.set(host, ms);
+  }
+
   /** Ejecuta `tarea` cuando le toque en la cola del host. */
   ejecutar<T>(host: string, tarea: () => Promise<T>): Promise<T> {
     const previa = this.colas.get(host) ?? Promise.resolve();
@@ -35,7 +42,7 @@ export class LimitadorPorHost {
         const { ahora, dormir } = this.opciones;
         const ultima = this.ultimaPeticion.get(host);
         if (ultima !== undefined) {
-          const espera = ultima + this.siguientePausa() - ahora();
+          const espera = ultima + Math.max(this.siguientePausa(), this.minimos.get(host) ?? 0) - ahora();
           if (espera > 0) await dormir(espera);
         }
         try {

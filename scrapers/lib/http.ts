@@ -3,7 +3,7 @@
 // inmediata ante 403/429 (no se insiste ni se cambia de UA).
 import type { Log } from "./log.ts";
 import { dormir, LimitadorPorHost } from "./rate-limit.ts";
-import { permitido, RobotsDenegado, robotsDesdeRespuesta, type Robots } from "./robots.ts";
+import { permitido, RobotsDenegado, robotsDesdeRespuesta, tokenUserAgent, type Robots } from "./robots.ts";
 
 export const USER_AGENT =
   "wine-app-bot/0.1 (+https://github.com/migtoqu/wine-app; contacto: https://github.com/migtoqu/wine-app/issues)";
@@ -95,7 +95,16 @@ export class ClienteHttp {
       r = this.pedir(url).then((res) => {
         this.log.info(`robots.txt de ${origen}: HTTP ${res.status}`);
         if (res.status >= 200 && res.status < 300) this.textosRobots.set(origen, res.texto);
-        return robotsDesdeRespuesta(url, res.status, res.texto);
+        const robots = robotsDesdeRespuesta(url, res.status, res.texto);
+        // Se respeta el Crawl-delay (en segundos), con un tope de 30 s para que una cifra absurda
+        // no deje la ejecución colgada.
+        const retardo = robots.getCrawlDelay(tokenUserAgent(this.userAgent));
+        if (retardo && retardo > 0) {
+          const ms = Math.min(retardo, 30) * 1000;
+          this.limitador.fijarPausaMinima(new URL(origen).host, ms);
+          this.log.info(`robots.txt de ${origen}: Crawl-delay ${retardo} s`);
+        }
+        return robots;
       });
       this.robots.set(origen, r);
     }

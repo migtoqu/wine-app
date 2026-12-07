@@ -25,6 +25,8 @@ import * as jumilla from "./jumilla.ts";
 import * as laMancha from "./la-mancha.ts";
 import * as leon from "./leon.ts";
 import * as monterrei from "./monterrei.ts";
+import * as montillaMoriles from "./montilla-moriles.ts";
+import * as montsant from "./montsant.ts";
 import * as penedes from "./penedes.ts";
 import * as priorat from "./priorat.ts";
 import * as riberaGuadiana from "./ribera-guadiana.ts";
@@ -306,7 +308,7 @@ describe("núcleo común", () => {
   });
 
   it("todas las definiciones: slug cr-*, D.O. y robots", () => {
-    expect(Object.keys(CONSEJOS)).toEqual(["consejo-toro", "consejo-cigales", "consejo-bierzo", "consejo-priorat", "consejo-rueda", "consejo-penedes", "consejo-jerez", "consejo-ribeiro", "consejo-cava", "consejo-la-mancha", "consejo-jumilla", "consejo-somontano", "consejo-emporda", "consejo-ribera-guadiana", "consejo-calatayud", "consejo-alicante", "consejo-costers-segre", "consejo-monterrei", "consejo-bullas", "consejo-arlanza", "consejo-leon", "consejo-yecla", "consejo-binissalem", "consejo-carinena"]);
+    expect(Object.keys(CONSEJOS)).toEqual(["consejo-toro", "consejo-cigales", "consejo-bierzo", "consejo-priorat", "consejo-rueda", "consejo-penedes", "consejo-jerez", "consejo-ribeiro", "consejo-cava", "consejo-la-mancha", "consejo-jumilla", "consejo-somontano", "consejo-emporda", "consejo-ribera-guadiana", "consejo-calatayud", "consejo-alicante", "consejo-costers-segre", "consejo-monterrei", "consejo-bullas", "consejo-arlanza", "consejo-leon", "consejo-yecla", "consejo-binissalem", "consejo-carinena", "consejo-montsant", "consejo-montilla-moriles"]);
     for (const def of Object.values(CONSEJOS)) {
       expect(def.slug).toMatch(/^cr-[a-z]+(?:-[a-z]+)*$/);
       expect(def.denominacion.slug).toMatch(/^[a-z]+(?:-[a-z]+)*$/);
@@ -861,5 +863,61 @@ describe("Cariñena: cabecera con municipio y botón de enoturismo", () => {
 
   it("dirección sin el municipio repetido", () => {
     expect(carinena.partirDireccion("Ctra. Valencia km 45,700 Cariñena 50400 (Zaragoza)", "Cariñena")).toEqual({ direccion: "Ctra. Valencia km 45,700", cp: "50400" });
+  });
+});
+
+describe("Montsant: fichas en catalán del sitemap", () => {
+  it("solo las URLs /celler/<slug>/ sin las copias /es/ y /en/ ni el archivo", () => {
+    const xml = ["/celler/", "/en/celler/acustic-celler-3/", "/es/celler/acustic-celler-3/", "/celler/acustic-celler/", "/celler/acustic-celler/"]
+      .map((r) => `<url><loc>https://www.domontsant.com${r}</loc></url>`).join("");
+    expect(montsant.fichasDeSitemap(xml)).toEqual([{ url: "https://www.domontsant.com/celler/acustic-celler/", datos: { id_externo: "slug:acustic-celler" } }]);
+  });
+
+  it("dirección con CP, email del título del enlace, teléfono y web", () => {
+    const f = montsant.parsearFicha(fixture("montsant-el-molar.html"), { url: "https://www.domontsant.com/celler/celler-cooperatiu-el-molar/", datos: {} });
+    expect(f).toMatchObject({
+      nombre: "Celler Cooperatiu El Molar", id_externo: "slug:celler-cooperatiu-el-molar", direccion: "C/Afores s/n", codigo_postal: "43736",
+      municipio: "El Molar", telefono: "625220789", email: "coopelmolar@gmail.com", web: "https://cooperativaelmolar.com/",
+    });
+    expect(normalizarBodega(f, montsant.consejoMontsant).campos).toMatchObject({ provincia: "Tarragona" });
+  });
+
+  it("partir direcciones", () => {
+    expect(montsant.partirDireccion("Pl. Major 1, 43730 Falset")).toEqual({ direccion: "Pl. Major 1", cp: "43730", municipio: "Falset" });
+    expect(montsant.partirDireccion("Ctra. T-710, km 2, 43737 Gratallops (Tarragona)")).toEqual({ direccion: "Ctra. T-710, km 2", cp: "43737", municipio: "Gratallops" });
+    expect(montsant.partirDireccion("Mas de l'Hereu")).toEqual({ direccion: "Mas de l'Hereu", cp: null, municipio: null });
+  });
+});
+
+describe("Montilla-Moriles: fichas del sitemap del directorio", () => {
+  it("solo las fichas en español", () => {
+    const xml = ["/en/wineries/listing/bodegas-listado/robles-wineries/", "/bodegas/listado/bodegas-listado/bodegas-robles/"]
+      .map((r) => `<url><loc>https://www.montillamoriles.es${r}</loc></url>`).join("");
+    expect(montillaMoriles.fichasDeSitemap(xml).map((e) => e.url)).toEqual(["https://www.montillamoriles.es/bodegas/listado/bodegas-listado/bodegas-robles/"]);
+  });
+
+  it("campos, coordenadas y visitas", () => {
+    const f = montillaMoriles.parsearFicha(fixture("montilla-moriles-perez-barquero.html"), { url: "https://www.montillamoriles.es/bodegas/listado/bodegas-listado/bodegas-perez-barquero/", datos: {} });
+    expect(f).toMatchObject({
+      nombre: "Bodegas Perez Barquero", direccion: "Avda. Andalucía, 27", codigo_postal: "14550", municipio: "Montilla",
+      telefono: "957650500", email: "info@perezbarquero.com", enoturismo: true, ubicacion: { lat: 37.580048, lng: -4.649333 },
+    });
+    expect(normalizarBodega(f!, montillaMoriles.consejoMontillaMoriles).campos).toMatchObject({ provincia: "Córdoba" });
+    const vinagre = fixture("montilla-moriles-perez-barquero.html").replace(/Bodegas Perez Barquero/g, "Unico Vinagres y Salsas");
+    expect(montillaMoriles.parsearFicha(vinagre, { url: "u", datos: {} })).toBeNull();
+  });
+
+  it("partir direcciones: municipio pegado a la calle, CP erróneo y apartados", () => {
+    expect(montillaMoriles.partirDireccion("Ctra. Córdoba-Málaga, N-331 km 47'5 Montilla 14550 Córdoba"))
+      .toEqual({ direccion: "Ctra. Córdoba-Málaga, N-331 km 47'5", cp: "14550", municipio: "Montilla", provincia: "Córdoba" });
+    expect(montillaMoriles.partirDireccion("Avda. Antonio Sánchez, 4 Aguilar de la Frontera 14920 Córdoba"))
+      .toMatchObject({ direccion: "Avda. Antonio Sánchez, 4", cp: "14920", municipio: "Aguilar de la Frontera" });
+    expect(montillaMoriles.partirDireccion("Ctra. Moriles-Aguilar de la Frontera Moriles 15510 Córdoba"))
+      .toMatchObject({ direccion: "Ctra. Moriles-Aguilar de la Frontera", cp: null, municipio: "Moriles" });
+    expect(montillaMoriles.partirDireccion("Baena, 25 DOÑA MENCIA 14860 Córdoba")).toMatchObject({ direccion: "Baena, 25", municipio: "Doña Mencía" });
+    expect(montillaMoriles.partirDireccion("Apartado, 148 Lucena 14900 Córdoba")).toMatchObject({ direccion: null, cp: "14900", municipio: "Lucena" });
+    expect(montillaMoriles.partirDireccion("Calvario, 6 Montalbán")).toEqual({ direccion: "Calvario, 6", cp: null, municipio: "Montalbán de Córdoba", provincia: "Córdoba" });
+    expect(montillaMoriles.partirDireccion("A-92 KM 132 FINCA VISTA HERMOSA Fuente Piedra 29520 Málaga"))
+      .toMatchObject({ cp: "29520", municipio: null, provincia: "Málaga" });
   });
 });
