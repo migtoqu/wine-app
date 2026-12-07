@@ -876,7 +876,7 @@ const es = {
     nativeCamera: "Usar la cámara del móvil",
     preview: "Foto de la etiqueta",
     loadingModel: "Preparando el lector… {pct} %",
-    loadingModelFirst: "La primera vez descarga unos 16 MB",
+    loadingModelFirst: "La primera vez descarga unos 90 MB (mejor con wifi)",
     reading: "Leyendo la etiqueta…",
     searching: "Buscando en el catálogo…",
     tryAgain: "Volver a intentarlo",

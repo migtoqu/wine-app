@@ -209,6 +209,50 @@ por vino.
   el móvil a la primera. En el servidor la foto saldría del dispositivo, como
   en C.
 
+### Texto + imagen: las dos vías a la vez (lo que usa la app)
+
+Buscar por texto (PaddleOCR + v3) y por imagen (SigLIP) a la vez y enseñar los
+candidatos de las dos suma mucho: fallan en fotos distintas. Para el móvil, la
+versión **q4** de SigLIP (63 MB) pierde poco frente a fp32 (el índice del
+catálogo se calcula en fp32 en el servidor):
+
+| Modelo de la consulta | Top-1 | Top-3 | Tamaño |
+|---|---|---|---|
+| SigLIP fp32 | 58,3 % | 74,0 % | 372 MB |
+| SigLIP fp16 | 58,3 % | 74,0 % | 186 MB |
+| SigLIP q8 | 56,3 % | 70,3 % | 94 MB |
+| **SigLIP q4** | **55,3 %** | **70,7 %** | **63 MB** |
+| DINOv2 small q8 | 39,7 % | 54,3 % | 24 MB |
+
+Cómo juntar las dos listas (300 fotos de móvil; «en 6» = el vino correcto
+está entre las 6 primeras tarjetas):
+
+| Orden | 1.º | En 3 | En 6 |
+|---|---|---|---|
+| Solo texto | 28,0 % | 39,3 % | 45,7 % |
+| Intercalar empezando por el texto | 40,0 % | 73,7 % | 83,0 % |
+| Intercalar empezando por la imagen | 55,3 % | 75,0 % | 82,7 % |
+| **Primero los que salen por las dos; luego intercalar, empezando por el texto si su puntuación es ≥ 3 y por la imagen si no** | **56,7 %** | **75,7 %** | **83,0 %** |
+
+Es lo que hace la app (`src/lib/identificar/combinar.ts`). Las cifras de la
+imagen son optimistas (la foto de prueba sale de la del catálogo y solo el
+28 % de los vinos tiene foto): por eso, con una lectura clara del texto,
+manda el texto. La similitud de la imagen no separa bien aciertos de fallos
+(mediana 0,79 frente a 0,76), así que no se usa como umbral.
+
+Montaje:
+- **Catálogo**: `scripts/embeddings-imagenes` calcula el embedding fp32 de cada
+  foto de botella y lo guarda en `imagenes_embeddings` (pgvector, índice HNSW).
+  Lo lanza un workflow semanal que solo calcula las fotos nuevas o con otra URL.
+- **Móvil**: `src/lib/identificar/imagen.ts` corre SigLIP q4 con
+  onnxruntime-web (el mismo núcleo WASM que PaddleOCR). El modelo se descarga
+  de Hugging Face (revisión fija) y se guarda en Cache Storage. Comprobado: el
+  embedding del navegador de una foto de prueba pone su vino el primero entre
+  las 4.647 fotos del índice.
+- **Servidor**: `identificar_por_imagen` (un resultado por vino, su foto más
+  parecida) y la acción del escáner busca por las dos vías en paralelo; si
+  una falla, sigue con la otra.
+
 ## Casos de fallo típicos
 
 Del OCR (A y B), con diferencia los más frecuentes:
@@ -289,9 +333,9 @@ Todo con modelos gratuitos.
    - **En el móvil**: Gemma E2B está hecho para eso, pero son unos 3 GB de
      descarga y varios segundos por foto. Para más adelante.
    - Hay que decir en la pantalla del escáner a dónde va la foto y no guardarla.
-4. **D (SigLIP) como apoyo**: acierta la bodega el 85-90 % de las veces, pero
-   solo para el 28 % del catálogo con foto. Reordenar con texto apenas mejora
-   (59 % frente a 58 %). Pide pgvector y un modelo de ~95 MB.
+4. **Hecho: D (SigLIP q4) en paralelo con el texto**, con las tarjetas de las
+   dos vías juntas (ver «Texto + imagen»). La primera vez descarga unos 90 MB
+   en total.
 5. **Consolidar duplicados del catálogo**: son buena parte de los fallos de C y
    la mayoría de los que quedan con pistas perfectas.
 6. **Validar con fotos reales**: 20-30 fotos de móvil de cerca de la etiqueta.
@@ -303,6 +347,9 @@ Todo con modelos gratuitos.
 - **PaddleOCR ya está en la app** (`src/lib/identificar/lector.ts`, solo WASM, con
   modelos y núcleo servidos desde `/vendor`). Falta medir el tiempo en un móvil
   real y, si va lento, pasarlo a un Web Worker.
+- **Búsqueda por imagen en la app**: medir en un móvil real cuánto tarda y
+  cuánto acierta con fotos de verdad (y con vinos sin foto en el catálogo).
+  Cuantos más vinos tengan foto, más ayuda.
 - **Fotos reales de móvil**: la versión «móvil» es simulada a partir del
   packshot. Con 20-30 fotos reales, añadidas como tercera versión (carpeta junto
   a `fotos/` y `movil/`, con su vino correcto), el resultado sería mucho más
@@ -331,6 +378,7 @@ node 05-llm.mjs movil --modelo qwen3.5:4b --n 150 --etiqueta qwen
 node 03-buscar.mjs c movil gemma
 node 08-paddle.mjs movil --modelo latin --conf 0.3 --estrategia per-box   # OCR con PaddleOCR
 node 03-buscar.mjs b movil paddle-latin-c0.3-per-box
+node 04-embeddings.mjs siglip --dtype q4    # consulta con el modelo del móvil
 node analizar.mjs b fotos 30          # fallos con texto leído y resultado
 ```
 

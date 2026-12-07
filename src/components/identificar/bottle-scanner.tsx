@@ -10,13 +10,15 @@ import type { Dictionary } from "@/i18n/dictionaries/es";
 import { localePath, type Locale } from "@/i18n/config";
 import { identificarEtiqueta, type Coincidencia, type IdentificarResultado } from "@/lib/identificar/actions";
 import { limpiarTextoOcr, textoBuscable } from "@/lib/identificar/etiqueta";
+import type { BuscadorImagen } from "@/lib/identificar/imagen";
 import type { Lector } from "@/lib/identificar/lector";
 import { cn } from "@/lib/cn";
 
 // Escáner de botellas. La cámara se abre dentro de la app (getUserMedia, la
 // trasera) con un recuadro donde encajar la etiqueta; al disparar se recorta
-// la imagen a ese recuadro y PaddleOCR la lee aquí mismo (onnxruntime-web en
-// WebAssembly; núcleo y modelos servidos desde /vendor, ver lector.ts). Solo el texto va al
+// la imagen a ese recuadro y aquí mismo se lee el texto (PaddleOCR, ver
+// lector.ts) y se calcula su «huella» de imagen (SigLIP, ver imagen.ts). El
+// servidor busca por las dos vías y junta los candidatos. Solo el texto va al
 // servidor, que lo cruza con el catálogo. El texto leído no se enseña: el
 // usuario solo ve las botellas candidatas.
 //
@@ -97,6 +99,10 @@ function rectanguloDelMarco(video: HTMLVideoElement, marco: HTMLElement) {
   return { x, y, w, h };
 }
 
+type Modelos = { lector: Lector | null; imagen: BuscadorImagen | null };
+// Parte del progreso de carga que corresponde al lector de texto (por tamaño).
+const PESO_LECTOR = 0.2;
+
 type Guardado = { t: number; foto: string; resultado: Resultado };
 
 function leerGuardado(): Guardado | null {
@@ -131,7 +137,7 @@ export function BottleScanner({ lang, labels }: { lang: Locale; labels: BottleSc
   const streamRef = useRef<MediaStream | null>(null);
   const galeriaRef = useRef<HTMLInputElement>(null);
   const nativaRef = useRef<HTMLInputElement>(null);
-  const lectorRef = useRef<Promise<Lector> | null>(null);
+  const modelosRef = useRef<Promise<Modelos> | null>(null);
   // Cada intento lleva un número: si se cierra o se repite, los resultados
   // del intento anterior se descartan.
   const intentoRef = useRef(0);
@@ -143,36 +149,54 @@ export function BottleScanner({ lang, labels }: { lang: Locale; labels: BottleSc
     setLinterna({ disponible: false, encendida: false });
   }, []);
 
-  // Un solo lector por visita; todo se cierra al salir de la página.
+  // Un solo juego de modelos por visita; todo se cierra al salir de la página.
   useEffect(() => {
     return () => {
       pararCamara();
-      const l = lectorRef.current;
-      lectorRef.current = null;
-      void l?.then((lector) => lector.cerrar()).catch(() => {});
+      const m = modelosRef.current;
+      modelosRef.current = null;
+      void m
+        ?.then(({ lector, imagen }) => Promise.all([lector?.cerrar(), imagen?.cerrar()]))
+        .catch(() => {});
     };
   }, [pararCamara]);
 
-  const obtenerLector = useCallback((): Promise<Lector> => {
-    if (!lectorRef.current) {
-      lectorRef.current = import("@/lib/identificar/lector").then(({ crearLector }) =>
-        crearLector((p) =>
-          setEscena((e) => (e.modo === "procesando" && e.paso === "modelo" ? { ...e, pct: pct(p) } : e)),
-        ),
-      );
-      // Si falla la carga, se podrá reintentar.
-      lectorRef.current.catch(() => {
-        lectorRef.current = null;
+  // Los dos modelos a la vez, con un solo progreso (pesan unos 12 y 63 MB).
+  // Si uno no carga, se sigue con el otro; si no carga ninguno, es un error
+  // y se podrá reintentar.
+  const obtenerModelos = useCallback((): Promise<Modelos> => {
+    if (!modelosRef.current) {
+      const prog = [0, 0];
+      const avisar = (i: number) => (p: number) => {
+        prog[i] = p;
+        const total = prog[0] * PESO_LECTOR + prog[1] * (1 - PESO_LECTOR);
+        setEscena((e) => (e.modo === "procesando" && e.paso === "modelo" ? { ...e, pct: pct(total) } : e));
+      };
+      modelosRef.current = Promise.allSettled([
+        import("@/lib/identificar/lector").then(({ crearLector }) => crearLector(avisar(0))),
+        import("@/lib/identificar/imagen").then(({ crearBuscadorImagen }) => crearBuscadorImagen(avisar(1))),
+      ]).then(([l, i]) => {
+        if (l.status === "rejected") console.error("lector", l.reason);
+        if (i.status === "rejected") console.error("imagen", i.reason);
+        const m = {
+          lector: l.status === "fulfilled" ? l.value : null,
+          imagen: i.status === "fulfilled" ? i.value : null,
+        };
+        if (!m.lector && !m.imagen) throw new Error("sin modelos");
+        return m;
+      });
+      modelosRef.current.catch(() => {
+        modelosRef.current = null;
       });
     }
-    return lectorRef.current;
+    return modelosRef.current;
   }, []);
 
   const abrirCamara = useCallback(async () => {
     intentoRef.current++;
     setEscena({ modo: "vivo", camara: "abriendo" });
     // El lector se va preparando mientras se encuadra.
-    void obtenerLector().catch(() => {});
+    void obtenerModelos().catch(() => {});
     if (!navigator.mediaDevices?.getUserMedia) {
       setEscena({ modo: "cerrada" });
       setPagina({ tipo: "inicio", aviso: "no-disponible" });
@@ -211,7 +235,7 @@ export function BottleScanner({ lang, labels }: { lang: Locale; labels: BottleSc
         aviso: nombre === "NotAllowedError" || nombre === "SecurityError" ? "denegada" : "no-disponible",
       });
     }
-  }, [obtenerLector, pararCamara]);
+  }, [obtenerModelos, pararCamara]);
 
   const cerrar = useCallback(() => {
     intentoRef.current++;
@@ -256,28 +280,28 @@ export function BottleScanner({ lang, labels }: { lang: Locale; labels: BottleSc
     };
 
     setEscena({ modo: "procesando", foto, paso: "modelo", pct: 0 });
-    let lector: Lector;
+    let modelos: Modelos;
     try {
-      lector = await obtenerLector();
+      modelos = await obtenerModelos();
     } catch {
       return fallo("ocr");
     }
     if (!vigente()) return;
 
-    let leido: string;
-    try {
-      setEscena({ modo: "procesando", foto, paso: "leyendo", pct: 0 });
-      leido = limpiarTextoOcr(await lector.leer(ocr));
-    } catch {
-      return fallo("ocr");
-    }
+    // Las dos lecturas; si una falla, se busca con la otra.
+    setEscena({ modo: "procesando", foto, paso: "leyendo", pct: 0 });
+    const leido = await (modelos.lector?.leer(ocr) ?? Promise.resolve(""))
+      .then(limpiarTextoOcr)
+      .catch(() => "");
     if (!vigente()) return;
-    if (!textoBuscable(leido)) return fallo("empty");
+    const huella = await (modelos.imagen?.embedding(ocr) ?? Promise.resolve(null)).catch(() => null);
+    if (!vigente()) return;
+    if (!textoBuscable(leido) && !huella) return fallo(modelos.lector ? "empty" : "ocr");
 
     setEscena({ modo: "procesando", foto, paso: "buscando", pct: 100 });
     let r: IdentificarResultado;
     try {
-      r = await identificarEtiqueta(leido);
+      r = await identificarEtiqueta(leido, huella ?? undefined);
     } catch {
       return fallo("generic");
     }

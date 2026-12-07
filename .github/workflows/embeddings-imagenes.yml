@@ -1,0 +1,58 @@
+name: Embeddings de fotos (escáner)
+
+# Embeddings SigLIP de las fotos de botella para la búsqueda por imagen del
+# escáner (scripts/embeddings-imagenes). Solo calcula las que faltan o cuya
+# URL ha cambiado. Semanal, lunes 06:23 UTC: después del comprobador de
+# enlaces del domingo. Nunca en pull requests.
+on:
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry-run: calcula pero no escribe en la BD"
+        type: boolean
+        default: false
+      limite:
+        description: "Máximo de fotos a calcular (vacío = todas las pendientes)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: embeddings-imagenes
+  cancel-in-progress: false
+
+jobs:
+  embeddings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: scripts/embeddings-imagenes/package-lock.json
+      - name: Caché del modelo
+        uses: actions/cache@v4
+        with:
+          path: scripts/embeddings-imagenes/node_modules/@huggingface/transformers/.cache
+          key: siglip-base-patch16-224-4649052
+      - run: npm ci
+        working-directory: scripts/embeddings-imagenes
+
+      - name: Calcular y subir embeddings
+        working-directory: scripts/embeddings-imagenes
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+          LIMITE: ${{ inputs.limite }}
+        run: |
+          args=(--presupuesto-min 150)
+          if [ -n "$DRY_RUN" ]; then args+=(--dry-run); fi
+          if [ -n "$LIMITE" ]; then args+=(--limite "$LIMITE"); fi
+          node index.mjs "${args[@]}"
