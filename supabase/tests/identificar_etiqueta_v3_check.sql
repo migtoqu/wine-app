@@ -1,5 +1,5 @@
--- Comprobación de identificar_etiqueta_v3 (migración
--- 20261207140000_identificar_etiqueta_v3): bodega por su marca, desempate por
+-- Comprobación de identificar_etiqueta_v3 (migraciones
+-- 20261207140000_identificar_etiqueta_v3 y 20261207150000_..._nulos): bodega por su marca, desempate por
 -- lo que dice la etiqueta, contradicción de variedad y pistas de un modelo de
 -- visión. Autocontenido: todo se deshace con rollback. Cualquier fallo lanza
 -- una excepción con el prefijo "FALLO".
@@ -8,12 +8,15 @@ begin;
 
 insert into public.bodegas (id, nombre, slug) values
   ('b0000000-0000-4000-8000-0000000000e1', 'Yllera Bodegas & Viñedos', 'v3-check-yllera'),
-  ('b0000000-0000-4000-8000-0000000000e2', 'Bodegas Otra Casa', 'v3-check-otra');
+  ('b0000000-0000-4000-8000-0000000000e2', 'Bodegas Otra Casa', 'v3-check-otra'),
+  ('b0000000-0000-4000-8000-0000000000e3', 'Bodegas Quintanar Velasco', 'v3-check-quintanar');
 insert into public.vinos (id, bodega_id, nombre, slug, tipo) values
   ('a0000000-0000-4000-8000-0000000000e1', 'b0000000-0000-4000-8000-0000000000e1', 'Yllera', 'v3-check-yllera-tinto', 'tinto'),
   ('a0000000-0000-4000-8000-0000000000e2', 'b0000000-0000-4000-8000-0000000000e1', 'Yllera Verdejo Vendimia Nocturna', 'v3-check-yllera-verdejo', 'blanco'),
   ('a0000000-0000-4000-8000-0000000000e3', 'b0000000-0000-4000-8000-0000000000e1', 'Yllera Sauvignon Blanc Vendimia Nocturna', 'v3-check-yllera-sb', 'blanco'),
-  ('a0000000-0000-4000-8000-0000000000e4', 'b0000000-0000-4000-8000-0000000000e2', 'Zarzalejo Crianza', 'v3-check-zarzalejo', 'tinto');
+  ('a0000000-0000-4000-8000-0000000000e4', 'b0000000-0000-4000-8000-0000000000e2', 'Zarzalejo Crianza', 'v3-check-zarzalejo', 'tinto'),
+  ('a0000000-0000-4000-8000-0000000000e5', 'b0000000-0000-4000-8000-0000000000e3', 'Quintanar Velasco', 'v3-check-quintanar-vino', 'tinto'),
+  ('a0000000-0000-4000-8000-0000000000e6', 'b0000000-0000-4000-8000-0000000000e3', 'Otero Alto', 'v3-check-otero', 'tinto');
 
 do $$
 declare
@@ -46,6 +49,16 @@ begin
   from public.identificar_etiqueta_v3('', '{"bodega": "Yllera", "nombre": "Verdejo Vendimia Nocturna", "tipo": "blanco"}'::jsonb, 3) limit 1;
   if _top is distinct from 'v3-check-yllera-verdejo' then
     raise exception 'FALLO: pistas → %', _top;
+  end if;
+
+  -- Solo palabras del nombre de la bodega: ninguna puntuación NULL (antes
+  -- salían NULL y, al ordenar desc, por delante de todo).
+  if exists (select 1 from public.identificar_etiqueta_v3('QUINTANAR VELASCO', null, 5) r where r.puntuacion is null) then
+    raise exception 'FALLO: puntuación NULL';
+  end if;
+  select vino_slug into _top from public.identificar_etiqueta_v3('QUINTANAR VELASCO', null, 3) limit 1;
+  if _top is distinct from 'v3-check-quintanar-vino' then
+    raise exception 'FALLO: vino con el nombre de la bodega → %', _top;
   end if;
 
   -- Texto vacío o basura: nada.
