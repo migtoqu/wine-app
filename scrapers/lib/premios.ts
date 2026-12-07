@@ -169,6 +169,7 @@ export class EmparejadorPremios {
   private vinos: EmparejadorVinos;
   private porCanon = new Map<string, VinoPremiable[]>();
   private bodegaDe = new Map<string, string>();
+  private tipoDe = new Map<string, TipoVino>();
   private paisBodega = new Map<string, string>();
   private crearBodegas: boolean;
 
@@ -184,6 +185,7 @@ export class EmparejadorPremios {
     this.vinos = new EmparejadorVinos(vinos, [], supresiones.vinos ?? []);
     for (const v of vinos) {
       this.bodegaDe.set(v.id, v.bodegaId);
+      this.tipoDe.set(v.id, v.tipo);
       this.indexarCanon(v);
     }
   }
@@ -194,6 +196,10 @@ export class EmparejadorPremios {
 
   bodegaDelVino(vinoId: string): string | null {
     return this.bodegaDe.get(vinoId) ?? null;
+  }
+
+  tipoDelVino(vinoId: string): TipoVino {
+    return this.tipoDe.get(vinoId) ?? null;
   }
 
   /** Permite (o no) que los premios destacados den de alta bodegas. */
@@ -211,6 +217,7 @@ export class EmparejadorPremios {
   anadirVino(v: VinoPremiable) {
     this.vinos.anadir(v);
     this.bodegaDe.set(v.id, v.bodegaId);
+    this.tipoDe.set(v.id, v.tipo);
     this.indexarCanon(v);
   }
 

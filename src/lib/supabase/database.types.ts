@@ -1555,6 +1555,7 @@ export type Database = {
           motivo: string | null
           nombre_leido: string
           oculto_admin: boolean
+          productor: string | null
           puntos: number | null
           titulo: string | null
           updated_at: string
@@ -1577,6 +1578,7 @@ export type Database = {
           motivo?: string | null
           nombre_leido: string
           oculto_admin?: boolean
+          productor?: string | null
           puntos?: number | null
           titulo?: string | null
           updated_at?: string
@@ -1599,6 +1601,7 @@ export type Database = {
           motivo?: string | null
           nombre_leido?: string
           oculto_admin?: boolean
+          productor?: string | null
           puntos?: number | null
           titulo?: string | null
           updated_at?: string

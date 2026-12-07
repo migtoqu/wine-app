@@ -29,6 +29,10 @@ export interface ResenaExterna {
   fecha: string | null;
   autor: string | null;
   medio: string;
+  /** Bodega, si el medio la da aparte del vino (Spanish Wine Lover); si no, se deduce del nombre. */
+  productor?: string | null;
+  /** Tipo o categoría que da el medio («Blanco», «Amontillado»), si lo da aparte del nombre. */
+  categoria?: string | null;
 }
 
 export interface EmparejamientoResena {
@@ -76,10 +80,12 @@ const MAX_PRODUCTOR = 4;
 export function emparejarResena(
   emp: EmparejadorPremios,
   nombres: NombresCatalogo,
-  r: Pick<ResenaExterna, "nombre" | "anio" | "region" | "idExterno" | "url">,
+  r: Pick<ResenaExterna, "nombre" | "anio" | "region" | "idExterno" | "url" | "productor" | "categoria">,
 ): EmparejamientoResena {
   const palabras = limpiarEspacios(r.nombre).split(" ");
   const intentos: { productor: string | null; nombre: string }[] = [];
+  // Con la bodega aparte, el nombre es solo el del vino: se prueba primero así.
+  if (r.productor) intentos.push({ productor: r.productor, nombre: r.nombre });
   for (let k = 1; k <= Math.min(MAX_PRODUCTOR, palabras.length - 1); k++) {
     const productor = palabras.slice(0, k).join(" ");
     intentos.push({ productor, nombre: palabras.slice(k).join(" ") });
@@ -93,10 +99,18 @@ export function emparejarResena(
     const p: PremioLeido = {
       idExterno: r.idExterno, url: r.url, nombre: i.nombre, anio: r.anio, edicion: r.anio ?? 2000,
       medalla: null, puntos: null, distincion: "reseña", mencion: null, productor: i.productor,
-      denominacion: r.region, tipo: tipoDeNombre(i.nombre), pais: "ES", crudo: {},
+      denominacion: r.region, tipo: tipoDeNombre(i.nombre, r.categoria ?? null), pais: "ES", crudo: {},
     };
     const res = emp.emparejar(p);
     if (res.estado === "emparejado" && res.vinoId) {
+      // Si el medio da el tipo aparte, un vino de otro color con el mismo nombre no vale
+      // (Castillo Ygay blanco ≠ Castillo Ygay tinto).
+      const tipoMedio = r.categoria ? tipoDeNombre("", r.categoria) : null;
+      const tipoVino = emp.tipoDelVino(res.vinoId);
+      if (tipoMedio && tipoVino && tipoMedio !== tipoVino) {
+        motivoFallo = "vino de otro tipo";
+        continue;
+      }
       const bodegaId = res.bodegaId ?? emp.bodegaDelVino(res.vinoId);
       const ok = palabrasExplicadas(r.nombre, r.region, nombres.vino.get(res.vinoId) ?? [], (bodegaId && nombres.bodega.get(bodegaId)) || []);
       if (!ok) {
@@ -121,10 +135,13 @@ export function emparejarResena(
   return { vinoId: primero[0], confianza: primero[1].confianza, motivo: primero[1].motivo, productor: primero[1].productor };
 }
 
-interface ResenaPrevia {
+export interface ResenaPrevia {
   id: string;
   id_externo: string;
   vino_id: string | null;
+  productor: string | null;
+  autor: string | null;
+  fecha: string | null;
 }
 
 /** Guarda las reseñas de una fuente: alta de las nuevas, vínculo de las pendientes que ya se reconocen. */
@@ -147,7 +164,7 @@ export class GuardadoResenas {
   async preparar() {
     for (let d = 0; ; d += 1000) {
       const filas = sinError(
-        await this.db.from("resenas_externas").select("id, id_externo, vino_id")
+        await this.db.from("resenas_externas").select("id, id_externo, vino_id, productor, autor, fecha")
           .eq("fuente_id", this.fuenteId).order("id").range(d, d + 999),
         "leer reseñas",
       );
@@ -155,6 +172,11 @@ export class GuardadoResenas {
       if (filas.length < 1000) break;
     }
     this.log.info(`${this.previas.size} reseñas previas de la fuente`);
+  }
+
+  /** Reseña ya guardada con ese id (para no volver a pedir lo que ya se sabe). */
+  previa(idExterno: string): ResenaPrevia | undefined {
+    return this.previas.get(idExterno);
   }
 
   async guardar(lote: { r: ResenaExterna; e: EmparejamientoResena }[]) {
@@ -181,6 +203,7 @@ export class GuardadoResenas {
         autor: r.autor,
         titulo: r.titulo,
         nombre_leido: r.leido,
+        productor: r.productor ?? null,
         anio: r.anio,
         puntos: r.puntos,
         escala_max: r.escala,
@@ -192,7 +215,7 @@ export class GuardadoResenas {
       };
     });
     const guardadas = sinError(
-      await this.db.from("resenas_externas").upsert(filas, { onConflict: "fuente_id,id_externo" }).select("id, id_externo, vino_id"),
+      await this.db.from("resenas_externas").upsert(filas, { onConflict: "fuente_id,id_externo" }).select("id, id_externo, vino_id, productor, autor, fecha"),
       "guardar reseñas",
     );
     for (const f of guardadas) this.previas.set(f.id_externo, f);

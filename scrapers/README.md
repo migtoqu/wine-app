@@ -383,7 +383,7 @@ Los textos de la ficha nunca se copian: cada fuente guarda en `registros_fuente.
 
 ## Reseñas externas (`lib/resenas.ts`)
 
-Críticas de otros medios sobre un vino (migración `20261207155544_resenas_externas`, tabla `resenas_externas`). Primera fuente: **Wine Anorak** (`wine-anorak`, blog de Jamie Goode, API pública de WordPress; ver docs/SOURCES.md §9.4).
+Críticas de otros medios sobre un vino (migración `20261207155544_resenas_externas`, tabla `resenas_externas`). Fuentes: **Wine Anorak** (`wine-anorak`, blog de Jamie Goode, API pública de WordPress; docs/SOURCES.md §9.4) y **Spanish Wine Lover** (`spanish-wine-lover`, notas de cata en español; §9.6). Si el medio da la bodega aparte, va en `productor` y se usa para emparejar; si da el tipo aparte («Blanco»), un vino de otro color no vale.
 
 - Solo hechos: medio, autor, título y fecha del artículo, vino tal como lo nombra, añada, puntos y enlace. Nunca la nota de cata (`extracto` queda para fuentes de licencia abierta o con permiso).
 - `emparejarResena`: el medio pone productor y vino juntos («Torres Mas La Plana»); prueba como productor las 1–4 primeras palabras con `EmparejadorPremios` y se queda el vino con más confianza. Nunca crea bodegas ni vinos.
@@ -392,6 +392,7 @@ Críticas de otros medios sobre un vino (migración `20261207155544_resenas_exte
 
 ```bash
 node scrapers/cli.ts wine-anorak --dry-run --bodegas catalogo.json --verbose
+node scrapers/cli.ts spanish-wine-lover --dry-run --limit 20 --bodegas catalogo.json --verbose
 ```
 
 ## Premios (`lib/premios.ts`)
