@@ -496,6 +496,17 @@ const es = {
       date: "Fecha",
       bestPrice: "Mejor precio",
     },
+    reviews: {
+      heading: "Reseñas",
+      intro: "Lo que dicen de este vino críticos de otros medios. Lee la reseña completa en su web.",
+      by: (author: string) => `por ${author}`,
+      points: (n: string, scale: string) => `${n}/${scale}`,
+      vintage: (year: number) => `Añada ${year}`,
+      noVintage: "Sin añada",
+      thisVintage: "Esta añada",
+      read: "Leer la reseña",
+      readLabel: (outlet: string) => `Leer la reseña en ${outlet} (se abre en una pestaña nueva)`,
+    },
     awards: {
       heading: "Premios",
       intro: "Medallas y puntuaciones de concursos y guías, con enlace a la fuente.",

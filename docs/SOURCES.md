@@ -23,6 +23,7 @@ Decisiones de partida (del usuario): **textos** = resumen propio redactado a par
 | 9.1 | **Concours Mondial de Bruxelles** (resultados) | Medallas de ~900 vinos españoles por edición (2019–2026) | **Apta**; implementada en `scrapers/fuentes/concours-mondial/` (§9.1) |
 | 9.2 | **Decanter World Wine Awards** (resultados) | Medallas y puntos de ~2.000 vinos españoles por edición (2018–2026) | **Apta**; implementada en `scrapers/fuentes/decanter/` (§9.2) |
 | 9.3 | **Wine Spectator Top 100** (lista anual) | Puntos y puesto de los 100 vinos del año, de todo el mundo (1988–2026) | **Apta**: robots.txt sin prohibiciones; las listas van en los ficheros JS públicos de la aplicación (`main.<hash>.js` y un trozo por año). Solo hechos, nunca la nota de cata. Implementada en `scrapers/fuentes/wine-spectator/` |
+| 9.4 | **Wine Anorak** (blog de Jamie Goode) | Reseñas con puntos sobre 100 de ~790 vinos españoles (2019–) | **Apta**: robots.txt solo prohíbe `/wp-admin/`; API pública de WordPress, 2 peticiones. Solo hechos (vino, añada, puntos, autor, título, fecha y enlace), nunca la nota. Implementada en `scrapers/fuentes/wine-anorak/` (§9.4) |
 | 9.2 | Premios Zarcillo, Guía Peñín, Guía Proensa, Decanter WWA, Bacchus | Medallas y puntuaciones | **Aplazadas** o **no aptas** (§9.2) |
 | 5.1 | **C.R. DOCa Rioja** (`riojawine.com`) | ~213 bodegas, ~700 vinos, ~370 experiencias con reserva | **Apta con condiciones** (§5.1) |
 | 5.2 | **D.O. Rueda** (2.ª D.O. recomendada) y **D.O. Navarra** | Bodegas con web; Navarra: bodegas, vinos y experiencias estructurados | **Apta con condiciones** (§5.2) |
@@ -659,3 +660,14 @@ Más `Accept-Language: es-ES,es;q=0.9`. Usar un email de contacto dedicado del p
 - **Qué no se lee:** las fichas (notas de cata), los certificados ni nada que pida cuenta.
 - **Medallas:** Best in Show, Platinum y los trofeos se guardan como «gran oro» con la distinción exacta en la mención; Gold, Silver y Bronze como oro, plata y bronce; Commended sin medalla, con sus puntos.
 - **Otras guías comprobadas el 2026-11-30:** Guía Peñín pide cuenta para ver los puntos; Parker, Suckling y Vinous son de pago; los informes de España de Tim Atkin se venden en PDF. IWSC, Mundus Vini, Berliner Wein Trophy y Wine Enthusiast tienen muro antibots (Cloudflare, DataDome): no se eluden. Sus puntos solo entran citados por tiendas o bodegas (ver la fuente de puntos citados).
+
+### 9.4 Wine Anorak (`wineanorak.com`, Jamie Goode) — apta (reseñas externas)
+
+Auditada el 2026-12-07 buscando reseñas que se puedan leer **gratis** y sin cuenta (las de Peñín, Parker, Suckling, Atkin o Vinous son de pago).
+
+- **robots.txt:** `User-agent: *` solo prohíbe `/wp-admin/`; anuncia `wp-sitemap.xml`. Sin *Content Signals* ni prohibición de robots en la web. Pie: «Copyright © wineanorak.com. All rights reserved.».
+- **Qué se lee:** la API pública de WordPress, `/wp-json/wp/v2/posts?categories=49&per_page=100` (categoría Spain, 163 artículos en dos páginas), a 6–8 s. Cada vino reseñado es un párrafo con el vino en negrita («Torres Mas La Plana 2020 Penedès, Spain») y la nota terminada en «96/100»: ~790 reseñas con puntos.
+- **Qué se guarda (tabla `resenas_externas`):** el vino tal como lo nombra el medio, añada, puntos sobre 100, autor, título y fecha del artículo y su enlace. **Nunca la nota de cata** (política de textos: el extracto solo se rellenaría con fuentes de licencia abierta o con permiso).
+- **Emparejamiento:** el medio pone el productor delante del vino sin separarlo; se prueban como productor las 1–4 primeras palabras con el emparejador de premios y se queda el vino del catálogo con más confianza (un empate entre vinos distintos no se resuelve). Una reseña **nunca crea** bodegas ni vinos: lo que no se reconoce queda pendiente y se reintenta cada mes.
+- **Descartadas en la misma búsqueda:** Gastroactitud (la API de WordPress devuelve categorías de spam: sitio comprometido), Sobremesa (robots.txt veta bots por nombre y sin API), Spanish Wine Lover y Mivino (sin robots ni API), Vinetur (Joomla, sin API; no se revisó a fondo).
+

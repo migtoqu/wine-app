@@ -339,6 +339,21 @@ export type Premio = {
   vino?: { slug: string; nombre: string };
 };
 
+// Reseñas externas (resenas_externas): crítica publicada en otro medio, solo hechos y enlace.
+export type ResenaExterna = {
+  id: string;
+  medio: string;
+  autor: string | null;
+  titulo: string | null;
+  anio: number | null;
+  puntos: number | null;
+  escala_max: number | null;
+  extracto: string | null;
+  url: string;
+  /** AAAA-MM-DD. */
+  fecha: string | null;
+};
+
 // Páginas de D.O. y de uva (resumen_denominaciones, detalle_denominacion,
 // resumen_variedades y detalle_variedad).
 export type RecuentoTipo = { tipo: TipoVino; num: number };

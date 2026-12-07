@@ -10,7 +10,7 @@ import { param } from "@/lib/admin/list";
 import { adminPath } from "@/lib/admin/paths";
 import { isUuid } from "@/lib/admin/validation";
 import { createClient } from "@/lib/supabase/server";
-import { borrarVino, guardarVino, ocultarPremio } from "../actions";
+import { borrarVino, guardarVino, ocultarPremio, ocultarResena } from "../actions";
 import { vinoFields } from "../fields";
 import { vinoOptions } from "../options";
 
@@ -34,7 +34,7 @@ export default async function VinoPage({ params, searchParams }: PageProps<"/[la
   const sp = await searchParams;
 
   const supabase = await createClient();
-  const [{ data: row, error }, anadas, imagenes, opciones, premios] = await Promise.all([
+  const [{ data: row, error }, anadas, imagenes, opciones, premios, resenas] = await Promise.all([
     supabase.from("vinos").select("*, bodegas(nombre)").eq("id", id).maybeSingle(),
     supabase.from("anadas").select("id, anio, grado").eq("vino_id", id).order("anio", { ascending: false, nullsFirst: false }),
     supabase.from("imagenes").select("id", { count: "exact", head: true }).eq("vino_id", id),
@@ -45,8 +45,15 @@ export default async function VinoPage({ params, searchParams }: PageProps<"/[la
       .select("id, anio, edicion, medalla, puntos, distincion, oculto_admin, certamen:certamenes!inner(nombre, orden)")
       .eq("vino_id", id)
       .order("edicion", { ascending: false, nullsFirst: true }),
+    supabase
+      .from("resenas_externas")
+      .select("id, medio, autor, nombre_leido, anio, puntos, escala_max, url, fecha, oculto_admin")
+      .eq("vino_id", id)
+      .order("fecha", { ascending: false, nullsFirst: false }),
   ]);
-  if (error || anadas.error || premios.error) throw new Error((error ?? anadas.error ?? premios.error)!.message);
+  if (error || anadas.error || premios.error || resenas.error) {
+    throw new Error((error ?? anadas.error ?? premios.error ?? resenas.error)!.message);
+  }
   if (!row) notFound();
   const anadaIds = anadas.data.map((a) => a.id);
   const imagenesAnadas = anadaIds.length
@@ -72,6 +79,8 @@ export default async function VinoPage({ params, searchParams }: PageProps<"/[la
           anadaBorrada: admin.common.deleted,
           premioOculto: admin.vinos.premioOcultado,
           premioVisible: admin.vinos.premioMostrado,
+          resenaOculta: admin.vinos.resenaOcultada,
+          resenaVisible: admin.vinos.resenaMostrada,
         }}
         errors={admin.errors}
       />
@@ -124,6 +133,50 @@ export default async function VinoPage({ params, searchParams }: PageProps<"/[la
                     <input type="hidden" name="ocultar" value={p.oculto_admin ? "0" : "1"} />
                     <Button type="submit" size="sm" variant={p.oculto_admin ? "secondary" : "ghost"}>
                       {p.oculto_admin ? admin.vinos.mostrarPremio : admin.vinos.ocultarPremio}
+                    </Button>
+                  </form>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Section>
+
+      <Section title={admin.vinos.resenas}>
+        <p className="max-w-prose text-sm text-muted">{admin.vinos.resenasIntro}</p>
+        {resenas.data.length === 0 ? (
+          <p className="text-muted">{admin.vinos.sinResenas}</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-border rounded-card border border-border bg-surface">
+            {resenas.data.map((r) => {
+              const detalle = [
+                r.puntos === null ? null : `${Number(r.puntos)}/${r.escala_max ?? 100}`,
+                r.anio === null ? catalog.reviews.noVintage : catalog.reviews.vintage(r.anio),
+                r.fecha,
+              ]
+                .filter(Boolean)
+                .join(" · ");
+              return (
+                <li key={r.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="font-medium">
+                      <a href={r.url} target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:underline">
+                        {r.medio}
+                        {r.autor && <span className="text-muted"> · {r.autor}</span>}
+                      </a>
+                    </span>
+                    {/* Cómo lo nombra el medio: sirve para ver si se emparejó con el vino correcto. */}
+                    <span className="text-sm">{r.nombre_leido}</span>
+                    <span className="text-sm text-muted">{detalle}</span>
+                  </span>
+                  {r.oculto_admin && <Badge tone="warning">{admin.vinos.premioOculto}</Badge>}
+                  <form action={ocultarResena}>
+                    <input type="hidden" name="lang" value={lang} />
+                    <input type="hidden" name="id" value={id} />
+                    <input type="hidden" name="resena" value={r.id} />
+                    <input type="hidden" name="ocultar" value={r.oculto_admin ? "0" : "1"} />
+                    <Button type="submit" size="sm" variant={r.oculto_admin ? "secondary" : "ghost"}>
+                      {r.oculto_admin ? admin.vinos.mostrarPremio : admin.vinos.ocultarPremio}
                     </Button>
                   </form>
                 </li>

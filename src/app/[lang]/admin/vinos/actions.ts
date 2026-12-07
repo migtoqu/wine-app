@@ -77,3 +77,22 @@ export async function ocultarPremio(form: FormData): Promise<void> {
   catalogChanged();
   redirect(adminPath(lang, `${PATH}/${id}`, { ok: ocultar ? "premioOculto" : "premioVisible" }));
 }
+
+// Oculta o vuelve a mostrar una reseña externa del vino (p. ej. si se emparejó con el vino equivocado).
+export async function ocultarResena(form: FormData): Promise<void> {
+  const { lang, supabase } = await adminAction(form, `/admin${PATH}`);
+  const id = text(form, "id");
+  const resena = text(form, "resena");
+  const ocultar = text(form, "ocultar") === "1";
+  if (!isUuid(id) || !isUuid(resena)) redirect(adminPath(lang, PATH, { error: "notFound" }));
+  const { data, error } = await supabase
+    .from("resenas_externas")
+    .update({ oculto_admin: ocultar })
+    .eq("id", resena)
+    .eq("vino_id", id)
+    .select("id");
+  if (error) redirect(adminPath(lang, `${PATH}/${id}`, { error: dbErrorKey(error) }));
+  if (data.length === 0) redirect(adminPath(lang, `${PATH}/${id}`, { error: "notFound" }));
+  catalogChanged();
+  redirect(adminPath(lang, `${PATH}/${id}`, { ok: ocultar ? "resenaOculta" : "resenaVisible" }));
+}
