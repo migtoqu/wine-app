@@ -2373,6 +2373,20 @@ export type Database = {
           vino_slug: string
         }[]
       }
+      identificar_etiqueta_v3: {
+        Args: { limite?: number; pistas?: Json; texto: string }
+        Returns: {
+          bodega_nombre: string
+          bodega_reconocida: boolean
+          bodega_slug: string
+          etapa: string
+          puntuacion: number
+          tipo: Database["public"]["Enums"]["tipo_vino"]
+          vino_id: string
+          vino_nombre: string
+          vino_slug: string
+        }[]
+      }
       recomendaciones_vinos: {
         Args: { p_limite?: number }
         Returns: {
