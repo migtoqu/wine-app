@@ -25,6 +25,7 @@ Decisiones de partida (del usuario): **textos** = resumen propio redactado a par
 | 9.3 | **Wine Spectator Top 100** (lista anual) | Puntos y puesto de los 100 vinos del año, de todo el mundo (1988–2026) | **Apta**: robots.txt sin prohibiciones; las listas van en los ficheros JS públicos de la aplicación (`main.<hash>.js` y un trozo por año). Solo hechos, nunca la nota de cata. Implementada en `scrapers/fuentes/wine-spectator/` |
 | 9.4 | **Wine Anorak** (blog de Jamie Goode) | Reseñas con puntos sobre 100 de ~790 vinos españoles (2019–) | **Apta**: robots.txt solo prohíbe `/wp-admin/`; API pública de WordPress, 2 peticiones. Solo hechos (vino, añada, puntos, autor, título, fecha y enlace), nunca la nota. Implementada en `scrapers/fuentes/wine-anorak/` (§9.4) |
 | 9.5 | **Premios Zarcillo** (`premioszarcillo.com`) | Gran Zarcillo de Oro, Zarcillo de Oro y de Plata por edición (2018–) | **Apta**: robots.txt solo prohíbe `/wp-admin/`; PDF públicos de ganadores. Implementada en `scrapers/fuentes/zarcillo/` (§9.5) |
+| 9.6 | **Spanish Wine Lover** (`spanishwinelover.com`) | Notas de cata en español con puntos sobre 100 de ~1.300 vinos españoles (Amaya Cervera y su equipo) | **Apta con condiciones**: sin robots.txt; aviso legal restrictivo (app privada, solo hechos con enlace; permiso antes de una fase pública). Implementada en `scrapers/fuentes/spanish-wine-lover/` (§9.6) |
 | 9.2 | Guía Peñín, Guía Proensa, Bacchus | Medallas y puntuaciones | **Aplazadas** o **no aptas** (§9.2) |
 | 5.1 | **C.R. DOCa Rioja** (`riojawine.com`) | ~213 bodegas, ~700 vinos, ~370 experiencias con reserva | **Apta con condiciones** (§5.1) |
 | 5.2 | **D.O. Rueda** (2.ª D.O. recomendada) y **D.O. Navarra** | Bodegas con web; Navarra: bodegas, vinos y experiencias estructurados | **Apta con condiciones** (§5.2) |
@@ -685,3 +686,14 @@ Auditada el 2026-12-07 buscando reseñas que se puedan leer **gratis** y sin cue
 - **Emparejamiento:** el medio pone el productor delante del vino sin separarlo; se prueban como productor las 1–4 primeras palabras con el emparejador de premios y se queda el vino del catálogo con más confianza (un empate entre vinos distintos no se resuelve). Una reseña **nunca crea** bodegas ni vinos: lo que no se reconoce queda pendiente y se reintenta cada mes.
 - **Descartadas en la misma búsqueda:** Gastroactitud (la API de WordPress devuelve categorías de spam: sitio comprometido), Sobremesa (robots.txt veta bots por nombre y sin API), Spanish Wine Lover y Mivino (sin robots ni API), Vinetur (Joomla, sin API; no se revisó a fondo).
 
+
+
+### 9.6 Spanish Wine Lover (`spanishwinelover.com`) — apta con condiciones (reseñas externas)
+
+Auditada el 2026-12-07 buscando reseñas **en español** que se lean gratis y sin cuenta.
+
+- **robots.txt:** no existe (la URL devuelve la portada con 200): sin restricciones. Se va a 3–5 s.
+- **Aviso legal** (`/info#aviso-legal`): reserva todos los derechos (también sobre «bases de datos») y no permite el uso «no estrictamente privado». Como en Arlanza o Cariñena: app privada para amigos, solo hechos con enlace a la ficha; **pedir permiso antes de una fase pública**.
+- **Qué se lee:** `/notas-de-cata`, una tabla con todas las catas (1.315 el 2026-12-07): puntos, vino, añada, tipo y D.O. De cada cata nueva, su ficha `/notas-de-cata/<slug>`: bodega, fecha de cata y catador. Las ya guardadas no se vuelven a pedir: la bodega queda en `resenas_externas.productor` (migración `20261207200000`) para reemparejarlas cada mes.
+- **Nunca:** la nota de cata, el precio, las etiquetas «Destacado / Calidad-Precio / Favorito» ni las fotos.
+- **Emparejamiento:** con la bodega que da la ficha y el vino del listado; el tipo del listado («Blanco») evita un vino de otro color con el mismo nombre. Nunca crea vinos ni bodegas.

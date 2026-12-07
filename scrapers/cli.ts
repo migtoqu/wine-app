@@ -19,6 +19,7 @@ import { scraperDecanter, SLUG_FUENTE as SLUG_DECANTER } from "./fuentes/decante
 import { scraperWineSpectator, SLUG_FUENTE as SLUG_WINE_SPECTATOR } from "./fuentes/wine-spectator/index.ts";
 import { scraperWineAnorak, SLUG_FUENTE as SLUG_WINE_ANORAK } from "./fuentes/wine-anorak/index.ts";
 import { scraperZarcillo, SLUG_FUENTE as SLUG_ZARCILLO } from "./fuentes/zarcillo/index.ts";
+import { scraperSpanishWineLover, SLUG_FUENTE as SLUG_SPANISH_WINE_LOVER } from "./fuentes/spanish-wine-lover/index.ts";
 
 // Alias de línea de comandos → slug de `fuentes` + scraper.
 const FUENTES: Record<string, { slug: string; scraper: Scraper }> = {
@@ -47,8 +48,9 @@ const FUENTES: Record<string, { slug: string; scraper: Scraper }> = {
   decanter: { slug: SLUG_DECANTER, scraper: scraperDecanter },
   "wine-spectator": { slug: SLUG_WINE_SPECTATOR, scraper: scraperWineSpectator },
   zarcillo: { slug: SLUG_ZARCILLO, scraper: scraperZarcillo },
-  // Reseñas externas: críticas con puntos de Jamie Goode (Wine Anorak), sin la nota de cata.
+  // Reseñas externas: críticas con puntos (Wine Anorak, Spanish Wine Lover), sin la nota de cata.
   "wine-anorak": { slug: SLUG_WINE_ANORAK, scraper: scraperWineAnorak },
+  "spanish-wine-lover": { slug: SLUG_SPANISH_WINE_LOVER, scraper: scraperSpanishWineLover },
 };
 
 const AYUDA = `Uso: node scrapers/cli.ts <fuente> [opciones]
@@ -99,6 +101,9 @@ Premios Zarcillo (zarcillo):
   --bodegas RUTA       (dry-run) instantánea del catálogo {bodegas, vinos} para emparejar
 
 Wine Anorak, reseñas (wine-anorak):
+  --bodegas RUTA       (dry-run) instantánea del catálogo {bodegas, vinos} para emparejar
+
+Spanish Wine Lover, reseñas (spanish-wine-lover):
   --bodegas RUTA       (dry-run) instantánea del catálogo {bodegas, vinos} para emparejar
 
 Comprobador de enlaces (enlaces):

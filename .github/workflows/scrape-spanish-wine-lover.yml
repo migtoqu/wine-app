@@ -1,0 +1,60 @@
+name: Scraper Spanish Wine Lover (reseñas)
+
+# Mensual, en su propia franja: día 18 a las 05:57 UTC. Lee la tabla de /notas-de-cata de spanishwinelover.com (una
+# petición) y solo las fichas de las catas nuevas (bodega, fecha y catador; la primera vez son ~1.300, a 3–5 s, de ahí el
+# tiempo máximo). Las reseñas pendientes se reintentan contra el catálogo. Solo hechos; nunca la nota de cata.
+# Nunca se ejecuta en pull requests: solo cron y lanzamiento manual.
+on:
+  schedule:
+    - cron: "57 5 18 * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry-run: no toca la BD y sube el JSON como artefacto"
+        type: boolean
+        default: false
+      limit:
+        description: "Máximo de reseñas a procesar (vacío = todas)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scrape-spanish-wine-lover
+  cancel-in-progress: false
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+
+      - name: Ejecutar scraper
+        env:
+          # Solo se pasan en ejecuciones reales; en dry-run no hacen falta.
+          SUPABASE_URL: ${{ !inputs.dry_run && secrets.SUPABASE_URL || '' }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ !inputs.dry_run && secrets.SUPABASE_SERVICE_ROLE_KEY || '' }}
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+          LIMIT: ${{ inputs.limit }}
+        run: |
+          args=(spanish-wine-lover)
+          if [ -n "$DRY_RUN" ]; then args+=(--dry-run --out scrapers/out/spanish-wine-lover.json); fi
+          if [ -n "$LIMIT" ]; then args+=(--limit "$LIMIT"); fi
+          node scrapers/cli.ts "${args[@]}"
+
+      - name: Subir resultado del dry-run
+        if: ${{ always() && inputs.dry_run }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: spanish-wine-lover-dry-run
+          path: scrapers/out/spanish-wine-lover.json
+          if-no-files-found: ignore
+          retention-days: 14
