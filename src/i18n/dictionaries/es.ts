@@ -331,6 +331,9 @@ const es = {
       generic: "No se ha podido guardar. Inténtalo de nuevo.",
     },
   },
+  offline: {
+    banner: "Sin conexión: ves la última copia guardada. Para guardar cambios hace falta conexión.",
+  },
   common: {
     back: "Atrás",
     skipToContent: "Saltar al contenido",

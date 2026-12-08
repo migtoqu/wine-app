@@ -4,6 +4,7 @@ import { localePath, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/es";
 import { getCurrentUser, getProfile } from "@/lib/auth/server";
 import { AccountMenu } from "./account-menu";
+import { ServiceWorker } from "./offline";
 
 type Props = { lang: Locale; labels: Dictionary["auth"]["menu"] };
 
@@ -19,7 +20,14 @@ export function LoginLink({ lang, labels }: Props) {
 // Estado de sesión en la cabecera. Lee cookies: va siempre dentro de <Suspense>.
 export async function UserMenu({ lang, labels }: Props) {
   const user = await getCurrentUser();
-  if (!user) return <LoginLink lang={lang} labels={labels} />;
+  if (!user) {
+    return (
+      <>
+        <ServiceWorker lang={lang} conSesion={false} />
+        <LoginLink lang={lang} labels={labels} />
+      </>
+    );
+  }
 
   const profile = await getProfile();
   const links = [
@@ -32,5 +40,10 @@ export async function UserMenu({ lang, labels }: Props) {
   if (profile?.rol === "admin") links.push({ href: localePath(lang, "/admin"), label: labels.admin });
   const initial = (profile?.nombre || user.email || "?").trim().charAt(0);
 
-  return <AccountMenu lang={lang} labels={labels} initial={initial} links={links} />;
+  return (
+    <>
+      <ServiceWorker lang={lang} conSesion />
+      <AccountMenu lang={lang} labels={labels} initial={initial} links={links} />
+    </>
+  );
 }

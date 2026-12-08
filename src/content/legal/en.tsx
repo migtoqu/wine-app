@@ -132,6 +132,11 @@ const en: LegalContent = {
         downloaded every time) and, for as long as the tab is open, the latest result. They contain no
         personal data and you can delete them with the site data in your browser settings.
       </p>
+      <p>
+        So the app works offline, the browser keeps a copy of the pages you visit and, if you are signed in,
+        of My space, My cellar, tastings and lists. It stays on your device, is never sent to anyone and is
+        deleted when you sign out. The admin panel and the sign-in pages are not saved.
+      </p>
       <h2>How to remove them</h2>
       <p>
         You can delete or block cookies in your browser settings. If you block technical cookies, you

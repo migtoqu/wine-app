@@ -132,6 +132,12 @@ const es: LegalContent = {
         (para no descargarlos en cada uso) y, mientras dure la pestaña, el último resultado. No contienen
         datos personales y puedes borrarlos con los datos del sitio desde la configuración del navegador.
       </p>
+      <p>
+        Para que la app funcione sin conexión, el navegador guarda una copia de las páginas que visitas y,
+        si tienes sesión, de Mi espacio, Mi cava, las catas y las listas. Solo está en tu dispositivo, nunca
+        se envía a nadie y se borra al cerrar sesión. El panel de administración y las páginas de acceso no
+        se guardan.
+      </p>
       <h2>Cómo eliminarlas</h2>
       <p>
         Puedes borrar o bloquear las cookies desde la configuración de tu navegador. Si bloqueas las

@@ -3,6 +3,18 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
+  // Service worker del modo sin conexión: siempre la última versión, para todo el sitio.
+  async headers() {
+    return [
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Service-Worker-Allowed", value: "/" },
+        ],
+      },
+    ];
+  },
   partialPrefetching: true,
   cacheLife: {
     // Catálogo (fichas, opciones de filtro): los scrapers lo actualizan cada

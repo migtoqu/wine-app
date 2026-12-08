@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Geist } from "next/font/google";
 import { AgeGate } from "@/components/layout/age-gate";
+import { AvisoSinConexion } from "@/components/layout/offline";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SkipLink } from "@/components/layout/skip-link";
@@ -67,6 +68,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
         />
         <div id={APP_ID} className="flex min-h-dvh flex-col">
           <SkipLink label={dict.common.skipToContent} />
+          <AvisoSinConexion texto={dict.offline.banner} />
           <SiteHeader lang={lang} dict={dict} />
           <main id="main" className="flex flex-1 flex-col">
             {children}

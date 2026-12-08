@@ -139,6 +139,6 @@ Objetivo: el grupo de invitados puede buscar vinos y bodegas reales y guardar fa
 - [ ] Alertas de precio por email
 - [ ] Traducción del contenido al inglés
 - [ ] Enlaces de afiliado con tiendas
-- [ ] Modo offline del espacio personal
+- [x] Modo offline del espacio personal (2026-12-08): service worker propio (`public/sw.js`): páginas visitadas y, con sesión, Mi espacio, Mi cava, catas y listas se ven sin red; si no hay copia, `/offline.html`. Aviso «Sin conexión» y la copia se borra al cerrar sesión. Para guardar cambios hace falta red
 - [x] Escaneo de etiqueta con la cámara para encontrar un vino (`/identificar`: PaddleOCR y parecido de imagen)
 - [ ] App nativa
