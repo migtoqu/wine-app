@@ -84,13 +84,13 @@ Objetivo: el grupo de invitados puede buscar vinos y bodegas reales y guardar fa
 - [x] Gráfica de historial de precios y mínimo histórico
 - [x] Más tiendas (objetivo: 3–5) y emparejamiento por EAN — Vinoselección, Vinopremier, Vinatis, Vinorea + ~200 tiendas de bodega; descartadas por bloqueo o términos: ver SOURCES
 - [x] Cola de duplicados/emparejamiento en admin (`/admin/revision`)
-- [ ] Premios y puntuaciones: tablas (§6.3), scraper de al menos una guía y un concurso (tablas, Concours Mondial de Bruxelles y fichas hechos; falta una guía con puntos)
+- [x] Premios y puntuaciones: tablas (§6.3), Concours Mondial, Decanter, Wine Spectator Top 100, Premios Zarcillo y puntos de guías citados por Vinatis y Vinopremier
 - [x] Reseñas externas (Wine Anorak; solo hechos y enlace, sin la nota de cata)
 - [x] Servicios de enoturismo en la ficha de bodega
 - [x] Scraper de webs de bodegas (enoturismo; fotos pendientes)
 - [x] Geocodificación de bodegas (OpenStreetMap: Nominatim + Overpass, mensual; precisión marcada)
 - [x] Mapa de bodegas (MapLibre + OSM) con clustering (`/mapa`)
-- [ ] "Cerca de mí" y ubicación de referencia del usuario («cerca de mí» hecho en `/mapa`, en el navegador; falta la ubicación de referencia guardada)
+- [x] "Cerca de mí" y ubicación de referencia guardada del usuario (`/mapa` y Ajustes)
 - [x] Filtros de precio, tienda, puntuación, premios y servicios (tienda, puntuación mínima en guías y medallas en vinos; servicios de enoturismo en bodegas)
 - [x] Páginas de D.O. y de variedad de uva (`/denominaciones`, `/denominacion/[slug]`, `/uvas`, `/uva/[slug]`)
 
@@ -101,11 +101,11 @@ Objetivo: el grupo de invitados puede buscar vinos y bodegas reales y guardar fa
 - [x] Rating 1–5 y media comunitaria
 - [x] Listas personalizadas (crear, ordenar, renombrar, borrar)
 - [x] Compartir lista por enlace revocable (`/lista/[token]`)
-- [ ] Diario de catas con foto (Supabase Storage, privada, comprimida)
+- [x] Diario de catas con foto (Supabase Storage, privada, comprimida)
 - [x] Mi cava: inventario (`/yo/cava`): cantidad, formato, compra, tienda, ubicación, ventana de consumo, «Abrir una»; vinos del catálogo o fuera de él. Desde una cata se descuenta una botella con «Descontar una botella»
-- [ ] Recomendaciones por reglas en `/yo`
-- [ ] Sugerir corrección y proponer vino/bodega nuevo
-- [ ] Moderación de sugerencias en admin; el usuario ve su estado
+- [x] Recomendaciones por reglas en `/yo`
+- [x] Sugerir corrección y proponer vino/bodega nuevo
+- [x] Moderación de sugerencias en admin; el usuario ve su estado
 - [x] RGPD: exportar mis datos y borrar mi cuenta (Ajustes → Tus datos)
 
 **Criterio de salida:** un usuario puede usar la app como su diario y cava de vinos de forma habitual.
@@ -115,7 +115,7 @@ Objetivo: el grupo de invitados puede buscar vinos y bodegas reales y guardar fa
 - [x] Botón Atrás en la cabecera (la PWA instalada no tiene barra del navegador)
 - [x] La portada pedía «Iniciar sesión» aunque ya hubiera sesión (es el `start_url` de la PWA); la cabecera mostraba «Entrar» mientras leía la sesión
 - [x] Lentitud: búsquedas con índices trigram (#41, #44), esqueletos al navegar a fichas, funciones en cdg1 junto a Supabase
-- [ ] Lentitud restante: arranques en frío de Vercel (~1 s la primera visita) y de Supabase Free; medir en móvil con sesión
+- [x] Lentitud restante medida el 2026-12-08: Vercel 0,9–1,1 s en frío y 0,13–0,25 s en caliente; búsqueda rápida con 2 letras de ~750 a ~50 ms (#136). Queda medir en un móvil real con sesión
 - [x] Bodegas que no aparecen por su marca (hecho con `bodega_nombres`, que busca por otros nombres y marcas): el catálogo usa la razón social del consejo (p. ej. «Velvety Wines» = Dominio Lubiano, ya renombrada). Renombrar en `/admin` (desde #47 el nombre del admin ya no lo pisan los scrapers) y valorar nombres alternativos en el buscador
 - [ ] Cobertura de D.O.: hoy 29 con scraper (Toro con la web cerrada por contraseña desde el 2026-11-23) (Ribera, Rioja, Priorat, Rueda, Bierzo, Toro, Navarra, Cigales, Penedès, Jerez, Ribeiro, Cava, La Mancha, Jumilla, Somontano, Empordà, Ribera del Guadiana, Calatayud, Alicante, Costers del Segre, Monterrei, Bullas, Arlanza, León, Yecla, Binissalem, Cariñena, Montsant, Montilla-Moriles); faltan Rías Baixas (403 a nuestro UA), Valdepeñas y Utiel-Requena (sin directorio útil)…
 
@@ -127,8 +127,8 @@ Objetivo: el grupo de invitados puede buscar vinos y bodegas reales y guardar fa
 - [ ] SEO: metadatos, datos estructurados schema.org, sitemap, slugs estables
 - [ ] Auditoría de rendimiento (Core Web Vitals) y accesibilidad (WCAG AA)
 - [ ] Rate limiting en login, registro y sugerencias; protección anti-bots en registro
-- [ ] Monitorización de errores y alertas de scrapers
-- [ ] Revisión de límites del plan Free (BD, Storage, MAU) y decisión de upgrade
+- [x] Alertas de scrapers: el workflow diario «Salud de las fuentes» mantiene una issue con las fuentes en error, colgadas, sin ejecutarse según su frecuencia o parciales dos veces seguidas, y la cierra cuando se arreglan. Monitorización de errores de la web: pendiente
+- [x] Revisión de límites del plan Free (2026-12-08): BD 237 MB de 500 (el 70 % en `registros_fuente`, `imagenes_embeddings`, `valores_fuente` y `procedencia_campos`; solo crece al añadir fuentes, las cargas periódicas actualizan filas), Storage 0 de 1 GB (fotos de Mi cava y catas, reducidas en el navegador), 3 usuarios de 50.000 MAU; los scrapers semanales evitan la pausa por inactividad. **Sin upgrade**: revisar si la BD pasa de 400 MB
 - [ ] Revisión legal final (privacidad, cookies, alcohol, uso de datos de terceros)
 
 **Criterio de salida:** web pública estable, indexada y dentro de los límites de coste.
@@ -140,5 +140,5 @@ Objetivo: el grupo de invitados puede buscar vinos y bodegas reales y guardar fa
 - [ ] Traducción del contenido al inglés
 - [ ] Enlaces de afiliado con tiendas
 - [ ] Modo offline del espacio personal
-- [ ] Escaneo de etiqueta con la cámara para encontrar un vino
+- [x] Escaneo de etiqueta con la cámara para encontrar un vino (`/identificar`: PaddleOCR y parecido de imagen)
 - [ ] App nativa
