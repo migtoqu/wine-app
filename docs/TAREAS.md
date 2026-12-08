@@ -48,6 +48,16 @@ Decisiones: privada pero preparada para abrir, todo tras login, gratis hasta que
 - [ ] **Contenido**: guías de D.O. y uvas, «mejores compras del mes».
 - [ ] **Social ligero**: listas públicas, seguir a amigos.
 
+### Largo plazo — solo con la app ya pública
+
+Sin fecha: cuando se decida abrir ([ROADMAP Fase 4](./ROADMAP.md#fase-4--apertura-pública)). Pagar infraestructura (Vercel Pro) solo si hay ingresos.
+
+- [ ] **Consulta legal antes de abrir**: abogado sobre premios, puntuaciones y reseñas (derechos de autor y derecho *sui generis* de bases de datos de la UE) y permisos de las fuentes que lo piden.
+- [ ] **Plan para bodegas**: básico gratis (reclamar y editar la ficha) y plan de pago con ficha destacada, estadísticas de visitas y clics y aviso de premios nuevos.
+- [ ] **Patrocinio de tiendas**: listan gratis y pagan por aparecer primero, siempre marcado como patrocinado.
+- [ ] **Informes de datos** para bodegas, D.O. y distribuidores (precios por canal, demanda por zona).
+- [ ] **Afiliación con tiendas** (de los últimos pasos): alta del titular en redes de afiliación, ruta de salida que cuenta el clic y monta el enlace con `tiendas.afiliacion_plantilla`, feeds de producto de las redes y aviso legal. Las ofertas siguen ordenadas por precio, nunca por comisión.
+
 ### No haremos
 
 Cobrar al usuario desde el día 1, vender vino nosotros, club de cajas, reservas propias de enoturismo, APIs de pago, eludir bloqueos, copiar textos de guías. Tampoco Premium. La afiliación con tiendas entra al final, con la app ya pública (ROADMAP Fase 5). Ver [ESTRATEGIA.md §6](./ESTRATEGIA.md#6-qué-no-haremos).
