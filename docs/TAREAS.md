@@ -6,13 +6,16 @@
 
 ## 🔴 Bloqueos (te tocan a ti)
 
-- [ ] **Borrar 3 bodegas de prueba** desde `/admin/bodegas`: «My updated title», «Prueba» y «prueba2». Vienen de fichas de prueba que el Consejo de Ribera del Duero dejó publicadas en su web; no tienen vinos. El scraper ya las ignora (2026-12-08) y borrarlas desde el admin registra la supresión. La fuente `web-mibodega-com` (web de ejemplo de «My updated title») conviene desactivarla también.
 - [ ] **Probar en el móvil con sesión iniciada**: Mi cava (`/yo/cava`), la portada nueva y el botón Atrás. Nadie lo ha recorrido aún con una cuenta real.
 
 ## 🟠 Siguiente (datos)
 
 - [ ] Ampliar **cobertura de D.O.**: 29 con scraper. **Costers del Segre y Cariñena** cargaron desde Actions el 2026-12-03 (32 y 16 bodegas nuevas): el listado vacío era pasajero. El 2026-12-07 se añadieron **Montsant** y **Montilla-Moriles** (carga real de Montilla: 47 bodegas nuevas, 3 a revisión; Montsant da 403 desde Actions y no se elude), que se leen por sus sitemaps (su directorio se pinta por script); el cliente HTTP respeta ya el `Crawl-delay` de robots.txt. **Toro** pide usuario y contraseña en toda la web (401) desde el 23 de noviembre: sus bodegas siguen en el catálogo, no se elude. Aplazadas: Valdepeñas, Utiel-Requena y Campo de Borja (sin datos en el HTML, solo nombres o logos). Manchuela perdió su dominio (hoy es spam). Rías Baixas sigue dando 403 a nuestro UA.
 - [x] Nombres alternativos de bodega en el buscador (migración `20261204150000`): `bodega_nombres` guarda cómo publican la bodega las fuentes emparejadas (razón social, nombre en el consejo) y sus marcas; un trigger en `registros_fuente` la mantiene al día y sigue a las fusiones. Búsqueda rápida, listado de bodegas y de vinos buscan también ahí; la ficha muestra «También aparece como…». Carga inicial: 45 nombres y 606 marcas.
+
+## ✅ Hecho el 2026-12-08
+
+- **Bodegas de prueba fuera**: borradas «My updated title», «Prueba» y «prueba2» (fichas de prueba de la web del Consejo de Ribera, sin vinos) como el admin, así quedan sus supresiones; desactivada la fuente `web-mibodega-com`.
 
 ## ✅ Hecho el 2026-12-04
 
