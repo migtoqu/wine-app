@@ -125,7 +125,7 @@ Objetivo: el grupo de invitados puede buscar vinos y bodegas reales y guardar fa
 - [ ] Quitar el registro por invitación (o abrir lista de espera)
 - [ ] Catálogo navegable sin login
 - [ ] SEO: metadatos, datos estructurados schema.org, sitemap, slugs estables
-- [ ] Auditoría de rendimiento (Core Web Vitals) y accesibilidad (WCAG AA)
+- [x] Auditoría de rendimiento (Core Web Vitals) y accesibilidad (WCAG AA), 2026-12-08: login en móvil lento (Slow 4G, CPU ×4) LCP 1,86 s y CLS 0; Lighthouse accesibilidad y buenas prácticas 100. Todos los pares de color del tema claro y oscuro pasan AA. jsx-a11y estricto: solo falsos positivos (combobox ARIA, `autoFocus` deliberado). Arreglado el único fallo: los días de fuera del mes del calendario de catas (contraste 2,7:1 por la opacidad). Las páginas con sesión se revisaron por código, no en el navegador
 - [ ] Rate limiting en login, registro y sugerencias; protección anti-bots en registro
 - [x] Alertas de scrapers: el workflow diario «Salud de las fuentes» mantiene una issue con las fuentes en error, colgadas, sin ejecutarse según su frecuencia o parciales dos veces seguidas, y la cierra cuando se arreglan. Monitorización de errores de la web: pendiente
 - [x] Revisión de límites del plan Free (2026-12-08): BD 237 MB de 500 (el 70 % en `registros_fuente`, `imagenes_embeddings`, `valores_fuente` y `procedencia_campos`; solo crece al añadir fuentes, las cargas periódicas actualizan filas), Storage 0 de 1 GB (fotos de Mi cava y catas, reducidas en el navegador), 3 usuarios de 50.000 MAU; los scrapers semanales evitan la pausa por inactividad. **Sin upgrade**: revisar si la BD pasa de 400 MB

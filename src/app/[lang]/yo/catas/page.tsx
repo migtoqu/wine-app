@@ -227,7 +227,7 @@ function Calendario({
                       key={fecha}
                       className={cn(
                         "h-14 border border-border p-1 align-top sm:h-28",
-                        enMes ? "bg-surface" : "bg-transparent text-muted opacity-60",
+                        enMes ? "bg-surface" : "bg-transparent text-muted",
                       )}
                     >
                       {delDia.length === 0 ? (
