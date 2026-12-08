@@ -366,14 +366,21 @@ export async function getPremiosBodega(slug: string): Promise<Premio[]> {
   cacheLife("catalogo");
   cacheTag(CATALOG_TAG, `bodega:${slug}`, PREMIOS_TAG);
   if (!isValidSlug(slug)) return [];
-  const { data, error } = await createPublicClient()
+  const db = createPublicClient();
+  // Primero el id y luego los premios por vinos.bodega_id: filtrar por el slug a través de dos
+  // embebidos (premios → vinos → bodegas) hacía que PostgREST recorriera todos los premios y, en
+  // bodegas con muchos (Matarromera, Emina, Nabal, Cruz de Alba), superaba el tiempo de espera.
+  const { data: bodega, error: errBodega } = await db.from("bodegas").select("id").eq("slug", slug).maybeSingle();
+  if (errBodega) throw new Error(`getPremiosBodega(${slug}): ${errBodega.message}`);
+  if (!bodega) return [];
+  const { data, error } = await db
     .from("premios")
-    .select(`${PREMIO_COLUMNAS}, vino:vinos!inner(slug, nombre, bodega:bodegas!inner(slug))`)
-    .eq("vino.bodega.slug", slug)
+    .select(`${PREMIO_COLUMNAS}, vino:vinos!inner(slug, nombre)`)
+    .eq("vino.bodega_id", bodega.id)
     .order("edicion", { ascending: false, nullsFirst: true })
     .limit(500);
   if (error) throw new Error(`getPremiosBodega(${slug}): ${error.message}`);
-  return (data as unknown as (FilaPremio & { vino: { slug: string; nombre: string; bodega: unknown } })[]).map(
+  return (data as unknown as (FilaPremio & { vino: { slug: string; nombre: string } })[]).map(
     ({ vino: { slug: vs, nombre }, ...f }) => ({ ...aPremio(f), vino: { slug: vs, nombre } }),
   );
 }

@@ -15,9 +15,9 @@ Decisiones: privada pero preparada para abrir, todo tras login, gratis hasta que
 
 ### P0 — que la promesa se cumpla
 
-- [ ] **Errores de las fichas de bodega**: la carga de premios de bodegas con muchos vinos premiados (Matarromera, Emina, Nabal, Cruz de Alba; 6 veces cada una en `errores_web`) supera el tiempo de espera de la BD. Revisar índices (premios por vino, vinos por bodega) o precalcular un resumen de premios por bodega (vista materializada).
-- [ ] **Timeout del mapa de bodegas**: precalcular el GeoJSON o pedir solo la zona visible.
-- [ ] **`ChunkLoadError` en `/yo/listas`**: recargar sola la página cuando falla la carga de un chunk tras un despliegue.
+- [x] **Errores de las fichas de bodega** (2026-12-08: los premios se piden por `vinos.bodega_id` tras leer el id, en vez de filtrar por el slug a través de dos embebidos; Matarromera pasa de 1,7 s a 0,15 s): la carga de premios de bodegas con muchos vinos premiados (Matarromera, Emina, Nabal, Cruz de Alba; 6 veces cada una en `errores_web`) supera el tiempo de espera de la BD. Revisar índices (premios por vino, vinos por bodega) o precalcular un resumen de premios por bodega (vista materializada).
+- [x] **Timeout del mapa de bodegas** (ya resuelto con `mapa_bodegas_mv`: 10 ms; el error era de antes): precalcular el GeoJSON o pedir solo la zona visible.
+- [x] **`ChunkLoadError` en `/yo/listas`** (2026-12-08: las pantallas de error recargan una vez la página y solo registran el error si vuelve a fallar): recargar sola la página cuando falla la carga de un chunk tras un despliegue.
 - [ ] **Selector de idioma pegado** («ENRead in English»).
 - [ ] **Liquidez de precios — más tiendas**: revisar robots.txt y términos y, donde se permita, scraper de Bodeboca, Vinissimus, Decántalo, Lavinia, El Corte Inglés, Carrefour, Alcampo, Mercadona, Amazon y más tiendas de las propias bodegas. Objetivo: 60–70 % de los vinos más buscados con precio en ≥ 3 tiendas (hoy 103 vinos con ≥ 2 y 19 con ≥ 3; 76 % sin precio). Sin eludir bloqueos; las descartadas, a SOURCES.
 - [ ] **Métrica de liquidez** en el admin: vinos con 0, 1, 2 y ≥ 3 tiendas, y los más vistos sin precio (para decidir qué tienda añadir).
@@ -30,6 +30,7 @@ Decisiones: privada pero preparada para abrir, todo tras login, gratis hasta que
 
 ### P1 — lo que nos hace preferibles a Vivino
 
+- [ ] **Tutorial en vídeo «El vino de papá»**: historia y guion en [tutorial/storytelling.md](./tutorial/storytelling.md) (hecho el 2026-12-08). Hecho lo de su §10 (44 experiencias basura desactivadas y filtradas en el scraper; el 56 € de la tienda de Rodero era la mágnum y el scraper ya no toma variaciones sin botella suelta por 75 cl). Falta: `guion.json`, grabar la app con la cuenta de pruebas, montar con HyperFrames y poner la voz local.
 - [ ] **Planificador de enoturismo**: mapa + filtros (fecha, idioma, precio, tipo de experiencia) y «reservar» con el enlace de la bodega; el enoturismo, visible en la portada.
 - [ ] **Ruta visita → compra**: desde una experiencia, los vinos de la bodega con su mejor precio; desde un vino, «visita la bodega».
 - [ ] **Escáner por código de barras (EAN)** en el navegador, junto al de etiqueta.

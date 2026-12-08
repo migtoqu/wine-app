@@ -23,6 +23,7 @@ import {
   extraerBodega,
   nombreVino,
   extraerServicio,
+  noEsServicio,
   extraerVino,
   secciones,
   type HechosBodegaWeb,
@@ -687,6 +688,7 @@ export class RastreadorSitio {
   private servicios(contenidos: Contenido[], host: string, dominio: string): ServicioSitio[] {
     const out = new Map<string, ServicioSitio>();
     const meter = (s: ServicioSitio) => {
+      if (noEsServicio(s.titulo, s.url)) return;
       const k = `${s.tipo}|${claveTexto(s.titulo)}`;
       if (!out.has(k) && out.size < MAX_SERVICIOS) out.set(k, s);
     };
@@ -699,7 +701,8 @@ export class RastreadorSitio {
         meter({ ...s, precio_desde: precio != null && precio >= 0 && precio <= 1000 ? precio : s.precio_desde, url_reserva: p.permalink, url: p.permalink });
         continue;
       }
-      const secs = secciones(c.bloques).filter((s) => ES_SERVICIO.test(s.titulo) || /\d\s*€|€\s*\d/.test(s.texto));
+      if (noEsServicio(c.titulo, c.url)) continue;
+      const secs = secciones(c.bloques).filter((s) => !noEsServicio(s.titulo) && (ES_SERVICIO.test(s.titulo) || /\d\s*€|€\s*\d/.test(s.texto)));
       if (secs.length >= 2) {
         for (const s of secs) meter({ ...extraerServicio(s.titulo, s.texto, c.enlaces, host, dominio), url: c.url });
       } else {

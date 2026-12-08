@@ -17,6 +17,7 @@ import {
   extraerIdiomas,
   extraerPrecio,
   extraerServicio,
+  noEsServicio,
   extraerTemperatura,
   extraerVariedades,
   extraerVino,
@@ -300,6 +301,16 @@ describe("extracción: vino", () => {
 });
 
 describe("extracción: enoturismo", () => {
+  it("descarta lo que no es una experiencia (políticas, consultas, pantallas de carga)", () => {
+    for (const t of ["política de cancelación de visitas", "Política de Cancelación", "Consultas sobre nuestras experiencias", "Un momento…", "Just a moment...", "Preguntas frecuentes"]) {
+      expect(noEsServicio(t), t).toBe(true);
+    }
+    expect(noEsServicio("Bodegas Carmelo Rodero", "https://bodegasrodero.com/politica-de-cancelacion-de-visitas/")).toBe(true);
+    for (const t of ["Sabor y Tradición", "Viaje Enológico", "Visita y cata de tres vinos", "Sentidos", "Visitas para Grupos: Consulta Disponibilidad"]) {
+      expect(noEsServicio(t, "https://enoturismo.x.es/reserva/visitas"), t).toBe(false);
+    }
+  });
+
   it("precio, duración, idiomas y reserva", () => {
     const texto =
       "Visita guiada a la bodega y cata de tres vinos. Precio: 25 € por persona (niños gratis). Duración aproximada: 1 hora y media. " +

@@ -25,6 +25,15 @@ export function datosDeError(err: unknown): { mensaje: string; digest?: string }
   return { mensaje, digest };
 }
 
+/**
+ * Fallo al cargar un trozo de JavaScript: pasa cuando la pestaña se abrió antes de un despliegue y
+ * pide un archivo que ya no existe. Recargar la página lo arregla.
+ */
+export function esErrorDeChunk(err: unknown): boolean {
+  const { mensaje } = datosDeError(err);
+  return /ChunkLoadError|Loading (?:CSS )?chunk [\w-]+ failed|Failed to load chunk|Failed to fetch dynamically imported module|Importing a module script failed/i.test(mensaje);
+}
+
 export async function registrarErrorWeb(e: ErrorWeb): Promise<void> {
   if (process.env.NODE_ENV !== "production" || esErrorDeControl(e.digest)) return;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
