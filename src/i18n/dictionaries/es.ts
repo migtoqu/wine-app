@@ -337,6 +337,8 @@ const es = {
   common: {
     back: "Atrás",
     skipToContent: "Saltar al contenido",
+    home: "Inicio",
+    mainNav: "Navegación principal",
     homeLabel: "wine-app, ir al inicio",
     comingSoon: "Próximamente",
   },

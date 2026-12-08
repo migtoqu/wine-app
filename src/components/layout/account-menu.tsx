@@ -52,7 +52,7 @@ export function AccountMenu({ lang, labels, initial, links }: Props) {
   return (
     <details ref={ref} className="relative">
       <summary
-        className="grid size-10 cursor-pointer list-none place-items-center rounded-full bg-primary text-sm font-semibold uppercase text-primary-fg hover:bg-primary-hover [&::-webkit-details-marker]:hidden"
+        className="grid size-10 cursor-pointer list-none place-items-center rounded-full border border-gold font-display text-lg font-medium uppercase text-primary transition-colors hover:bg-primary-soft [&::-webkit-details-marker]:hidden"
         aria-label={labels.account}
         title={labels.account}
       >

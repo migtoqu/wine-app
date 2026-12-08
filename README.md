@@ -58,8 +58,9 @@ Los textos legales largos viven en `src/content/legal/` (con `TODO` en los datos
 
 ### Diseño
 
-- Tokens en `src/app/globals.css`: usa los nombres semánticos (`bg-bg`, `bg-surface`, `text-fg`, `text-muted`, `border-border`, `bg-primary`, `text-primary-fg`…) y no colores de paleta (`zinc-500`), así el modo oscuro funciona solo. Títulos con `font-display` (Fraunces) automáticamente en `h1–h3`.
+- Tokens en `src/app/globals.css`: usa los nombres semánticos (`bg-bg`, `bg-surface`, `text-fg`, `text-muted`, `border-border`, `bg-primary`, `text-primary-fg`…) y no colores de paleta (`zinc-500`), así el modo oscuro funciona solo. Estilo «Maison»: títulos con `font-display` (Cormorant Garamond) automáticamente en `h1–h3`, interfaz en Jost, esquinas rectas y sin sombras. `bg-cta` es el relleno de la acción principal (burdeos también de noche, cuando `primary` pasa a champán), `bg-gold` los filetes decorativos y la utilidad `eyebrow` el antetítulo en versalitas.
 - Tema claro/oscuro/sistema: cookie `theme` aplicada antes del primer pintado por `ThemeScript` (atributo `data-theme` en `<html>`). La variante `dark:` existe pero rara vez hace falta.
+- En el móvil, `BottomNav` (barra inferior) reserva su alto en `--nav-offset`: las barras de acción fijas de los formularios usan `sticky bottom-[var(--nav-offset,0px)]`.
 - Componentes base en `src/components/ui` (`Button`, `buttonStyles` para enlaces con aspecto de botón, `Link`, `Input`, `Card`, `Badge`, `Skeleton`, `EmptyState`, `Prose`) y de estructura en `src/components/layout` (cabecera, pie, `Container`, puerta +18).
 - Cookies técnicas (`theme`, `age_ok`, `NEXT_LOCALE`, sesión de Supabase): si añades otra, documéntala en `/legal/cookies`.
 - Iconos de la PWA: tras cambiar el logo, `node scripts/generate-icons.mjs`.

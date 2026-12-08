@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import NextLink from "next/link";
 import { Suspense } from "react";
 import { SearchCombobox } from "@/components/catalog/search-combobox";
 import { searchComboboxLabels } from "@/components/catalog/search-labels";
 import { Container } from "@/components/layout/container";
-import { Badge, buttonStyles, Card, CardBody, Skeleton } from "@/components/ui";
+import { buttonStyles, Skeleton } from "@/components/ui";
 import { localePath, locales } from "@/i18n/config";
 import { getDictionary, getLocale } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth/server";
+// Foto de ambiente generada en local (local-ai-studio), sin derechos de terceros.
+import heroPhoto from "../../../public/img/cava-barricas.jpg";
 
 export function generateMetadata(): Metadata {
   return { alternates: { languages: Object.fromEntries(locales.map((l) => [l, localePath(l)])) } };
@@ -17,60 +20,81 @@ export default async function Home() {
   const lang = await getLocale();
   const dict = await getDictionary();
   const { landing } = dict;
-  const tones = ["primary", "accent", "success"] as const;
 
   return (
-    <Container className="flex flex-col gap-16 py-12 sm:py-20">
-      <section className="flex flex-col items-start gap-6" aria-labelledby="hero-title">
-        <Badge tone="accent">{landing.eyebrow}</Badge>
-        <h1 id="hero-title" className="max-w-3xl text-display font-semibold">
-          {landing.title}
-        </h1>
-        <p className="max-w-2xl text-lg text-muted sm:text-xl">{landing.subtitle}</p>
-        <div className="flex w-full max-w-2xl flex-col gap-2">
-          <SearchCombobox
-            lang={lang}
-            labels={searchComboboxLabels(dict)}
-            size="lg"
-            scan={{ href: `${localePath(lang, "/identificar")}?camara=1`, label: dict.identificar.scanLabel }}
-          />
-          <NextLink
-            href={localePath(lang, "/buscar")}
-            className="self-start text-sm font-medium text-primary underline underline-offset-4"
+    <div className="flex flex-col">
+      {/* Portada Maison: la cava a sangre, con un velo que funde la foto con el fondo de la página. */}
+      <section aria-labelledby="hero-title" className="relative isolate overflow-hidden border-b border-border">
+        <Image
+          src={heroPhoto}
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          placeholder="blur"
+          className="maison-photo -z-10 object-cover"
+        />
+        <div
+          aria-hidden
+          className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(20_16_14/0.5)_0%,rgb(20_16_14/0.72)_45%,rgb(20_16_14/0.9)_100%)]"
+        />
+        <Container className="flex min-h-[34rem] flex-col items-center justify-end gap-6 pt-20 pb-14 text-center sm:min-h-[40rem] sm:pb-20">
+          <p className="eyebrow maison-rise text-[#d8c39a]">{landing.eyebrow}</p>
+          <h1
+            id="hero-title"
+            className="maison-rise max-w-3xl text-display text-[#f3ece1] [--i:1]"
           >
-            {dict.search.exploreCta}
-          </NextLink>
-        </div>
-        {/* Botones según la sesión. La PWA abre en «/»: con sesión no debe pedir
-            entrar otra vez. El hueco neutro evita el parpadeo de «Iniciar sesión». */}
-        <Suspense fallback={<Skeleton className="h-12 w-full max-w-md" />}>
-          <HeroActions />
-        </Suspense>
+            {landing.title}
+          </h1>
+          <p className="maison-rise max-w-xl text-lg font-light text-[#e4d9c8] [--i:2] sm:text-xl">
+            {landing.subtitle}
+          </p>
+          <div className="maison-rise w-full max-w-2xl text-left [--i:3]">
+            <SearchCombobox
+              lang={lang}
+              labels={searchComboboxLabels(dict)}
+              size="lg"
+              scan={{ href: `${localePath(lang, "/identificar")}?camara=1`, label: dict.identificar.scanLabel }}
+            />
+          </div>
+          {/* Botones según la sesión. La PWA abre en «/»: con sesión no debe pedir
+              entrar otra vez. El hueco neutro evita el parpadeo de «Iniciar sesión». */}
+          <div className="maison-rise flex w-full justify-center [--i:4]">
+            <Suspense fallback={<Skeleton className="h-12 w-full max-w-md" />}>
+              <HeroActions />
+            </Suspense>
+          </div>
+        </Container>
       </section>
 
-      <section aria-labelledby="features-title" className="flex flex-col gap-6">
-        <h2 id="features-title" className="text-2xl font-semibold">
-          {landing.featuresTitle}
-        </h2>
-        <ul className="grid gap-4 sm:grid-cols-3">
+      <Container className="flex flex-col gap-10 py-16 sm:py-24">
+        <div className="flex flex-col items-center gap-4 text-center">
+          <span aria-hidden className="h-px w-16 bg-gold" />
+          <h2 id="features-title" className="text-4xl sm:text-5xl">
+            {landing.featuresTitle}
+          </h2>
+        </div>
+        <ol aria-labelledby="features-title" className="grid border-t border-border sm:grid-cols-3">
           {landing.features.map((feature, index) => (
-            <li key={feature.title}>
-              <Card className="h-full">
-                <CardBody className="flex flex-col gap-3">
-                  <Badge tone={tones[index % tones.length]} className="self-start">
-                    {feature.badge}
-                  </Badge>
-                  <h3 className="text-xl font-semibold">{feature.title}</h3>
-                  <p className="text-muted">{feature.text}</p>
-                </CardBody>
-              </Card>
+            <li
+              key={feature.title}
+              className="flex flex-col gap-3 border-b border-border py-8 sm:border-b-0 sm:px-8 sm:not-first:border-l sm:first:pl-0 sm:last:pr-0"
+            >
+              <span className="font-display text-3xl text-gold italic" aria-hidden>
+                {ROMAN[index]}
+              </span>
+              <p className="eyebrow text-primary">{feature.badge}</p>
+              <h3 className="text-3xl">{feature.title}</h3>
+              <p className="leading-relaxed text-muted">{feature.text}</p>
             </li>
           ))}
-        </ul>
-      </section>
-    </Container>
+        </ol>
+      </Container>
+    </div>
   );
 }
+
+const ROMAN = ["I", "II", "III", "IV", "V", "VI"];
 
 async function HeroActions() {
   const [lang, { landing }, user] = await Promise.all([getLocale(), getDictionary(), getCurrentUser()]);
@@ -84,11 +108,15 @@ async function HeroActions() {
         { href: localePath(lang, "/registro"), label: landing.ctaInvite },
       ];
   return (
-    <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+    <div className="flex w-full max-w-md flex-col gap-3 sm:w-auto sm:max-w-none sm:flex-row">
       <NextLink href={primary.href} className={buttonStyles({ size: "lg" })}>
         {primary.label}
       </NextLink>
-      <NextLink href={secondary.href} className={buttonStyles({ size: "lg", variant: "secondary" })}>
+      {/* Sobre la foto (siempre oscura) el secundario va en champán fijo, no en el color del tema. */}
+      <NextLink
+        href={secondary.href}
+        className="inline-flex h-12 items-center justify-center gap-2 border border-[#d8c39a] px-7 text-[0.8rem] font-medium tracking-[0.18em] text-[#d8c39a] uppercase transition-colors duration-200 hover:bg-[#d8c39a]/10"
+      >
         {secondary.label}
       </NextLink>
     </div>

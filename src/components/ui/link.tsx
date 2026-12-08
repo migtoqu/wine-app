@@ -7,7 +7,7 @@ export function Link({ className, ...props }: ComponentProps<typeof NextLink>) {
   return (
     <NextLink
       className={cn(
-        "font-medium text-primary underline decoration-1 underline-offset-4 hover:decoration-2",
+        "font-medium text-primary underline decoration-gold decoration-1 underline-offset-4 hover:decoration-current",
         className,
       )}
       {...props}

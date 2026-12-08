@@ -15,6 +15,8 @@
 
 ## ✅ Hecho el 2026-12-08
 
+- **Rediseño «Maison»** (elegido entre 12 propuestas del artifact «wine-app · 12 rediseños»): marfil y tinta de día, casi negro de noche, burdeos para la acción y champán para el detalle; Cormorant Garamond en titulares y Jost en la interfaz; esquinas rectas, sin sombras, botones y etiquetas en versalitas espaciadas. Portada con la foto de una cava (generada en local) y las tres funciones numeradas. En el móvil, barra inferior con Inicio, Buscar, Escanear, Mapa y Mi cava (la cabecera se aligera). Ninguna función cambia.
+
 - **Bodegas de prueba fuera**: borradas «My updated title», «Prueba» y «prueba2» (fichas de prueba de la web del Consejo de Ribera, sin vinos) como el admin, así quedan sus supresiones; desactivada la fuente `web-mibodega-com`.
 
 ## ✅ Hecho el 2026-12-04

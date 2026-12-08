@@ -39,14 +39,14 @@ export function ThemeToggle({ labels }: { labels: Dictionary["theme"] }) {
   const current = useSyncExternalStore(subscribe, getSnapshot, () => "system" as const);
 
   return (
-    <fieldset className="flex rounded-full border border-border bg-surface p-0.5">
+    <fieldset className="flex border border-border p-0.5">
       <legend className="sr-only">{labels.label}</legend>
       {options.map((option) => (
         <label
           key={option}
           title={labels[option]}
           className={cn(
-            "relative grid size-10 cursor-pointer place-items-center rounded-full text-muted transition-colors hover:text-fg",
+            "relative grid size-10 cursor-pointer place-items-center text-muted transition-colors hover:text-fg",
             "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring",
             selectedStyles[option],
           )}

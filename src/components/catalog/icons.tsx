@@ -132,3 +132,24 @@ export function ScanIcon({ className }: IconProps) {
     </svg>
   );
 }
+
+export function HomeIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z" />
+    </svg>
+  );
+}
+
+// Botellero: la cava personal.
+export function CellarIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <rect x="3.5" y="4" width="17" height="16" rx="1" />
+      <circle cx="8.5" cy="9" r="2" />
+      <circle cx="15.5" cy="9" r="2" />
+      <circle cx="8.5" cy="15" r="2" />
+      <circle cx="15.5" cy="15" r="2" />
+    </svg>
+  );
+}

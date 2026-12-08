@@ -131,7 +131,7 @@ export function EntityForm({
         })}
       </div>
 
-      <div className="sticky bottom-0 -mx-4 border-t border-border bg-bg/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
+      <div className="sticky bottom-[var(--nav-offset,0px)] -mx-4 border-t border-border bg-bg/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
         <Button type="submit" loading={pending} className="w-full sm:w-auto">
           {pending ? labels.saving : (submitLabel ?? labels.save)}
         </Button>
