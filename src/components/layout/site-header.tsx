@@ -17,7 +17,7 @@ export function SiteHeader({ lang, dict }: Props) {
   const other: Locale = lang === "es" ? "en" : "es";
 
   return (
-    <header className="border-b border-border bg-bg/90 backdrop-blur supports-[backdrop-filter]:bg-bg/75 sticky top-0 z-30">
+    <header className="sticky top-0 z-30 border-b border-border bg-bg/90 backdrop-blur-md supports-[backdrop-filter]:bg-bg/80">
       <Container className="flex h-16 items-center justify-between gap-2 sm:gap-4">
         <div className="flex items-center gap-2">
           <BackButton label={dict.common.back} />
@@ -27,8 +27,10 @@ export function SiteHeader({ lang, dict }: Props) {
             className="flex items-center gap-2 text-primary"
           >
             <LogoMark />
-            <span className="font-display text-xl font-semibold tracking-tight text-fg max-sm:sr-only">
-              wine-app
+            {/* Logotipo Maison: versalitas muy espaciadas. En móvil cabe porque buscar,
+                escanear y mapa pasan a la barra inferior. */}
+            <span className="font-display text-lg font-medium uppercase tracking-[0.3em] text-fg">
+              Wine<span className="text-gold">·</span>App
             </span>
           </NextLink>
         </div>
@@ -37,9 +39,9 @@ export function SiteHeader({ lang, dict }: Props) {
           <NextLink
             href={`${localePath(lang, "/identificar")}?camara=1`}
             aria-label={dict.identificar.scanLabel}
-            className="inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-full border border-border bg-surface px-2.5 text-sm font-semibold text-primary hover:bg-surface-2 sm:px-3"
+            className="max-sm:hidden inline-flex h-10 min-w-10 items-center justify-center gap-2 border border-border px-3 text-[0.68rem] font-medium uppercase tracking-[0.18em] text-primary transition-colors hover:border-primary"
           >
-            <ScanIcon className="size-5" />
+            <ScanIcon className="size-[1.1rem] [stroke-width:1.6]" />
             <span aria-hidden className="hidden lg:inline text-fg">
               {dict.identificar.scanShort}
             </span>
@@ -47,9 +49,9 @@ export function SiteHeader({ lang, dict }: Props) {
           <NextLink
             href={localePath(lang, "/buscar")}
             aria-label={dict.search.label}
-            className="inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-full border border-border bg-surface px-3 text-sm font-semibold text-fg hover:bg-surface-2"
+            className="max-sm:hidden inline-flex h-10 min-w-10 items-center justify-center gap-2 border border-border px-3 text-[0.68rem] font-medium uppercase tracking-[0.18em] text-fg transition-colors hover:border-primary"
           >
-            <SearchIcon className="size-5" />
+            <SearchIcon className="size-[1.1rem] [stroke-width:1.6]" />
             <span aria-hidden className="hidden sm:inline">
               {dict.search.nav}
             </span>
@@ -57,10 +59,10 @@ export function SiteHeader({ lang, dict }: Props) {
           <NextLink
             href={localePath(lang, "/mapa")}
             aria-label={dict.map.title}
-            // En móvil no cabe: el mapa se enlaza desde Buscar.
-            className="max-sm:hidden inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-full border border-border bg-surface px-3 text-sm font-semibold text-fg hover:bg-surface-2"
+            // En móvil, el mapa (como buscar y escanear) está en la barra inferior.
+            className="max-sm:hidden inline-flex h-10 min-w-10 items-center justify-center gap-2 border border-border px-3 text-[0.68rem] font-medium uppercase tracking-[0.18em] text-fg transition-colors hover:border-primary"
           >
-            <MapIcon className="size-5" />
+            <MapIcon className="size-[1.1rem] [stroke-width:1.6]" />
             <span aria-hidden className="hidden sm:inline">
               {dict.map.nav}
             </span>

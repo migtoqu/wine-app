@@ -4,80 +4,98 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /*
- * Tokens semánticos. Los componentes usan solo estos nombres (bg-surface, text-muted, …);
+ * Estilo «Maison»: marfil y tinta de día, casi negro de noche; burdeos para la acción y
+ * champán para el detalle. Los componentes usan solo estos nombres (bg-surface, text-muted, …);
  * el tema oscuro redefine las variables y nada más. Pares texto/fondo verificados con contraste AA.
+ *
+ * --primary: color de marca para texto, enlaces y estados seleccionados.
+ * --cta: relleno de la acción principal (botón primario). De día coinciden; de noche el
+ *   texto en burdeos no se leería, así que --primary pasa a champán y --cta sigue en burdeos.
+ * --gold: filetes y detalles decorativos (nunca texto pequeño).
  */
 :root {
   color-scheme: light;
-  --bg: #faf7f2;
-  --surface: #ffffff;
-  --surface-2: #f3ede4;
-  --fg: #1f1a17;
-  --muted: #5f5550;
-  --border: #e2d8cc;
-  --border-strong: #8f8073;
-  --primary: #7b1e3a;
-  --primary-hover: #651530;
-  --primary-fg: #ffffff;
-  --primary-soft: #f6e4e9;
-  --primary-soft-fg: #6a1832;
-  --accent-soft: #f3e3c3;
-  --accent-soft-fg: #5e410c;
-  --success-soft: #dcefe1;
-  --success-soft-fg: #1d5b30;
-  --warning-soft: #fbe8c8;
-  --warning-soft-fg: #7a4206;
-  --danger: #b42318;
-  --danger-hover: #931c13;
+  --bg: #f7f3ec;
+  --surface: #fffdf9;
+  --surface-2: #efe8dc;
+  --fg: #1a1411;
+  --muted: #5e544b;
+  --border: #e0d6c6;
+  --border-strong: #8c7d6b;
+  --primary: #6e1426;
+  --primary-hover: #57101e;
+  --primary-fg: #fbf6ee;
+  --primary-soft: #f3e4e4;
+  --primary-soft-fg: #5c1120;
+  --cta: #6e1426;
+  --cta-hover: #57101e;
+  --cta-fg: #fbf6ee;
+  --gold: #b08d57;
+  --accent-soft: #efe3cc;
+  --accent-soft-fg: #5c4422;
+  --success-soft: #dfeadb;
+  --success-soft-fg: #2a5426;
+  --warning-soft: #f6e6c6;
+  --warning-soft-fg: #74420a;
+  --danger: #a8231b;
+  --danger-hover: #8a1c15;
   --danger-fg: #ffffff;
-  --ring: #7b1e3a;
-  --overlay: rgb(31 26 23 / 0.6);
+  --ring: #6e1426;
+  --overlay: rgb(20 16 14 / 0.62);
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #161012;
-  --surface: #1f171a;
-  --surface-2: #2a2024;
-  --fg: #f3ece6;
-  --muted: #b8aaa3;
-  --border: #3a2d32;
-  --border-strong: #7d6b72;
-  --primary: #e8a3b5;
-  --primary-hover: #f0bccb;
-  --primary-fg: #2a0a15;
-  --primary-soft: #3d1a25;
-  --primary-soft-fg: #f2c3cf;
-  --accent-soft: #3d2f14;
-  --accent-soft-fg: #f0d48e;
-  --success-soft: #16301f;
-  --success-soft-fg: #9fd8ae;
-  --warning-soft: #3a2a10;
-  --warning-soft-fg: #f5c77e;
-  --danger: #f97066;
-  --danger-hover: #fb9189;
+  --bg: #14100e;
+  --surface: #1c1714;
+  --surface-2: #262019;
+  --fg: #efe6d6;
+  --muted: #b3a691;
+  --border: #3a302a;
+  --border-strong: #7a6b5c;
+  --primary: #d8c39a;
+  --primary-hover: #e9d9b8;
+  --primary-fg: #14100e;
+  --primary-soft: #33291e;
+  --primary-soft-fg: #e6d3ad;
+  --cta: #7a1a2e;
+  --cta-hover: #8f2238;
+  --cta-fg: #f3e9d8;
+  --gold: #d8c39a;
+  --accent-soft: #3d1a22;
+  --accent-soft-fg: #ebbcc6;
+  --success-soft: #1c2b1b;
+  --success-soft-fg: #a9d3a2;
+  --warning-soft: #36280f;
+  --warning-soft-fg: #f0c67f;
+  --danger: #f08a7f;
+  --danger-hover: #f5a79e;
   --danger-fg: #2a0705;
-  --ring: #e8a3b5;
-  --overlay: rgb(0 0 0 / 0.7);
+  --ring: #d8c39a;
+  --overlay: rgb(0 0 0 / 0.72);
 }
 
 /* Sin JS no hay data-theme: seguimos la preferencia del sistema. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --bg: #161012;
-    --surface: #1f171a;
-    --surface-2: #2a2024;
-    --fg: #f3ece6;
-    --muted: #b8aaa3;
-    --border: #3a2d32;
-    --border-strong: #7d6b72;
-    --primary: #e8a3b5;
-    --primary-hover: #f0bccb;
-    --primary-fg: #2a0a15;
-    --primary-soft: #3d1a25;
-    --primary-soft-fg: #f2c3cf;
-    --ring: #e8a3b5;
+    --bg: #14100e;
+    --surface: #1c1714;
+    --surface-2: #262019;
+    --fg: #efe6d6;
+    --muted: #b3a691;
+    --border: #3a302a;
+    --border-strong: #7a6b5c;
+    --primary: #d8c39a;
+    --primary-hover: #e9d9b8;
+    --primary-fg: #14100e;
+    --primary-soft: #33291e;
+    --primary-soft-fg: #e6d3ad;
+    --cta: #7a1a2e;
+    --cta-hover: #8f2238;
+    --cta-fg: #f3e9d8;
+    --gold: #d8c39a;
+    --ring: #d8c39a;
   }
 }
 
@@ -103,19 +121,25 @@
   --color-danger: var(--danger);
   --color-danger-hover: var(--danger-hover);
   --color-danger-fg: var(--danger-fg);
+  --color-cta: var(--cta);
+  --color-cta-hover: var(--cta-hover);
+  --color-cta-fg: var(--cta-fg);
+  --color-gold: var(--gold);
   --color-ring: var(--ring);
   --color-overlay: var(--overlay);
 
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-sans: var(--font-jost), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-cormorant), "Cormorant Garamond", ui-serif, Georgia, serif;
 
   /* Escala tipográfica fluida para titulares. */
-  --text-display: clamp(2.25rem, 1.6rem + 3vw, 3.75rem);
-  --text-display--line-height: 1.05;
+  /* Cormorant tiene el ojo pequeño: los titulares van un punto más grandes que con otra serifa. */
+  --text-display: clamp(2.75rem, 1.9rem + 3.8vw, 4.75rem);
+  --text-display--line-height: 0.98;
 
-  --radius-control: 0.625rem;
-  --radius-card: 1rem;
-  --shadow-card: 0 1px 2px rgb(31 26 23 / 0.06), 0 4px 16px rgb(31 26 23 / 0.06);
+  /* Maison: esquinas rectas y sin sombras; la profundidad la dan los filetes. */
+  --radius-control: 0px;
+  --radius-card: 2px;
+  --shadow-card: 0 0 0 0 transparent;
   --shadow-overlay: 0 12px 40px rgb(0 0 0 / 0.25);
 }
 
@@ -135,8 +159,15 @@
   h2,
   h3 {
     font-family: var(--font-display);
+    font-weight: 500;
     text-wrap: balance;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.005em;
+    line-height: 1.08;
+  }
+
+  ::selection {
+    background: var(--primary-soft);
+    color: var(--primary-soft-fg);
   }
 
   /* Foco visible y consistente para teclado en todo lo interactivo. */
@@ -155,6 +186,19 @@
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
+  }
+}
+
+/*
+ * Barra de pestañas del móvil (BottomNav): reserva su alto para que el final de la página y las
+ * barras de acción fijas de los formularios (sticky bottom) queden por encima de ella.
+ */
+@media (max-width: 39.999rem) {
+  :root:has(.bottom-nav) {
+    --nav-offset: calc(3.75rem + env(safe-area-inset-bottom));
+  }
+  body:has(.bottom-nav) {
+    padding-bottom: var(--nav-offset);
   }
 }
 
@@ -261,4 +305,37 @@
   background:
     radial-gradient(120% 80% at 50% 110%, color-mix(in oklab, var(--primary) 55%, transparent), transparent 70%),
     radial-gradient(60% 50% at 50% 45%, rgb(255 255 255 / 0.06), transparent 70%);
+}
+
+/* Antetítulo Maison: versalitas muy espaciadas. Uno cada pocas secciones, no en todas. */
+@utility eyebrow {
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+}
+
+/*
+ * Portada: la foto de la cava entra muy despacio (escala y fundido) y el texto sube línea a
+ * línea. Con prefers-reduced-motion la regla de @layer base lo deja todo instantáneo.
+ */
+@keyframes maison-photo-in {
+  from {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+@keyframes maison-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.maison-photo {
+  animation: maison-photo-in 1400ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.maison-rise {
+  animation: maison-rise 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(120ms + var(--i, 0) * 90ms);
 }

@@ -21,7 +21,7 @@ export function LanguageSwitcher({ target, label, short }: Props) {
       hrefLang={target}
       lang={target}
       onClick={() => setClientCookie(LOCALE_COOKIE, target)}
-      className="grid h-10 min-w-10 place-items-center rounded-full border border-border bg-surface px-3 text-sm font-semibold text-fg hover:bg-surface-2"
+      className="grid h-10 min-w-10 place-items-center border border-border px-3 text-[0.68rem] font-medium uppercase tracking-[0.18em] text-fg transition-colors hover:border-primary"
     >
       <span aria-hidden>{short}</span>
       <span className="sr-only">{label}</span>

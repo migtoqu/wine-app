@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Geist } from "next/font/google";
+import { Cormorant_Garamond, Jost } from "next/font/google";
 import { AgeGate } from "@/components/layout/age-gate";
+import { BottomNav } from "@/components/layout/bottom-nav";
 import { AvisoSinConexion } from "@/components/layout/offline";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -10,8 +11,14 @@ import { localePath, locales } from "@/i18n/config";
 import { getDictionary, getLocale } from "@/i18n/server";
 import "../globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"] });
+// Estilo Maison: Jost (variable) para la interfaz y Cormorant Garamond para los titulares.
+const jost = Jost({ variable: "--font-jost", subsets: ["latin"] });
+const cormorant = Cormorant_Garamond({
+  variable: "--font-cormorant",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
+});
 
 const APP_ID = "app";
 
@@ -42,8 +49,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#faf7f2" },
-    { media: "(prefers-color-scheme: dark)", color: "#161012" },
+    { media: "(prefers-color-scheme: light)", color: "#f7f3ec" },
+    { media: "(prefers-color-scheme: dark)", color: "#14100e" },
   ],
 };
 
@@ -54,7 +61,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
   return (
     <html
       lang={lang}
-      className={`${geistSans.variable} ${fraunces.variable} h-full antialiased`}
+      className={`${jost.variable} ${cormorant.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>
@@ -74,6 +81,17 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
             {children}
           </main>
           <SiteFooter lang={lang} dict={dict} />
+          <BottomNav
+            lang={lang}
+            labels={{
+              nav: dict.common.mainNav,
+              home: dict.common.home,
+              search: dict.search.nav,
+              scan: dict.identificar.scanShort,
+              map: dict.map.nav,
+              cava: dict.auth.menu.cava,
+            }}
+          />
         </div>
       </body>
     </html>

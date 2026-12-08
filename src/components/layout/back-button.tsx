@@ -36,7 +36,7 @@ export function BackButton({ label }: { label: string }) {
       onClick={goBack}
       aria-label={label}
       title={label}
-      className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-fg hover:bg-surface-2"
+      className="inline-flex size-10 shrink-0 items-center justify-center border border-border text-fg transition-colors hover:border-primary"
     >
       <BackIcon className="size-5" />
     </button>

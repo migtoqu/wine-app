@@ -573,7 +573,7 @@ function DetallesLote({
       </details>
 
       {/* Guardar siempre a mano del pulgar; respeta la barra de inicio del móvil. */}
-      <div className="sticky bottom-0 z-30 -mx-4 flex gap-3 border-t border-border bg-bg/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+      <div className="sticky bottom-[var(--nav-offset,0px)] z-30 -mx-4 flex gap-3 border-t border-border bg-bg/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
         <Button type="submit" size="lg" loading={pending} className="flex-1 sm:flex-none">
           {labels.save}
         </Button>
