@@ -14,6 +14,12 @@ const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"] });
 
 const APP_ID = "app";
 
+function siteUrl(): string {
+  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL;
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  return "http://localhost:3000";
+}
+
 export function generateStaticParams() {
   return locales.map((lang) => ({ lang }));
 }
@@ -27,9 +33,9 @@ export async function generateMetadata(): Promise<Metadata> {
     appleWebApp: { title: "wine-app", statusBarStyle: "default" },
     // Fase privada: que no se indexe hasta la apertura pública.
     robots: { index: false, follow: false },
-    alternates: {
-      languages: Object.fromEntries(locales.map((l) => [l, localePath(l)])),
-    },
+    // Base de las URLs absolutas (hreflang, Open Graph). Los alternates de idioma van
+    // en cada página: puestos aquí, todas apuntarían a la portada.
+    metadataBase: new URL(siteUrl()),
   };
 }
 
