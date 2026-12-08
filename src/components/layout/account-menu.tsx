@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/es";
 import { signOut } from "@/lib/auth/actions";
+import { olvidarPaginasGuardadas } from "./offline";
 
 type Props = {
   lang: Locale;
@@ -67,7 +68,7 @@ export function AccountMenu({ lang, labels, initial, links }: Props) {
             </li>
           ))}
           <li className="mt-1 border-t border-border pt-1">
-            <form action={signOut}>
+            <form action={signOut} onSubmit={olvidarPaginasGuardadas}>
               <input type="hidden" name="lang" value={lang} />
               <button type="submit" className={itemClass}>
                 {labels.logout}

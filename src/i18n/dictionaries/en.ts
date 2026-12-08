@@ -331,6 +331,9 @@ const en = {
       generic: "Couldn't save. Please try again.",
     },
   },
+  offline: {
+    banner: "You’re offline: showing the last saved copy. Saving changes needs a connection.",
+  },
   common: {
     back: "Back",
     skipToContent: "Skip to content",

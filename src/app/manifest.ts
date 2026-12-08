@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { defaultLocale } from "@/i18n/config";
 
-// Manifest de la PWA (/manifest.webmanifest). Sin service worker: el modo sin conexión es P2.
+// Manifest de la PWA (/manifest.webmanifest). El modo sin conexión va en public/sw.js.
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "wine-app",
