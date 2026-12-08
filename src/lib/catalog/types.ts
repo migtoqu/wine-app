@@ -115,10 +115,48 @@ export type BodegaMapa = {
   lng: number;
   precision: PrecisionUbicacion;
   origen: "oficial" | "osm";
+  /** Slugs de sus D.O. (la principal primero). */
+  denominaciones: string[];
+  provincia_slug: string | null;
+  tipos: TipoVino[];
+  /** Botella de 75 cl más barata y más cara en las ofertas disponibles (€). */
+  precio_min: number | null;
+  precio_max: number | null;
+  enoturismo: boolean;
 };
+
+export type ProvinciaResumen = {
+  /** null: la fila de las bodegas españolas sin provincia conocida. */
+  codigo: string | null;
+  nombre: string | null;
+  slug: string | null;
+  comunidad: string | null;
+  num_bodegas: number;
+  num_con_ubicacion: number;
+  num_vinos: number;
+};
+
+export type ProvinciaDetalle = {
+  codigo: string;
+  nombre: string;
+  slug: string;
+  comunidad: string;
+  num_bodegas: number;
+  num_con_ubicacion: number;
+  num_vinos: number;
+  total_espana: number;
+  denominaciones: { slug: string; nombre: string; tipo: TipoDenominacion; num: number }[];
+  tipos: RecuentoTipo[];
+  bodegas: { slug: string; nombre: string; municipio: string | null; denominacion: string | null; num_vinos: number }[];
+};
+
+export type PrecioBotella = { precio_min: number | null; precio_max: number | null; num_ofertas: number };
 
 type CatalogFunctions = {
   mapa_bodegas: { Args: never; Returns: BodegaMapa[] };
+  resumen_provincias: { Args: never; Returns: ProvinciaResumen[] };
+  detalle_provincia: { Args: { p_slug: string }; Returns: ProvinciaDetalle | null };
+  precio_botella_bodega: { Args: { p_bodega: string }; Returns: PrecioBotella[] };
   sedes_de_bodegas: { Args: { p_bodegas: string[] }; Returns: FilaSede[] };
   buscar_catalogo: {
     Args: { q: string; limite?: number };

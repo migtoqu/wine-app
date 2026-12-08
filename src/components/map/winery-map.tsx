@@ -8,7 +8,17 @@ import type { GeoJSONSource, Map as MapLibreMap, Marker, StyleSpecification } fr
 import { Button } from "@/components/ui";
 import { localePath, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/es";
-import type { BodegaMapa } from "@/lib/catalog/types";
+import type { BodegaMapa, TipoVino } from "@/lib/catalog/types";
+import {
+  filtrar,
+  filtrosAParams,
+  hayFiltros,
+  PRECIOS_MAPA,
+  rangoPrecio,
+  SIN_FILTROS,
+  TIPOS_MAPA,
+  type FiltrosMapa,
+} from "@/lib/map/filtros";
 import {
   aGeoJson,
   cercanas,
@@ -28,7 +38,18 @@ import { guardarUbicacion } from "@/lib/personal/ubicacion-actions";
 // Solo cadenas: un Client Component no puede recibir funciones del diccionario.
 export type MapLabels = Omit<Dictionary["map"], "intro">;
 type Labels = MapLabels;
-type Props = { lang: Locale; bodegas: BodegaMapa[]; labels: Labels; referencia?: Referencia | null };
+type Opcion = { slug: string; nombre: string };
+export type MapOptions = { denominaciones: Opcion[]; provincias: Opcion[]; tipos: Record<TipoVino, string> };
+type Props = {
+  lang: Locale;
+  bodegas: BodegaMapa[];
+  labels: Labels;
+  referencia?: Referencia | null;
+  filtrosIniciales?: FiltrosMapa;
+  opciones: MapOptions;
+};
+
+const selectClass = "h-11 w-full rounded-control border border-border-strong bg-surface px-3 text-base text-fg";
 
 type Cerca =
   | { estado: "inactivo" | "buscando" | "error"; lista: BodegaCercana[] }
@@ -60,7 +81,7 @@ function colorPrimario(): string {
   return v || "#7a1f3d";
 }
 
-export function WineryMap({ lang, bodegas, labels, referencia = null }: Props) {
+export function WineryMap({ lang, bodegas, labels, referencia = null, filtrosIniciales = SIN_FILTROS, opciones }: Props) {
   const contenedor = useRef<HTMLDivElement>(null);
   const mapa = useRef<MapLibreMap | null>(null);
   const marcador = useRef<Marker | null>(null);
@@ -69,11 +90,31 @@ export function WineryMap({ lang, bodegas, labels, referencia = null }: Props) {
   // Con ubicación de referencia guardada, la lista de cercanas sale ya al entrar.
   const [cerca, setCerca] = useState<Cerca>(() =>
     referencia
-      ? { estado: "ok", lista: cercanas(bodegas, referencia, 10, 150), origen: "referencia", punto: referencia }
+      ? {
+          estado: "ok",
+          lista: cercanas(filtrar(bodegas, filtrosIniciales), referencia, 10, 150),
+          origen: "referencia",
+          punto: referencia,
+        }
       : { estado: "inactivo", lista: [] },
   );
   const [guardado, setGuardado] = useState<"inactivo" | "guardando" | "ok" | "error">("inactivo");
-  const geojson = useMemo(() => aGeoJson(bodegas), [bodegas]);
+  const [filtros, setFiltros] = useState<FiltrosMapa>(filtrosIniciales);
+  const lugarInicial = Boolean(filtrosIniciales.do || filtrosIniciales.provincia);
+  const visibles = useMemo(() => filtrar(bodegas, filtros), [bodegas, filtros]);
+  const geojson = useMemo(() => aGeoJson(visibles), [visibles]);
+  // El mapa se crea una vez: lee los datos filtrados del momento a través de esta referencia.
+  const geojsonRef = useRef(geojson);
+
+  // Solo las opciones con alguna bodega en el mapa (con lo que trae cada punto).
+  const opcionesDo = useMemo(() => {
+    const hay = new Set(bodegas.flatMap((b) => b.denominaciones));
+    return opciones.denominaciones.filter((d) => hay.has(d.slug));
+  }, [bodegas, opciones.denominaciones]);
+  const opcionesProvincia = useMemo(() => {
+    const hay = new Set(bodegas.map((b) => b.provincia_slug));
+    return opciones.provincias.filter((p) => hay.has(p.slug));
+  }, [bodegas, opciones.provincias]);
 
   useEffect(() => {
     let cancelado = false;
@@ -102,7 +143,7 @@ export function WineryMap({ lang, bodegas, labels, referencia = null }: Props) {
           if (!instancia) return;
           instancia.addSource("bodegas", {
             type: "geojson",
-            data: geojson,
+            data: geojsonRef.current,
             cluster: true,
             clusterRadius: 45,
             clusterMaxZoom: 12,
@@ -156,7 +197,7 @@ export function WineryMap({ lang, bodegas, labels, referencia = null }: Props) {
           instancia.on("click", "bodegas", (e) => {
             const f = e.features?.[0];
             if (!f || f.geometry.type !== "Point") return;
-            const p = f.properties as { slug: string; nombre: string; lugar: string; aproximada: boolean | string };
+            const p = f.properties as PropsPopup;
             new maplibre.Popup({ closeButton: true, maxWidth: "260px" })
               .setLngLat(f.geometry.coordinates as [number, number])
               .setDOMContent(popup(p, lang, labels, (href) => router.push(href)))
@@ -167,6 +208,8 @@ export function WineryMap({ lang, bodegas, labels, referencia = null }: Props) {
             instancia.on("mouseleave", capa, () => (instancia!.getCanvas().style.cursor = ""));
           }
           setEstado("listo");
+          // Con un filtro de lugar desde la URL, se encuadra en lo filtrado.
+          encuadrar(instancia, geojsonRef.current.features, lugarInicial);
         });
       } catch (e) {
         console.error(e);
@@ -181,6 +224,28 @@ export function WineryMap({ lang, bodegas, labels, referencia = null }: Props) {
     // El mapa se crea una vez; los datos no cambian durante la visita.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Cada cambio de filtros: puntos nuevos, URL compartible y encuadre si cambió el lugar.
+  const primeraVez = useRef(true);
+  useEffect(() => {
+    geojsonRef.current = geojson;
+    if (primeraVez.current) {
+      primeraVez.current = false;
+      return;
+    }
+    const m = mapa.current;
+    (m?.getSource("bodegas") as GeoJSONSource | undefined)?.setData(geojson);
+    const q = filtrosAParams(filtros).toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${q ? `?${q}` : ""}`);
+    if (m && estado === "listo") encuadrar(m, geojson.features, Boolean(filtros.do || filtros.provincia));
+    // «Cerca de mí» también respeta los filtros.
+    setCerca((c) => (c.estado === "ok" ? { ...c, lista: cercanas(visibles, c.punto, 10, 150) } : c));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [geojson]);
+
+  function cambiar<K extends keyof FiltrosMapa>(clave: K, valor: FiltrosMapa[K]) {
+    setFiltros((f) => ({ ...f, [clave]: valor }));
+  }
 
   async function mostrarEnMapa(punto: Punto, lista: BodegaCercana[]) {
     const m = mapa.current;
@@ -201,9 +266,11 @@ export function WineryMap({ lang, bodegas, labels, referencia = null }: Props) {
   const referenciaPintada = useRef(false);
   useEffect(() => {
     if (estado !== "listo" || referenciaPintada.current || cerca.estado !== "ok" || cerca.origen !== "referencia") return;
+    // Un enlace a una D.O. o provincia manda sobre la ubicación de referencia.
+    if (lugarInicial) return;
     referenciaPintada.current = true;
     void mostrarEnMapa(cerca.punto, cerca.lista);
-  }, [estado, cerca]);
+  }, [estado, cerca, lugarInicial]);
 
   async function guardarReferencia() {
     if (cerca.estado !== "ok") return;
@@ -227,7 +294,7 @@ export function WineryMap({ lang, bodegas, labels, referencia = null }: Props) {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const yo = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        const lista = cercanas(bodegas, yo, 10, 150);
+        const lista = cercanas(visibles, yo, 10, 150);
         setCerca({ estado: "ok", lista, origen: "actual", punto: yo });
         void mostrarEnMapa(yo, lista);
       },
@@ -236,8 +303,90 @@ export function WineryMap({ lang, bodegas, labels, referencia = null }: Props) {
     );
   }
 
+  const filtrosActivos = hayFiltros(filtros);
   return (
     <div className="flex flex-col gap-4">
+      <form
+        role="search"
+        aria-label={labels.filtersLabel}
+        onSubmit={(e) => e.preventDefault()}
+        className="grid gap-3 rounded-card border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4"
+      >
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="font-semibold">{labels.filterRegion}</span>
+          <select className={selectClass} value={filtros.do ?? ""} onChange={(e) => cambiar("do", e.target.value || null)}>
+            <option value="">{labels.anyRegion}</option>
+            {opcionesDo.map((d) => (
+              <option key={d.slug} value={d.slug}>{d.nombre}</option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="font-semibold">{labels.filterProvince}</span>
+          <select
+            className={selectClass}
+            value={filtros.provincia ?? ""}
+            onChange={(e) => cambiar("provincia", e.target.value || null)}
+          >
+            <option value="">{labels.anyProvince}</option>
+            {opcionesProvincia.map((p) => (
+              <option key={p.slug} value={p.slug}>{p.nombre}</option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="font-semibold">{labels.filterType}</span>
+          <select
+            className={selectClass}
+            value={filtros.tipo ?? ""}
+            onChange={(e) => cambiar("tipo", (e.target.value || null) as TipoVino | null)}
+          >
+            <option value="">{labels.anyType}</option>
+            {TIPOS_MAPA.map((t) => (
+              <option key={t} value={t}>{opciones.tipos[t]}</option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="font-semibold">{labels.filterPrice}</span>
+          <select
+            className={selectClass}
+            value={filtros.precio ?? ""}
+            onChange={(e) => cambiar("precio", e.target.value ? Number(e.target.value) : null)}
+          >
+            <option value="">{labels.anyPrice}</option>
+            {PRECIOS_MAPA.map((p) => (
+              <option key={p} value={p}>{labels.priceUpTo.replace("{n}", String(p))}</option>
+            ))}
+          </select>
+        </label>
+        <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2 lg:col-span-4">
+          <label className="flex min-h-9 cursor-pointer items-center gap-3 text-sm">
+            <input
+              type="checkbox"
+              checked={filtros.enoturismo}
+              onChange={(e) => cambiar("enoturismo", e.target.checked)}
+              className="size-5 shrink-0 accent-primary"
+            />
+            {labels.filterTourism}
+          </label>
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-sm text-muted" aria-live="polite">
+              {filtrosActivos
+                ? labels.filteredCount.replace("{n}", String(visibles.length)).replace("{total}", String(bodegas.length))
+                : null}
+            </p>
+            {filtrosActivos && (
+              <Button size="sm" variant="secondary" type="button" onClick={() => setFiltros(SIN_FILTROS)}>
+                {labels.clearFilters}
+              </Button>
+            )}
+          </div>
+        </div>
+        {filtros.precio != null && <p className="text-xs text-muted sm:col-span-2 lg:col-span-4">{labels.priceNote}</p>}
+      </form>
+      {filtrosActivos && visibles.length === 0 && <p className="text-sm text-muted">{labels.noMatches}</p>}
+
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted">
         <span className="inline-flex items-center gap-2">
           <span aria-hidden className="size-3 rounded-full bg-primary" />
@@ -327,9 +476,39 @@ export function WineryMap({ lang, bodegas, labels, referencia = null }: Props) {
   );
 }
 
+type PropsPopup = {
+  slug: string;
+  nombre: string;
+  lugar: string;
+  aproximada: boolean | string;
+  precio_min?: number | string | null;
+  precio_max?: number | string | null;
+};
+
+/** Encuadra el mapa en los puntos (si `siempre` es falso, no hace nada). */
+function encuadrar(m: MapLibreMap, features: { geometry: { coordinates: [number, number] } }[], siempre: boolean) {
+  if (!siempre || features.length === 0) return;
+  let [minX, minY] = features[0]!.geometry.coordinates;
+  let [maxX, maxY] = [minX, minY];
+  for (const f of features) {
+    const [x, y] = f.geometry.coordinates;
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y);
+  }
+  m.fitBounds(
+    [
+      [minX, minY],
+      [maxX, maxY],
+    ],
+    { padding: 48, maxZoom: 12, duration: 600 },
+  );
+}
+
 /** Contenido del popup como DOM (sin HTML interpolado: los nombres vienen de fuentes externas). */
 function popup(
-  p: { slug: string; nombre: string; lugar: string; aproximada: boolean | string },
+  p: PropsPopup,
   lang: Locale,
   labels: Labels,
   navegar: (href: string) => void,
@@ -351,6 +530,14 @@ function popup(
     nota.className = "text-xs italic text-neutral-600";
     nota.textContent = labels.approxNote;
     raiz.append(nota);
+  }
+  // MapLibre puede pasar los números como texto y los null como "null".
+  const num = (x: unknown) => (x == null || x === "null" || x === "" ? null : Number(x));
+  const precio = rangoPrecio(lang, num(p.precio_min), num(p.precio_max));
+  if (precio) {
+    const linea = document.createElement("span");
+    linea.textContent = `${labels.pricePerBottle}: ${precio}`;
+    raiz.append(linea);
   }
   const href = localePath(lang, `/bodega/${p.slug}`);
   const enlace = document.createElement("a");

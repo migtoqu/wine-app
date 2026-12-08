@@ -30,7 +30,14 @@ export const esAproximada = (b: Pick<BodegaMapa, "precision">) => b.precision ==
 export type FeatureBodega = {
   type: "Feature";
   geometry: { type: "Point"; coordinates: [number, number] };
-  properties: { slug: string; nombre: string; lugar: string; aproximada: boolean };
+  properties: {
+    slug: string;
+    nombre: string;
+    lugar: string;
+    aproximada: boolean;
+    precio_min: number | null;
+    precio_max: number | null;
+  };
 };
 
 export function aGeoJson(bodegas: BodegaMapa[]): { type: "FeatureCollection"; features: FeatureBodega[] } {
@@ -44,6 +51,8 @@ export function aGeoJson(bodegas: BodegaMapa[]): { type: "FeatureCollection"; fe
         nombre: b.nombre,
         lugar: [b.municipio, b.provincia !== b.municipio ? b.provincia : null].filter(Boolean).join(", "),
         aproximada: esAproximada(b),
+        precio_min: b.precio_min ?? null,
+        precio_max: b.precio_max ?? null,
       },
     })),
   };

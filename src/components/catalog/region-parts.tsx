@@ -17,6 +17,15 @@ export function searchHref(
   return `${localePath(lang, "/buscar")}?${params.toString()}`;
 }
 
+// Enlace al mapa ya filtrado (?do=… o ?provincia=…), como el «Ver en el mapa» de mapa.wine.
+export function mapHref(lang: Locale, f: { denominacion?: string; provincia?: string }): string {
+  const params = new URLSearchParams();
+  if (f.denominacion) params.set("do", f.denominacion);
+  if (f.provincia) params.set("provincia", f.provincia);
+  const q = params.toString();
+  return `${localePath(lang, "/mapa")}${q ? `?${q}` : ""}`;
+}
+
 export const chipClass =
   "inline-flex min-h-9 items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-sm hover:bg-surface-2";
 

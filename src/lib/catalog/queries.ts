@@ -6,6 +6,9 @@ import { createPublicClient } from "./public-client";
 import type {
   BodegaFicha,
   BodegaMapa,
+  PrecioBotella,
+  ProvinciaDetalle,
+  ProvinciaResumen,
   BodegaListItem,
   CatalogImage,
   DenominacionDetalle,
@@ -602,12 +605,56 @@ export async function getMapaBodegas(): Promise<BodegaMapa[]> {
   "use cache";
   cacheLife("catalogo");
   cacheTag(CATALOG_TAG, "mapa");
-  const { data, error } = await createPublicClient().rpc("mapa_bodegas");
-  if (error) {
-    if (error.code === "PGRST202") return [];
-    throw new Error(`mapa_bodegas: ${error.message}`);
+  // PostgREST corta en 1.000 filas: se pide por páginas (ya hay más de 1.400 puntos).
+  const PAGINA = 1000;
+  const todas: BodegaMapa[] = [];
+  for (let desde = 0; ; desde += PAGINA) {
+    const { data, error } = await createPublicClient()
+      .rpc("mapa_bodegas")
+      .order("id")
+      .range(desde, desde + PAGINA - 1);
+    if (error) {
+      if (error.code === "PGRST202") return [];
+      throw new Error(`mapa_bodegas: ${error.message}`);
+    }
+    todas.push(...data);
+    if (data.length < PAGINA || desde > 20_000) break;
   }
+  return todas;
+}
+
+// Censo por provincia (52 filas y la de «sin provincia»).
+export async function getProvincias(): Promise<ProvinciaResumen[]> {
+  "use cache";
+  cacheLife("catalogo");
+  cacheTag(CATALOG_TAG, "provincias");
+  const { data, error } = await createPublicClient().rpc("resumen_provincias");
+  if (error) throw new Error(`resumen_provincias: ${error.message}`);
   return data;
+}
+
+export async function getProvincia(slug: string): Promise<ProvinciaDetalle | null> {
+  "use cache";
+  cacheLife("catalogo");
+  cacheTag(CATALOG_TAG, `provincia:${slug}`);
+  if (!isValidSlug(slug)) return null;
+  const { data, error } = await createPublicClient().rpc("detalle_provincia", { p_slug: slug });
+  if (error) throw new Error(`detalle_provincia(${slug}): ${error.message}`);
+  return (data as ProvinciaDetalle | null) ?? null;
+}
+
+// «Precio por botella» de la ficha de bodega (ofertas disponibles de 75 cl).
+export async function getPrecioBotella(bodegaId: string): Promise<PrecioBotella | null> {
+  "use cache";
+  cacheLife("catalogo");
+  cacheTag(CATALOG_TAG, `precio-bodega:${bodegaId}`);
+  const { data, error } = await createPublicClient().rpc("precio_botella_bodega", { p_bodega: bodegaId });
+  if (error) {
+    if (error.code === "PGRST202") return null;
+    throw new Error(`precio_botella_bodega: ${error.message}`);
+  }
+  const fila = data?.[0];
+  return fila && fila.precio_min != null ? fila : null;
 }
 
 // Índice de D.O. con sus recuentos (≈150 filas).

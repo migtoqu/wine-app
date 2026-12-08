@@ -4,6 +4,7 @@ import { aGeoJson, cercanas, distanciaKm, nombreReferencia, puntoValido, redonde
 
 const b = (slug: string, lat: number, lng: number, precision: BodegaMapa["precision"] = "exacta"): BodegaMapa => ({
   id: slug, slug, nombre: slug, municipio: "Peñafiel", provincia: "Valladolid", lat, lng, precision, origen: "oficial",
+  denominaciones: [], provincia_slug: "valladolid", tipos: [], precio_min: null, precio_max: null, enoturismo: false,
 });
 
 describe("mapa: geo", () => {
