@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { defaultLocale, hasLocale, localePath, type Locale } from "@/i18n/config";
 import { createClient } from "@/lib/supabase/server";
 import { setPreferenceCookies } from "./cookies";
+import { dentroDelLimite } from "./limites";
 import type { FormState, MessageKey } from "./form-state";
 import { HOME_PATH, safeNext } from "./routes";
 import { getCurrentUser } from "./server";
@@ -62,6 +63,7 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
   const parsed = validateLogin(form);
   const values = { email: String(form.get("email") ?? "") };
   if (!parsed.ok) return { status: "error", errors: parsed.errors, values };
+  if (!(await dentroDelLimite("login", parsed.data.email))) return { status: "error", message: "rateLimited", values };
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
@@ -115,6 +117,7 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
   if (!parsed.ok) return { status: "error", errors: parsed.errors, values };
 
   const { email, password, nombre } = parsed.data;
+  if (!(await dentroDelLimite("registro"))) return { status: "error", message: "rateLimited", values };
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -157,6 +160,7 @@ export async function requestPasswordReset(
   const parsed = validateEmailOnly(form);
   const values = { email: String(form.get("email") ?? "") };
   if (!parsed.ok) return { status: "error", errors: parsed.errors, values };
+  if (!(await dentroDelLimite("recuperar", parsed.data.email))) return { status: "error", message: "rateLimited", values };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
