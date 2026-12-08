@@ -21,11 +21,11 @@ Decisiones: privada pero preparada para abrir, todo tras login, gratis hasta que
 - [x] **Selector de idioma pegado** («ENRead in English»): la etiqueta va en `aria-label` y `title` en lugar de un texto oculto.
 - [ ] **Liquidez de precios — más tiendas**: revisar robots.txt y términos y, donde se permita, scraper de Bodeboca, Vinissimus, Decántalo, Lavinia, El Corte Inglés, Carrefour, Alcampo, Mercadona, Amazon y más tiendas de las propias bodegas. Objetivo: 60–70 % de los vinos más buscados con precio en ≥ 3 tiendas (hoy 103 vinos con ≥ 2 y 19 con ≥ 3; 76 % sin precio). Sin eludir bloqueos; las descartadas, a SOURCES.
 - [ ] **Métrica de liquidez** en el admin: vinos con 0, 1, 2 y ≥ 3 tiendas, y los más vistos sin precio (para decidir qué tienda añadir).
-- [ ] **«Mejor precio hoy»** destacado en la ficha del vino.
+- [x] **«Mejor precio hoy»** destacado en la cabecera de la ficha del vino: precio y tienda más baratos disponibles (75 cl, o el formato con más tiendas), cuántas tiendas lo venden y el ahorro frente a la tienda más cara (medido con el precio más bajo de cada tienda, para que lotes o estuches mal etiquetados no lo inflen); «Comprar en…» y «Comparar las N tiendas». En «Dónde comprar», la oferta más barata lleva la etiqueta «Mejor precio».
 - [ ] **SMTP propio gratuito** en Supabase Auth (p. ej. plan gratis de Resend): lo piden las alertas.
 - [ ] **Alertas de precio**: «avísame si baja de X €» en la ficha; aviso por email y en Mi espacio; se comprueban tras cada carga de ofertas.
 - [ ] **Descripción de las fichas** con plantillas a partir de nuestros datos (tipo, uva, crianza, D.O., premios, maridaje) cuando no haya resumen ni texto de la fuente; es/en. Sin LLM de pago.
-- [ ] **Portada honesta**: «dónde comprarlo» en lugar de «compara precios» hasta tener liquidez; frase de posicionamiento nueva.
+- [x] **Portada honesta**: «Todo el vino que puedes comprar y visitar en España»; «Dónde comprarlo» y «Premios y visitas» en lugar de «Compara precios» y «Planea visitas» (es/en y manifiesto).
 - [ ] **Analítica de clics**: registrar clics a tiendas, webs de bodega y reservas de enoturismo, y visitas a fichas, sin datos personales (agregados por día). Panel en el admin (general) y por bodega, para contactar a las bodegas con sus números y ofrecer patrocinio o recomendaciones.
 
 ### P1 — lo que nos hace preferibles a Vivino

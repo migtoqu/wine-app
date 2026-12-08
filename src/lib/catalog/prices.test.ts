@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatosDisponibles,
+  mejorPrecioHoy,
   ofertasDelFormato,
   pickFormato,
   resumenPrecios,
@@ -109,5 +110,57 @@ describe("urlOferta", () => {
     expect(
       urlOferta(oferta({ url: "https://t.example/a?b=1", tienda: { afiliacion_plantilla: "https://af.example/r?u={url}" } })),
     ).toBe("https://af.example/r?u=https%3A%2F%2Ft.example%2Fa%3Fb%3D1");
+  });
+});
+
+describe("mejorPrecioHoy", () => {
+  it("null sin ofertas disponibles", () => {
+    expect(mejorPrecioHoy([])).toBeNull();
+    expect(mejorPrecioHoy([oferta({ disponible: false })])).toBeNull();
+  });
+
+  it("la más barata disponible de 75 cl, con tiendas y ahorro frente a la más cara", () => {
+    const r = mejorPrecioHoy([
+      oferta({ precio: 18, tienda: { slug: "a", nombre: "A" } }),
+      oferta({ precio: 15.5, tienda: { slug: "b", nombre: "B" } }),
+      oferta({ precio: 22, tienda: { slug: "c", nombre: "C" } }),
+      oferta({ precio: 9, disponible: false, tienda: { slug: "d", nombre: "D" } }),
+      oferta({ precio: 8, formato_ml: 375, tienda: { slug: "e", nombre: "E" } }),
+    ]);
+    expect(r?.oferta.tienda.nombre).toBe("B");
+    expect(r?.formato).toBe(750);
+    expect(r?.tiendas).toBe(3);
+    expect(r?.maximo).toBe(22);
+    expect(r?.ahorro).toEqual({ euros: 6.5, porcentaje: 30 });
+  });
+
+  it("sin ahorro con una sola tienda o si la diferencia es menor de 1 €", () => {
+    expect(mejorPrecioHoy([oferta({ precio: 10 })])?.ahorro).toBeNull();
+    const r = mejorPrecioHoy([
+      oferta({ precio: 10, tienda: { slug: "a" } }),
+      oferta({ precio: 10.5, tienda: { slug: "b" } }),
+    ]);
+    expect(r?.tiendas).toBe(2);
+    expect(r?.ahorro).toBeNull();
+  });
+
+  it("la más cara se mide con el precio más bajo de cada tienda", () => {
+    const r = mejorPrecioHoy([
+      oferta({ precio: 23.9, tienda: { slug: "a" } }),
+      oferta({ precio: 139.9, tienda: { slug: "a" } }),
+      oferta({ precio: 25.95, tienda: { slug: "b" } }),
+    ]);
+    expect(r?.maximo).toBe(25.95);
+    expect(r?.ahorro).toEqual({ euros: 2.05, porcentaje: 8 });
+  });
+
+  it("sin 75 cl, el formato con más tiendas", () => {
+    const r = mejorPrecioHoy([
+      oferta({ precio: 40, formato_ml: 1500, tienda: { slug: "a" } }),
+      oferta({ precio: 12, formato_ml: 375, tienda: { slug: "b" } }),
+      oferta({ precio: 11, formato_ml: 375, tienda: { slug: "c" } }),
+    ]);
+    expect(r?.formato).toBe(375);
+    expect(r?.oferta.precio).toBe(11);
   });
 });

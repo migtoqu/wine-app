@@ -378,9 +378,9 @@ const en = {
   },
   landing: {
     eyebrow: "Invitation-only access",
-    title: "Spanish wines and wineries, all in one place",
+    title: "Every wine you can buy and visit in Spain",
     subtitle:
-      "Find where to buy each wine and at what price, discover wineries to visit, and keep your favourites, notes and tastings.",
+      "Where to buy it at the best price, which awards it has and which winery to visit. Plus your tasting notebook, always at hand.",
     ctaLogin: "Sign in",
     ctaInvite: "I have an invitation",
     ctaSpace: "Go to my space",
@@ -389,13 +389,13 @@ const en = {
     features: [
       {
         badge: "Wines",
-        title: "Compare prices",
-        text: "Vintages, bottle sizes and shops selling in Spain, with price history.",
+        title: "Where to buy it",
+        text: "The shops selling it in Spain and its best price today, by vintage and size.",
       },
       {
         badge: "Wineries",
-        title: "Plan visits",
-        text: "Winery pages with their wines, awards and wine tourism.",
+        title: "Awards and visits",
+        text: "Medals and scores from competitions and guides, and wineries with tours on the map.",
       },
       {
         badge: "Your space",
@@ -478,6 +478,13 @@ const en = {
       formatLabel: (ml: number) => (ml >= 1000 ? `${ml / 1000} l` : `${ml / 10} cl`),
       bestNow: "Best price now",
       bestNowNone: "No offers available",
+      bestToday: "Best price today",
+      shopsSelling: (n: number) => (n === 1 ? "Sold by 1 shop" : `Sold by ${n} shops`),
+      savings: (amount: string, pct: number) => `${amount} less (−${pct}%) than the most expensive shop`,
+      buyAt: (shop: string) => `Buy at ${shop}`,
+      buyAtLabel: (shop: string) => `Buy at ${shop} (opens in a new tab)`,
+      compareShops: (n: number) => (n === 1 ? "See the offer" : `Compare all ${n} shops`),
+      cheapest: "Best price",
       atShop: (shop: string) => `at ${shop}`,
       historicLow: "All-time low",
       historicLowSince: (date: string) => `since ${date}`,
