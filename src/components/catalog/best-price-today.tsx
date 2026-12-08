@@ -36,6 +36,8 @@ export function BestPriceToday({ lang, dict, ofertas }: { lang: Locale; dict: Di
       <div className="flex flex-wrap gap-2">
         <a
           href={urlOferta(oferta)}
+          data-clic="tienda"
+          data-clic-id={oferta.id}
           target="_blank"
           rel="noopener noreferrer nofollow"
           aria-label={labels.buyAtLabel(oferta.tienda.nombre)}

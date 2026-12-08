@@ -136,6 +136,8 @@ export function WhereToBuy({ lang, dict, ofertas, formato, hrefFormato }: Props)
                     </span>
                     <a
                       href={urlOferta(o)}
+                      data-clic="tienda"
+                      data-clic-id={o.id}
                       target="_blank"
                       rel="noopener noreferrer nofollow"
                       aria-label={labels.goToShopLabel(o.tienda.nombre)}
