@@ -16,6 +16,7 @@ const admin = {
     sugerencias: "Suggestions",
     ejecuciones: "Runs",
     enlaces: "Links",
+    errores: "Errors",
   },
   home: {
     intro: "Manage who gets in and fix the catalogue.",
@@ -31,10 +32,12 @@ const admin = {
       revision: "Uncertain source records and duplicate merging.",
       ejecuciones: "History of the scrapers and the link checker.",
       enlaces: "Failing or hidden links, with actions.",
+      errores: "Site errors on the server and in the browser.",
     },
     pending: "pending",
     failedWeek: "with issues (7 days)",
     broken: "failing or hidden",
+    lastDay: "in the last 24 h",
   },
   common: {
     new: "New",
@@ -334,6 +337,21 @@ const admin = {
     estados: { en_curso: "Running", ok: "OK", parcial: "Partial", error: "Error" },
     previous: "Previous",
     next: "Next",
+  },
+  errores: {
+    title: "Site errors",
+    intro:
+      "Server errors and browser error screens in production, grouped by route and message. Resolving one deletes it; if it happens again, it comes back. The daily «Salud de las fuentes» issue reports those from the last 24 h.",
+    empty: "No errors recorded.",
+    server: "Server",
+    client: "Browser",
+    times: "times",
+    last: "Last seen",
+    first: "first",
+    resolve: "Mark as resolved",
+    resolveAll: "Mark all as resolved",
+    resolved: "Error marked as resolved.",
+    allResolved: "All errors marked as resolved.",
   },
   enlaces: {
     title: "Broken links",

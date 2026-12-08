@@ -21,7 +21,7 @@ export default async function AdminPage() {
   const { admin } = await getDictionary();
   const supabase = await createClient();
   const count = { count: "exact", head: true } as const;
-  const [invitaciones, usuarios, bodegas, vinos, denominaciones, uvas, tiendas, sugerencias, revision, ejecuciones, enlaces] =
+  const [invitaciones, usuarios, bodegas, vinos, denominaciones, uvas, tiendas, sugerencias, revision, ejecuciones, enlaces, errores] =
     await Promise.all([
     supabase
       .from("invitaciones")
@@ -46,6 +46,7 @@ export default async function AdminPage() {
       .select("id", count)
       .neq("modo", "ignorado")
       .or("oculto.eq.true,fallos_consecutivos.gt.0"),
+    supabase.from("errores_web").select("id", count).gte("ultimo", haceDias(1)),
   ]);
   const cards = [
     { key: "invitaciones", n: invitaciones.count, suffix: admin.home.pending },
@@ -59,6 +60,7 @@ export default async function AdminPage() {
     { key: "revision", n: revision.count, suffix: admin.home.pending },
     { key: "ejecuciones", n: ejecuciones.count, suffix: admin.home.failedWeek },
     { key: "enlaces", n: enlaces.count, suffix: admin.home.broken },
+    { key: "errores", n: errores.count, suffix: admin.home.lastDay },
   ] as const;
 
   return (

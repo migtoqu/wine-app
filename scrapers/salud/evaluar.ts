@@ -96,21 +96,59 @@ const ETIQUETA: Record<TipoProblema, string> = {
   parcial: "Parcial",
 };
 
-/** Cuerpo de la issue (Markdown). Vacío si no hay problemas. */
-export function informeSalud(problemas: Problema[], vigiladas: number, ahora: Date): string {
-  if (!problemas.length) return "";
-  const filas = problemas.map((p) => {
-    const fecha = p.ultima ? p.ultima.slice(0, 10) : "—";
-    const enlace = p.runUrl ? ` ([ejecución](${p.runUrl}))` : "";
-    return `| \`${p.slug}\` | ${ETIQUETA[p.tipo]} | ${p.detalle}${enlace} | ${fecha} |`;
-  });
-  return [
-    `Revisión automática del ${ahora.toISOString().slice(0, 10)}: ${problemas.length} aviso(s) en ${vigiladas} fuentes vigiladas.`,
-    "",
-    "| Fuente | Estado | Detalle | Última ejecución |",
-    "| --- | --- | --- | --- |",
-    ...filas,
-    "",
+/** Un error de la web (tabla errores_web) visto en las últimas 24 h. */
+export interface ErrorWebSalud {
+  origen: string;
+  ruta: string;
+  mensaje: string;
+  veces: number;
+  ultimo: string;
+}
+
+/** Celda de tabla Markdown: una línea, sin barras que rompan la tabla, acotada. */
+function celda(s: string, max = 160): string {
+  const t = s.replace(/\s+/g, " ").replace(/\|/g, "\\|").trim();
+  return t.length > max ? `${t.slice(0, max - 1)}…` : t;
+}
+
+/** Cuerpo de la issue (Markdown). Vacío si no hay problemas ni errores de la web. */
+export function informeSalud(problemas: Problema[], vigiladas: number, ahora: Date, erroresWeb: ErrorWebSalud[] = []): string {
+  if (!problemas.length && !erroresWeb.length) return "";
+  const partes: string[] = [];
+  if (problemas.length) {
+    const filas = problemas.map((p) => {
+      const fecha = p.ultima ? p.ultima.slice(0, 10) : "—";
+      const enlace = p.runUrl ? ` ([ejecución](${p.runUrl}))` : "";
+      return `| \`${p.slug}\` | ${ETIQUETA[p.tipo]} | ${p.detalle}${enlace} | ${fecha} |`;
+    });
+    partes.push(
+      `Revisión automática del ${ahora.toISOString().slice(0, 10)}: ${problemas.length} aviso(s) en ${vigiladas} fuentes vigiladas.`,
+      "",
+      "| Fuente | Estado | Detalle | Última ejecución |",
+      "| --- | --- | --- | --- |",
+      ...filas,
+      "",
+    );
+  } else {
+    partes.push(`Revisión automática del ${ahora.toISOString().slice(0, 10)}: las ${vigiladas} fuentes vigiladas están bien.`, "");
+  }
+  if (erroresWeb.length) {
+    const total = erroresWeb.reduce((n, e) => n + e.veces, 0);
+    partes.push(
+      `### Errores de la web en las últimas 24 h (${erroresWeb.length} distintos, ${total} en total)`,
+      "",
+      "| Ruta | Origen | Error | Veces | Última vez |",
+      "| --- | --- | --- | --- | --- |",
+      ...erroresWeb.map(
+        (e) => `| \`${celda(e.ruta || "—", 80)}\` | ${e.origen} | ${celda(e.mensaje)} | ${e.veces} | ${e.ultimo.slice(0, 16).replace("T", " ")} |`,
+      ),
+      "",
+      "El detalle y el botón de «resuelto» están en `/admin/errores`.",
+      "",
+    );
+  }
+  partes.push(
     "Esta issue la mantiene el workflow «Salud de las fuentes»: se actualiza cada día y se cierra sola cuando todo vuelve a estar bien. El detalle de cada ejecución está en `/admin/ejecuciones`.",
-  ].join("\n");
+  );
+  return partes.join("\n");
 }

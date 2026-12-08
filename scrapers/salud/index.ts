@@ -3,7 +3,7 @@
 // una única issue. Uso: node scrapers/salud/index.ts <fichero-de-salida>
 import { writeFileSync } from "node:fs";
 import { crearClienteDb, sinError } from "../lib/db.ts";
-import { evaluarSalud, informeSalud, vigilada, type EjecucionSalud, type FuenteSalud } from "./evaluar.ts";
+import { evaluarSalud, informeSalud, vigilada, type EjecucionSalud, type ErrorWebSalud, type FuenteSalud } from "./evaluar.ts";
 
 const salida = process.argv[2];
 if (!salida) {
@@ -29,8 +29,19 @@ const ejecuciones: EjecucionSalud[] = sinError(
   "leer ejecuciones",
 );
 
+// Errores de la web (instrumentation.ts y pantallas de error) del último día.
+const erroresWeb: ErrorWebSalud[] = sinError(
+  await db
+    .from("errores_web")
+    .select("origen, ruta, mensaje, veces, ultimo")
+    .gte("ultimo", new Date(ahora.getTime() - 86_400_000).toISOString())
+    .order("veces", { ascending: false })
+    .limit(30),
+  "leer errores de la web",
+);
+
 const problemas = evaluarSalud(fuentes, ejecuciones, ahora);
 const vigiladas = fuentes.filter(vigilada).length;
-writeFileSync(salida, informeSalud(problemas, vigiladas, ahora));
-console.log(`${vigiladas} fuentes vigiladas, ${problemas.length} aviso(s)`);
+writeFileSync(salida, informeSalud(problemas, vigiladas, ahora, erroresWeb));
+console.log(`${vigiladas} fuentes vigiladas, ${problemas.length} aviso(s), ${erroresWeb.length} error(es) de la web`);
 for (const p of problemas) console.log(`  ${p.slug}: ${p.detalle}`);
