@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ClienteDb } from "./db.ts";
 import { Log } from "./log.ts";
 import {
+  formatoGrandeDeLaUrl,
   compararOferta,
   disponibleDesde,
   normalizarOferta,
@@ -248,5 +249,20 @@ describe("RegistroOfertas", () => {
     expect(llamadas).toEqual([
       { tabla: "marcar_ofertas_no_vistas", op: "rpc", args: [{ p_tienda: "t1", p_inicio: inicio.toISOString(), p_umbral: 3 }] },
     ]);
+  });
+});
+
+describe("formatoGrandeDeLaUrl", () => {
+  it("lee mágnum y jeroboam de la ruta cuando la tienda dice 75 cl o nada", () => {
+    expect(formatoGrandeDeLaUrl("https://www.vinoseleccion.com/matarromera-crza-magnum-2022", 750)).toBe(1500);
+    expect(formatoGrandeDeLaUrl("https://www.bodegasverdeal.com/es/tienda/ayre2019magnum", null)).toBe(1500);
+    expect(formatoGrandeDeLaUrl("https://x.com/producto/vina-amezola-2018-jeroboam/", undefined)).toBe(3000);
+    expect(formatoGrandeDeLaUrl("https://x.com/doble-magnum-reserva", 750)).toBe(3000);
+  });
+  it("no toca formatos grandes conocidos ni URLs sin formato", () => {
+    expect(formatoGrandeDeLaUrl("https://x.com/magnum", 3000)).toBeNull();
+    expect(formatoGrandeDeLaUrl("https://x.com/matarromera-crianza-2022", 750)).toBeNull();
+    expect(formatoGrandeDeLaUrl("https://magnum.example/vino", 750)).toBeNull();
+    expect(formatoGrandeDeLaUrl("no es una url", 750)).toBeNull();
   });
 });
