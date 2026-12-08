@@ -45,17 +45,17 @@ export function BottomNav({ lang, labels }: { lang: Locale; labels: BottomNavLab
       aria-label={labels.nav}
       className="bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-border bg-bg/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-md sm:hidden print:hidden"
     >
-      <ul className="grid h-15 grid-cols-5">
+      <ul className="grid h-15 grid-cols-5 pr-[max(0.5rem,env(safe-area-inset-right))] pl-[max(0.5rem,env(safe-area-inset-left))]">
         {tabs.map((tab) => {
           const active = tab.match(rest);
           const Icon = tab.icon;
           return (
-            <li key={tab.key} className="flex">
+            <li key={tab.key} className="flex min-w-0">
               <NextLink
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex flex-1 flex-col items-center justify-center gap-0.5 text-[0.6rem] font-medium tracking-[0.16em] uppercase transition-colors",
+                  "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[0.6rem] font-medium tracking-[0.08em] uppercase transition-colors",
                   active ? "text-primary" : "text-muted hover:text-fg",
                 )}
               >
@@ -77,7 +77,9 @@ export function BottomNav({ lang, labels }: { lang: Locale; labels: BottomNavLab
                 >
                   <Icon className={tab.key === "scan" ? "size-[1.15rem]" : "size-5 [stroke-width:1.5]"} />
                 </span>
-                <span>{tab.label}</span>
+                {/* El espaciado de letras deja un hueco tras la última; el pl lo compensa para que
+                    la etiqueta quede centrada bajo el icono. */}
+                <span className="max-w-full truncate pl-[0.08em] whitespace-nowrap">{tab.label}</span>
               </NextLink>
             </li>
           );

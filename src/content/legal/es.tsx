@@ -27,9 +27,9 @@ const es: LegalContent = {
         <li>Datos de cuenta: email y contraseña (guardada cifrada, nunca en claro).</li>
         <li>Declaración de mayoría de edad al entrar y al registrarte. No pedimos tu fecha de nacimiento.</li>
         <li>Preferencias: idioma, tema y gustos de vino que decidas indicar.</li>
-        <li>Contenido personal: favoritos, notas, valoraciones, listas, diario de catas, Mi cava y las sugerencias de corrección que envíes.</li>
+        <li>Contenido personal: favoritos, notas, valoraciones, listas, diario de catas, Mi vinoteca y las sugerencias de corrección que envíes.</li>
         <li>
-          Fotos que subas a Mi cava o al diario de catas. Se reducen en tu navegador antes de subirlas, se
+          Fotos que subas a Mi vinoteca o al diario de catas. Se reducen en tu navegador antes de subirlas, se
           guardan en un almacenamiento privado al que solo accede tu cuenta y se borran al borrar la cata,
           la botella o la cuenta.
         </li>
@@ -134,7 +134,7 @@ const es: LegalContent = {
       </p>
       <p>
         Para que la app funcione sin conexión, el navegador guarda una copia de las páginas que visitas y,
-        si tienes sesión, de Mi espacio, Mi cava, las catas y las listas. Solo está en tu dispositivo, nunca
+        si tienes sesión, de Mi espacio, Mi vinoteca, las catas y las listas. Solo está en tu dispositivo, nunca
         se envía a nadie y se borra al cerrar sesión. El panel de administración y las páginas de acceso no
         se guardan.
       </p>
