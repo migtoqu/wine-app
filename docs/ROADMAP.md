@@ -2,6 +2,7 @@
 
 > Plan por fases derivado de [SCOPE.md](./SCOPE.md). Marca cada casilla al completarla.
 > Cada fase termina en algo usable; no se empieza la siguiente sin cerrar los criterios de salida.
+> Desde el 2026-12-08 la prioridad la marca [ESTRATEGIA.md](./ESTRATEGIA.md) (análisis competitivo): la fase en curso es la **Fase 3b**.
 
 ---
 
@@ -75,7 +76,7 @@ Objetivo: el grupo de invitados puede buscar vinos y bodegas reales y guardar fa
 
 > Estado (2026-11-12): 864 bodegas, 3.948 vinos / 4.453 añadas, 2.173 servicios de enoturismo y 3.589 imágenes enlazadas. Comparador: 2.033 ofertas de 199 tiendas (Vinoselección, Vinatis y tiendas online de bodegas) sobre 1.783 vinos. Fuentes: 7 consejos reguladores, Vinoselección, Vinopremier, Vinatis, Vinorea (en revisión: listados vacíos desde Actions) y webs oficiales (crawler genérico + adaptadores por bodega en curso). Ruta del Vino inactiva hasta tener permiso escrito.
 >
-> App privada para el usuario y amigos. Antes de una fase pública (no prevista): avisar a los consejos reguladores y a Vinoselección, permiso escrito de la Ruta del Vino (info@riberate.com) y activar la protección de contraseñas filtradas.
+> App privada para el usuario y amigos, **preparada para abrir** (decisión del 2026-12-08). Antes de una fase pública: avisar a los consejos reguladores y a Vinoselección, permiso escrito de la Ruta del Vino (info@riberate.com) y activar la protección de contraseñas filtradas.
 
 ## Fase 2 — Precios, premios y enoturismo (P1)
 
@@ -119,7 +120,34 @@ Objetivo: el grupo de invitados puede buscar vinos y bodegas reales y guardar fa
 - [x] Bodegas que no aparecen por su marca (hecho con `bodega_nombres`, que busca por otros nombres y marcas): el catálogo usa la razón social del consejo (p. ej. «Velvety Wines» = Dominio Lubiano, ya renombrada). Renombrar en `/admin` (desde #47 el nombre del admin ya no lo pisan los scrapers) y valorar nombres alternativos en el buscador
 - [ ] Cobertura de D.O.: hoy 29 con scraper (Toro con la web cerrada por contraseña desde el 2026-11-23) (Ribera, Rioja, Priorat, Rueda, Bierzo, Toro, Navarra, Cigales, Penedès, Jerez, Ribeiro, Cava, La Mancha, Jumilla, Somontano, Empordà, Ribera del Guadiana, Calatayud, Alicante, Costers del Segre, Monterrei, Bullas, Arlanza, León, Yecla, Binissalem, Cariñena, Montsant, Montilla-Moriles); faltan Rías Baixas (403 a nuestro UA), Valdepeñas y Utiel-Requena (sin directorio útil)…
 
+## Fase 3b — Competitividad (análisis del 2026-12-08)
+
+Objetivo: que la promesa «dónde comprarlo más barato, qué premios tiene y qué bodega visitar» se cumpla de verdad, sin dejar de ser privada. Detalle y orden en [ESTRATEGIA.md §5](./ESTRATEGIA.md#5-qué-haremos) y [TAREAS.md](./TAREAS.md).
+
+### P0
+- [ ] Liquidez de precios: más tiendas grandes y supermercados por scraping respetuoso (objetivo: 60–70 % de los vinos más buscados con ≥ 3 tiendas; hoy 19 vinos)
+- [ ] «Mejor precio hoy» destacado en la ficha
+- [ ] Alertas de precio por email y en la app (necesita el SMTP propio gratuito)
+- [ ] Errores registrados: timeouts de premios en fichas de bodega, timeout del mapa, `ChunkLoadError`, selector de idioma pegado
+- [ ] Descripción de las fichas con plantillas a partir de nuestros datos
+- [ ] Portada: «dónde comprarlo» hasta que haya liquidez de precios
+- [ ] Analítica de clics (tiendas, webs de bodega, reservas) y visitas a fichas, con panel general y por bodega
+
+### P1
+- [ ] Planificador de enoturismo y ruta visita → compra; enoturismo en la portada
+- [ ] Escáner por código de barras (EAN)
+- [ ] Valorar y anotar en un toque
+- [ ] Filtros calidad-precio («> 90 puntos por < 15 €») y formato
+- [ ] Compartir fichas (WhatsApp)
+- [ ] Portugal y Francia: bodegas, enoturismo y tiendas
+- [ ] SEO y fichas sin login preparados tras un interruptor apagado
+
+**Criterio de salida:** los vinos más buscados tienen precio en 3 o más tiendas, las alertas avisan de bajadas reales y el enoturismo se planifica desde la app.
+
 ## Fase 4 — Apertura pública
+
+> Sin fecha: se abre cuando se decida. Al abrir, pagar la infraestructura que exija el uso comercial (Vercel Pro) solo si hay ingresos, consultar a un abogado sobre premios y reseñas, y volver a valorar enlaces de afiliado y feeds de tiendas.
+
 
 - [ ] Decidir el nombre y la marca de la app
 - [ ] Quitar el registro por invitación (o abrir lista de espera)
@@ -136,9 +164,14 @@ Objetivo: el grupo de invitados puede buscar vinos y bodegas reales y guardar fa
 ## Fase 5 — Futuro (P2, sin compromiso)
 
 - [ ] Búsqueda en lenguaje natural y recomendaciones con IA (embeddings)
-- [ ] Alertas de precio por email
+- [x] ~~Alertas de precio por email~~ → pasan a la Fase 3b (2026-12-08)
 - [ ] Traducción del contenido al inglés
-- [ ] Enlaces de afiliado con tiendas
+- [ ] Enlaces de afiliado con tiendas y feeds de redes de afiliación (aparcado: pide web pública)
+- [ ] Escáner de la carta de un restaurante con OCR local
+- [ ] Panel para bodegas: reclamar y editar ficha, experiencias, sus estadísticas
+- [ ] Contenido: guías de D.O. y uvas, «mejores compras del mes»
+- [ ] Social ligero: listas públicas, seguir a amigos
+- [ ] Negocio, solo con la app abierta y tráfico: plan para bodegas, patrocinio de tiendas, informes de datos (ver [ESTRATEGIA.md](./ESTRATEGIA.md))
 - [x] Modo offline del espacio personal (2026-12-08): service worker propio (`public/sw.js`): páginas visitadas y, con sesión, Mi espacio, Mi cava, catas y listas se ven sin red; si no hay copia, `/offline.html`. Aviso «Sin conexión» y la copia se borra al cerrar sesión. Para guardar cambios hace falta red
 - [x] Escaneo de etiqueta con la cámara para encontrar un vino (`/identificar`: PaddleOCR y parecido de imagen)
 - [ ] App nativa
