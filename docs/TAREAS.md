@@ -76,7 +76,7 @@
 
 ## ⚪ Rendimiento y menores
 
-- [ ] Medir en móvil con sesión iniciada; arranques en frío de Vercel (~1 s) y Supabase Free
+- [x] Medido el 2026-12-08 (`wine-app-delta-one.vercel.app`, sin sesión: las páginas con sesión se miden por sus consultas). **Vercel**: primera petición tras un rato en reposo 0,9–1,1 s; en caliente 0,13–0,25 s (HTML de ~60 KB). **Supabase** (`pg_stat_statements` y pruebas en caliente): `buscar_catalogo` con 2 letras tardaba 0,5–0,9 s en cada pulsación y baja a 50–100 ms (migración `20261208150000`: con menos de 3 letras, solo inicio de palabra y sin arrastrar los vinos de cada bodega; desde 3 letras no cambia). `listar_vinos` 0,1–0,3 s; `mapa_bodegas` 0,4 s, pero va con `"use cache"` y solo se paga al caducar. El escáner (`identificar_etiqueta_v3` ~2 s) es lo más lento que queda. Falta solo la medición en un móvil real con sesión
 - [ ] SMTP propio en Supabase Auth (aplazado)
 
 ## Notas de funcionamiento
