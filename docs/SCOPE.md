@@ -36,7 +36,8 @@ La relación **bodega ⇄ vino ⇄ añada** es el eje del producto: desde cualqu
 
 - Reservas o pagos dentro de la app (el enoturismo es informativo + enlace a la bodega).
 - Venta de vino propia o carrito de compra; club de cajas.
-- Cobrar al usuario (ni Premium ni resultados capados) y enlaces de afiliado, por ahora.
+- Cobrar al usuario (ni Premium ni resultados capados).
+- Enlaces de afiliado mientras sea privada: entran a largo plazo, como uno de los últimos pasos con la app ya pública ([ESTRATEGIA.md E11](./ESTRATEGIA.md)).
 - App nativa iOS/Android.
 - Reseñas públicas escritas por usuarios (solo rating numérico público).
 - Perfiles públicos, seguidores y feed social.

@@ -50,7 +50,7 @@ Decisiones: privada pero preparada para abrir, todo tras login, gratis hasta que
 
 ### No haremos
 
-Cobrar al usuario desde el día 1, vender vino nosotros, club de cajas, reservas propias de enoturismo, APIs de pago, eludir bloqueos, copiar textos de guías. Por ahora tampoco Premium ni afiliación. Ver [ESTRATEGIA.md §6](./ESTRATEGIA.md#6-qué-no-haremos).
+Cobrar al usuario desde el día 1, vender vino nosotros, club de cajas, reservas propias de enoturismo, APIs de pago, eludir bloqueos, copiar textos de guías. Tampoco Premium. La afiliación con tiendas entra al final, con la app ya pública (ROADMAP Fase 5). Ver [ESTRATEGIA.md §6](./ESTRATEGIA.md#6-qué-no-haremos).
 
 ## 🟠 Siguiente (datos)
 
