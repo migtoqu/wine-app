@@ -28,7 +28,8 @@ import {
   truncate,
 } from "@/lib/catalog/format";
 import { pickResumen } from "@/lib/catalog/provenance";
-import { getBodega, getPremiosBodega } from "@/lib/catalog/queries";
+import { getBodega, getPrecioBotella, getPremiosBodega } from "@/lib/catalog/queries";
+import { rangoPrecio } from "@/lib/map/filtros";
 import { cn } from "@/lib/cn";
 
 // Ficha de bodega (§5.5). Igual que la de vino: lectura cacheada, ISR por
@@ -63,6 +64,7 @@ export default async function WineryPage({ params }: Props) {
   const { slug } = await params;
   const [bodega, premios] = await Promise.all([getBodega(slug), getPremiosBodega(slug)]);
   if (!bodega) notFound();
+  const precio = await getPrecioBotella(bodega.id);
 
   const lang = await getLocale();
   const dict = await getDictionary();
@@ -306,6 +308,13 @@ export default async function WineryPage({ params }: Props) {
               </dl>
             )}
             {facts.length > 0 && sources(["anio_fundacion", "hectareas"])}
+            {precio && (
+              <div className="flex flex-col gap-1">
+                <p className="text-sm text-muted">{winery.bottlePrice}</p>
+                <p className="font-semibold">{rangoPrecio(lang, precio.precio_min, precio.precio_max)}</p>
+                <p className="text-xs text-muted">{winery.bottlePriceNote(formatNumber(lang, precio.num_ofertas))}</p>
+              </div>
+            )}
 
             {bodega.sedes.length > 1 ? (
               <div className="flex flex-col gap-2">

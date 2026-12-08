@@ -29,6 +29,12 @@ export default async function RegionsPage() {
       <header className="flex flex-col gap-3">
         <h1 className="text-3xl font-semibold sm:text-4xl">{t.indexTitle}</h1>
         <p className="max-w-prose text-muted">{t.indexIntro}</p>
+        <NextLink
+          href={localePath(lang, "/provincias")}
+          className="self-start font-medium text-primary underline underline-offset-4"
+        >
+          {t.byProvince}
+        </NextLink>
       </header>
       <Suspense fallback={<Skeleton className="h-96 w-full" />}>
         <RegionList lang={lang} dict={dict} />

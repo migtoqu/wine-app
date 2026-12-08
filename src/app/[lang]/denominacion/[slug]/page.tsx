@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import NextLink from "next/link";
 import { notFound } from "next/navigation";
 import { ExternalIcon } from "@/components/catalog/icons";
-import { CountChips, searchHref, Stats } from "@/components/catalog/region-parts";
+import { CountChips, mapHref, searchHref, Stats } from "@/components/catalog/region-parts";
 import { WineCard, wineCardLabels } from "@/components/catalog/wine-card";
 import { WineryCard } from "@/components/catalog/winery-card";
 import { Container } from "@/components/layout/container";
@@ -71,6 +71,14 @@ export default async function RegionPage({ params }: Props) {
           {d.comunidad && <p className="text-lg text-muted">{d.comunidad}</p>}
         </div>
         {d.descripcion && <p className="max-w-prose text-pretty">{d.descripcion}</p>}
+        {d.num_bodegas > 0 && (
+          <NextLink
+            href={mapHref(lang, { denominacion: d.slug })}
+            className="self-start font-medium text-primary underline underline-offset-4"
+          >
+            {dict.map.seeOnMap}
+          </NextLink>
+        )}
         {d.web && (
           <a href={d.web} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 self-start font-medium text-primary underline underline-offset-4">
             {t.officialSite}: {displayHost(d.web)}
