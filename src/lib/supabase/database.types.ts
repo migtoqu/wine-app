@@ -2440,6 +2440,8 @@ export type Database = {
         }[]
       }
       patron_contiene: { Args: { q: string }; Returns: string }
+      premios_de_bodega: { Args: { p_slug: string }; Returns: Json }
+      premios_de_vino: { Args: { p_slug: string }; Returns: Json }
       precio_desde_vino: {
         Args: { p_formato_ml?: number; p_vino: string }
         Returns: number

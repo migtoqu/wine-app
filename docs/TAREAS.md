@@ -15,10 +15,10 @@ Decisiones: privada pero preparada para abrir, todo tras login, gratis hasta que
 
 ### P0 — que la promesa se cumpla
 
-- [ ] **Errores de las fichas de bodega**: la carga de premios de bodegas con muchos vinos premiados (Matarromera, Emina, Nabal, Cruz de Alba; 6 veces cada una en `errores_web`) supera el tiempo de espera de la BD. Revisar índices (premios por vino, vinos por bodega) o precalcular un resumen de premios por bodega (vista materializada).
-- [ ] **Timeout del mapa de bodegas**: precalcular el GeoJSON o pedir solo la zona visible.
-- [ ] **`ChunkLoadError` en `/yo/listas`**: recargar sola la página cuando falla la carga de un chunk tras un despliegue.
-- [ ] **Selector de idioma pegado** («ENRead in English»).
+- [x] **Errores de las fichas de bodega** (migración `20261208210000`): PostgREST filtraba por `vino.bodega.slug` recorriendo los ~18.600 premios (2–3 s en frío, límite de anon 3 s). Ahora `premios_de_bodega(slug)` y `premios_de_vino(slug)` parten de la bodega o del vino y bajan por índice (~10 ms); la RLS sigue ocultando lo que oculta el admin.
+- [x] **Timeout del mapa de bodegas**: el cálculo pasa a la vista materializada `mapa_bodegas_mv`, que pg_cron refresca cada 15 minutos (`refrescar_mapa_bodegas()`, sin bloquear lecturas); `mapa_bodegas()` lee de ella (de >3 s a 0,25–0,6 s). Si otra migración cambia el cálculo, hay que tocar `mapa_bodegas_calculo()`.
+- [x] **`ChunkLoadError` en `/yo/listas`**: las pantallas de error recargan solas la página (una vez por minuto como mucho) cuando falla la carga de un trozo de JS tras un despliegue.
+- [x] **Selector de idioma pegado** («ENRead in English»): la etiqueta va en `aria-label` y `title` en lugar de un texto oculto.
 - [ ] **Liquidez de precios — más tiendas**: revisar robots.txt y términos y, donde se permita, scraper de Bodeboca, Vinissimus, Decántalo, Lavinia, El Corte Inglés, Carrefour, Alcampo, Mercadona, Amazon y más tiendas de las propias bodegas. Objetivo: 60–70 % de los vinos más buscados con precio en ≥ 3 tiendas (hoy 103 vinos con ≥ 2 y 19 con ≥ 3; 76 % sin precio). Sin eludir bloqueos; las descartadas, a SOURCES.
 - [ ] **Métrica de liquidez** en el admin: vinos con 0, 1, 2 y ≥ 3 tiendas, y los más vistos sin precio (para decidir qué tienda añadir).
 - [ ] **«Mejor precio hoy»** destacado en la ficha del vino.

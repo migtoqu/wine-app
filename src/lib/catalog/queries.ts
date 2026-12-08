@@ -292,9 +292,6 @@ export async function getOtrosVinos(
   return data.filter((v) => v.id !== excludeId).slice(0, limit);
 }
 
-const PREMIO_COLUMNAS = `id, anio, edicion, medalla, puntos, distincion, mencion, url,
-  certamen:certamenes!inner(slug, nombre, tipo, escala_max, orden)`;
-
 type FilaPremio = {
   id: string;
   anio: number | null;
@@ -318,17 +315,10 @@ export async function getPremiosVino(slug: string): Promise<Premio[]> {
   cacheLife("catalogo");
   cacheTag(CATALOG_TAG, `vino:${slug}`, PREMIOS_TAG);
   if (!isValidSlug(slug)) return [];
-  const { data, error } = await createPublicClient()
-    .from("premios")
-    .select(`${PREMIO_COLUMNAS}, vino:vinos!inner(slug)`)
-    .eq("vino.slug", slug)
-    .order("edicion", { ascending: false, nullsFirst: true });
+  // Por RPC: filtrar por vino.slug desde premios obligaba a PostgREST a recorrerlos todos.
+  const { data, error } = await createPublicClient().rpc("premios_de_vino", { p_slug: slug });
   if (error) throw new Error(`getPremiosVino(${slug}): ${error.message}`);
-  return (data as unknown as FilaPremio[]).map((f) => {
-    const premio = aPremio(f);
-    delete premio.vino;
-    return premio;
-  });
+  return ((data ?? []) as unknown as FilaPremio[]).map(aPremio);
 }
 
 // Reseñas externas de un vino, de la más reciente a la más antigua y, en un mismo artículo, por añada (la RLS ya oculta las
@@ -366,16 +356,11 @@ export async function getPremiosBodega(slug: string): Promise<Premio[]> {
   cacheLife("catalogo");
   cacheTag(CATALOG_TAG, `bodega:${slug}`, PREMIOS_TAG);
   if (!isValidSlug(slug)) return [];
-  const { data, error } = await createPublicClient()
-    .from("premios")
-    .select(`${PREMIO_COLUMNAS}, vino:vinos!inner(slug, nombre, bodega:bodegas!inner(slug))`)
-    .eq("vino.bodega.slug", slug)
-    .order("edicion", { ascending: false, nullsFirst: true })
-    .limit(500);
+  // Por RPC (parte de la bodega y baja por índice): filtrar por vino.bodega.slug desde premios
+  // recorría los ~18.600 premios y pasaba del límite de 3 s con la caché fría.
+  const { data, error } = await createPublicClient().rpc("premios_de_bodega", { p_slug: slug });
   if (error) throw new Error(`getPremiosBodega(${slug}): ${error.message}`);
-  return (data as unknown as (FilaPremio & { vino: { slug: string; nombre: string; bodega: unknown } })[]).map(
-    ({ vino: { slug: vs, nombre }, ...f }) => ({ ...aPremio(f), vino: { slug: vs, nombre } }),
-  );
+  return ((data ?? []) as unknown as FilaPremio[]).map(aPremio);
 }
 
 export async function getBodega(slug: string): Promise<BodegaFicha | null> {
