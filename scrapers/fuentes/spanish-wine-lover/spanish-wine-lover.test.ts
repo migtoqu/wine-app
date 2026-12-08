@@ -86,4 +86,23 @@ describe("Spanish Wine Lover: emparejamiento con la bodega aparte", () => {
     expect(nombrePropio("Brut Nature Gran Reserva 2015")).toBe(false);
     expect(nombrePropio("Tío Pepe en Rama")).toBe(true);
   });
+
+  it("no da de alta un nombre abreviado de otro vino del mismo tipo de la bodega", () => {
+    const b = [{ id: "ganuza", nombre: "Bodegas Remírez de Ganuza", pais: "ES" }, { id: "pintia", nombre: "Bodegas y Viñedos Pintia", pais: "ES" }];
+    const v: VinoPremiable[] = [
+      { id: "rg-blanco", bodegaId: "ganuza", nombre: "Remírez de Ganuza Blanco", tipo: "blanco", crianza: null, denominacion: "Rioja" },
+      { id: "otro", bodegaId: "pintia", nombre: "Otro Vino", tipo: "tinto", crianza: null, denominacion: "Toro" },
+    ];
+    const e2 = new EmparejadorPremios(b, v);
+    const n2 = nombresDeCatalogo(b, v);
+    const base = { idExterno: "x", url: "u", anio: 2019, region: "Rioja" };
+    const ganuza = emparejarResena(e2, n2, { ...base, nombre: "Remírez de Ganuza", productor: "Bodegas Remírez de Ganuza", categoria: "Blanco" });
+    expect(ganuza.crear).toBeUndefined();
+    // Un vino que se llama como su bodega sí se crea si no abrevia otro.
+    const pintia = emparejarResena(e2, n2, { ...base, nombre: "Pintia", productor: "Bodegas y Viñedos Pintia", categoria: "Tinto", region: "Toro" });
+    expect(pintia.crear).toMatchObject({ bodegaId: "pintia", nombre: "Pintia" });
+    // Las palabras cortas distinguen vinos: «Remírez de Ganuza X» no abrevia «Remírez de Ganuza Blanco».
+    expect(emparejarResena(e2, n2, { ...base, nombre: "Remírez de Ganuza X", productor: "Bodegas Remírez de Ganuza", categoria: "Blanco" }).crear)
+      .toMatchObject({ nombre: "Remírez de Ganuza X" });
+  });
 });

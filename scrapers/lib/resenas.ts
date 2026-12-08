@@ -89,6 +89,37 @@ export function nombrePropio(nombre: string): boolean {
   return palabras(nombre).some((p) => !GENERICAS.has(p) && !/^\d+$/.test(p));
 }
 
+// Palabras vacías para comparar nombres; aquí sí cuentan las cortas y los números («XR», «PV», «4 Meses»).
+const VACIAS = new Set(["de", "la", "el", "en", "y", "i", "a", "o", "e", "d", "l", "n", "no", "&"]);
+const propiasDe = (s: string) => claveTexto(s).split(" ").filter((p) => p && !VACIAS.has(p) && !GENERICAS.has(p));
+
+/**
+ * ¿La bodega ya tiene un vino del mismo tipo cuyo nombre contiene todas las palabras propias del
+ * nuevo? Entonces el medio lo ha abreviado («Remírez de Ganuza» por «Remírez de Ganuza Blanco»,
+ * «Finca Valiñas» por «Finca Valiñas Albariño») o solo cambia una palabra genérica, y no se sabe
+ * cuál es: no se crea (queda pendiente).
+ */
+export function abreviaOtroVino(
+  nombre: string,
+  tipo: string | null,
+  bodegaId: string,
+  emp: Pick<EmparejadorPremios, "bodegaDelVino" | "tipoDelVino">,
+  nombres: NombresCatalogo,
+): boolean {
+  const propias = new Set(propiasDe(nombre));
+  if (!propias.size) return true;
+  for (const [vinoId, ns] of nombres.vino) {
+    if (emp.bodegaDelVino(vinoId) !== bodegaId) continue;
+    const t = emp.tipoDelVino(vinoId);
+    if (tipo && t && t !== tipo) continue;
+    for (const n of ns) {
+      const otras = new Set(propiasDe(n));
+      if ([...propias].every((p) => otras.has(p))) return true;
+    }
+  }
+  return false;
+}
+
 /** Palabras que como mucho puede tener el productor delante del vino. */
 const MAX_PRODUCTOR = 4;
 
@@ -124,7 +155,8 @@ export function emparejarResena(
     };
     const res = emp.emparejar(p);
     // Solo el primer intento (bodega dada por el medio y nombre entero) puede dar de alta el vino.
-    if (n === 0 && r.productor && res.estado === "crear" && res.bodegaId && res.nuevo && nombrePropio(r.nombre)) {
+    if (n === 0 && r.productor && res.estado === "crear" && res.bodegaId && res.nuevo && nombrePropio(r.nombre) &&
+      !abreviaOtroVino(r.nombre, res.nuevo.tipo, res.bodegaId, emp, nombres)) {
       crear = { ...res.nuevo, bodegaId: res.bodegaId, denominacion: r.region };
     }
     if (res.estado === "emparejado" && res.vinoId) {
