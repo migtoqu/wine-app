@@ -48,6 +48,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
+  // Sin «cover», iOS da env(safe-area-inset-*) = 0 y la barra inferior se pega al borde
+  // redondeado de la pantalla, que recorta las pestañas de los extremos.
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f7f3ec" },
     { media: "(prefers-color-scheme: dark)", color: "#14100e" },
@@ -89,7 +92,7 @@ export default async function RootLayout({ children }: LayoutProps<"/[lang]">) {
               search: dict.search.nav,
               scan: dict.identificar.scanShort,
               map: dict.map.nav,
-              cava: dict.auth.menu.cava,
+              cava: dict.auth.menu.cavaShort,
             }}
           />
         </div>

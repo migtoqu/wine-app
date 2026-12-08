@@ -10,15 +10,15 @@ const es = {
       "Descubre vinos y bodegas de España: dónde comprarlos, a qué precio, enoturismo y premios.",
   },
   cava: {
-    title: "Mi cava",
+    title: "Mi vinoteca",
     intro: "Los vinos que tienes en casa: cuántas botellas, cuándo las compraste y cuándo conviene abrirlas.",
     add: "Añadir botellas",
-    addToCava: "Añadir a mi cava",
-    inCava: (n: number) => (n === 1 ? "1 botella en tu cava" : `${n} botellas en tu cava`),
-    newTitle: "Añadir a mi cava",
+    addToCava: "Añadir a mi vinoteca",
+    inCava: (n: number) => (n === 1 ? "1 botella en tu vinoteca" : `${n} botellas en tu vinoteca`),
+    newTitle: "Añadir a mi vinoteca",
     editTitle: "Editar botellas",
     empty: "Aún no has añadido botellas.",
-    emptyHint: "Busca un vino y pulsa «Añadir a mi cava» en su ficha, o añade uno que no esté en el catálogo.",
+    emptyHint: "Busca un vino y pulsa «Añadir a mi vinoteca» en su ficha, o añade uno que no esté en el catálogo.",
     total: (n: number, botellas: string, valor: string | null) => {
       const texto = `${botellas} ${n === 1 ? "botella" : "botellas"}`;
       return valor ? `${texto} · ${valor} de compra` : texto;
@@ -31,7 +31,7 @@ const es = {
     plusLabel: (nombre: string) => `Sumar una botella de ${nombre}`,
     edit: "Editar",
     delete: "Borrar",
-    deleteConfirm: "¿Borrar este lote de tu cava?",
+    deleteConfirm: "¿Borrar este lote de tu vinoteca?",
     bought: (fecha: string) => `Comprado el ${fecha}`,
     perBottle: (precio: string) => `${precio}/botella`,
     window: {
@@ -196,10 +196,10 @@ const es = {
       more: (n: number) => `+${n} más`,
     },
     cellar: {
-      inCellar: "En Mi cava: {n}",
+      inCellar: "En Mi vinoteca: {n}",
       discount: "Descontar una botella",
-      discountLabel: "Descontar una botella de {vino} de Mi cava",
-      discounted: "Descontada. En Mi cava: {n}",
+      discountLabel: "Descontar una botella de {vino} de Mi vinoteca",
+      discounted: "Descontada. En Mi vinoteca: {n}",
       error: "No se ha podido descontar.",
     },
     winery: {
@@ -400,7 +400,7 @@ const es = {
       {
         badge: "Tu espacio",
         title: "Lleva tu cuaderno",
-        text: "Favoritos, notas de cata, listas y tu cava personal.",
+        text: "Favoritos, notas de cata, listas y tu vinoteca personal.",
       },
     ],
   },
@@ -909,7 +909,8 @@ const es = {
       login: "Entrar",
       account: "Tu cuenta",
       mySpace: "Mi espacio",
-      cava: "Mi cava",
+      cava: "Mi vinoteca",
+      cavaShort: "Vinoteca",
       catas: "Diario de catas",
       listas: "Mis listas",
       settings: "Ajustes",
@@ -951,7 +952,7 @@ const es = {
     bestMatch: "Más probable",
     wineryMatch: "Bodega reconocida",
     viewWine: "Ver vino",
-    addToCellar: "A mi cava",
+    addToCellar: "A mi vinoteca",
     noneTitle: "No lo encontramos",
     noneText: "Puede que la etiqueta no se haya leído bien o que el vino aún no esté en el catálogo.",
     searchCatalog: "Buscar en el catálogo",
@@ -994,7 +995,7 @@ const es = {
     },
     recommendations: {
       title: "Para ti",
-      intro: "Vinos que aún no conoces, elegidos a partir de tus favoritos, valoraciones, catas, Mi cava y preferencias.",
+      intro: "Vinos que aún no conoces, elegidos a partir de tus favoritos, valoraciones, catas, Mi vinoteca y preferencias.",
       emptyTitle: "Aún no sabemos qué te gusta",
       emptyText:
         "Marca vinos o bodegas como favoritos, valora vinos o indica tus D.O. y uvas en Ajustes, y aquí te sugeriremos otros.",
@@ -1023,7 +1024,7 @@ const es = {
       delete: "Borrar ubicación",
     },
     spaceTitle: "Mi espacio",
-    spaceText: "Aquí verás tus favoritos, notas, listas, diario de catas y cava.",
+    spaceText: "Aquí verás tus favoritos, notas, listas, diario de catas y vinoteca.",
     spaceGreeting: (nombre: string) => `Hola, ${nombre}`,
     adminTitle: "Panel de administración",
     adminText: "Gestión de contenido, scrapers, sugerencias, usuarios e invitaciones.",
@@ -1071,11 +1072,11 @@ const es = {
     data: {
       title: "Tus datos",
       exportText:
-        "Descarga en un archivo JSON todo lo que guardamos de ti: perfil, preferencias, favoritos, notas, valoraciones, Mi cava y diario de catas.",
+        "Descarga en un archivo JSON todo lo que guardamos de ti: perfil, preferencias, favoritos, notas, valoraciones, Mi vinoteca y diario de catas.",
       exportCta: "Descargar mis datos",
       deleteTitle: "Borrar mi cuenta",
       deleteText:
-        "Se borran para siempre tu cuenta y todo lo tuyo: favoritos, notas, valoraciones, Mi cava (con sus fotos) y el diario de catas. No se puede deshacer.",
+        "Se borran para siempre tu cuenta y todo lo tuyo: favoritos, notas, valoraciones, Mi vinoteca (con sus fotos) y el diario de catas. No se puede deshacer.",
       deleteConfirmLabel: "Escribe BORRAR para confirmar",
       deleteWord: "BORRAR",
       deleteCta: "Borrar mi cuenta para siempre",

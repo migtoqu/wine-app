@@ -906,6 +906,7 @@ const en = {
       account: "Your account",
       mySpace: "My space",
       cava: "My cellar",
+      cavaShort: "Cellar",
       catas: "Tasting diary",
       listas: "My lists",
       settings: "Settings",

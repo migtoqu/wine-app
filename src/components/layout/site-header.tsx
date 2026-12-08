@@ -17,7 +17,7 @@ export function SiteHeader({ lang, dict }: Props) {
   const other: Locale = lang === "es" ? "en" : "es";
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-bg/90 backdrop-blur-md supports-[backdrop-filter]:bg-bg/80">
+    <header className="sticky top-0 z-30 pt-[env(safe-area-inset-top)] border-b border-border bg-bg/90 backdrop-blur-md supports-[backdrop-filter]:bg-bg/80">
       <Container className="flex h-16 items-center justify-between gap-2 sm:gap-4">
         <div className="flex items-center gap-2">
           <BackButton label={dict.common.back} />
