@@ -7,7 +7,7 @@ const OWNER_ADDRESS = "[TODO: domicilio]";
 const CONTACT_EMAIL = "[TODO: email de contacto]";
 
 const es: LegalContent = {
-  lastUpdated: "2026-11-07",
+  lastUpdated: "2026-12-08",
   privacy: (
     <>
       <p>
@@ -27,7 +27,20 @@ const es: LegalContent = {
         <li>Datos de cuenta: email y contraseña (guardada cifrada, nunca en claro).</li>
         <li>Declaración de mayoría de edad al entrar y al registrarte. No pedimos tu fecha de nacimiento.</li>
         <li>Preferencias: idioma, tema y gustos de vino que decidas indicar.</li>
-        <li>Contenido personal: favoritos, notas, listas, diario de catas y cava.</li>
+        <li>Contenido personal: favoritos, notas, valoraciones, listas, diario de catas, Mi cava y las sugerencias de corrección que envíes.</li>
+        <li>
+          Fotos que subas a Mi cava o al diario de catas. Se reducen en tu navegador antes de subirlas, se
+          guardan en un almacenamiento privado al que solo accede tu cuenta y se borran al borrar la cata,
+          la botella o la cuenta.
+        </li>
+        <li>
+          Ubicación de referencia, solo si decides guardarla: redondeada a unos 1 km y con el nombre del
+          municipio más cercano. «Cerca de mí» usa la ubicación de tu dispositivo en el momento, sin guardarla.
+        </li>
+        <li>
+          Escáner de etiquetas: la foto se analiza en tu propio dispositivo y no se sube ni se guarda. Al
+          servidor solo llegan el texto leído y una huella numérica de la imagen para buscar el vino.
+        </li>
         <li>Datos técnicos mínimos necesarios para la seguridad del servicio (por ejemplo, registros de acceso).</li>
       </ul>
       <h2>Para qué y con qué base legal</h2>
@@ -37,6 +50,12 @@ const es: LegalContent = {
         <li>Cumplir obligaciones legales, como la restricción de acceso a menores: obligación legal (art. 6.1.c RGPD).</li>
       </ul>
       <p>No vendemos tus datos ni los usamos para publicidad personalizada.</p>
+      <h2>Qué ven otras personas</h2>
+      <p>
+        Tu contenido es privado. Las demás personas solo ven la media de las valoraciones de cada vino,
+        sin saber quién ha votado. Si compartes una lista, cualquiera con el enlace puede verla sin
+        cuenta hasta que lo revoques.
+      </p>
       <h2>Durante cuánto tiempo</h2>
       <p>
         Conservamos tus datos mientras tengas una cuenta activa. Si la borras, eliminamos tus datos
@@ -53,8 +72,8 @@ const es: LegalContent = {
       <h2>Tus derechos</h2>
       <p>
         Puedes ejercer tus derechos de acceso, rectificación, supresión, oposición, limitación del
-        tratamiento y portabilidad escribiendo a {CONTACT_EMAIL}. También podrás exportar y borrar tu
-        cuenta desde los ajustes. Si consideras que no hemos atendido bien tu solicitud, puedes
+        tratamiento y portabilidad escribiendo a {CONTACT_EMAIL}. También puedes descargar todos tus
+        datos y borrar tu cuenta desde Ajustes → Tus datos. Si consideras que no hemos atendido bien tu solicitud, puedes
         reclamar ante la Agencia Española de Protección de Datos (
         <a href="https://www.aepd.es" rel="noopener noreferrer">aepd.es</a>).
       </p>
@@ -103,6 +122,12 @@ const es: LegalContent = {
         </tbody>
       </table>
       <p>Todas son cookies propias y no se usan para seguirte en otras webs.</p>
+      <h2>Otro almacenamiento en tu navegador</h2>
+      <p>
+        El escáner de etiquetas guarda en la caché del navegador los modelos con los que lee la foto
+        (para no descargarlos en cada uso) y, mientras dure la pestaña, el último resultado. No contienen
+        datos personales y puedes borrarlos con los datos del sitio desde la configuración del navegador.
+      </p>
       <h2>Cómo eliminarlas</h2>
       <p>
         Puedes borrar o bloquear las cookies desde la configuración de tu navegador. Si bloqueas las

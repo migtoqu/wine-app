@@ -129,7 +129,7 @@ Objetivo: el grupo de invitados puede buscar vinos y bodegas reales y guardar fa
 - [ ] Rate limiting en login, registro y sugerencias; protección anti-bots en registro
 - [x] Alertas de scrapers: el workflow diario «Salud de las fuentes» mantiene una issue con las fuentes en error, colgadas, sin ejecutarse según su frecuencia o parciales dos veces seguidas, y la cierra cuando se arreglan. Monitorización de errores de la web: pendiente
 - [x] Revisión de límites del plan Free (2026-12-08): BD 237 MB de 500 (el 70 % en `registros_fuente`, `imagenes_embeddings`, `valores_fuente` y `procedencia_campos`; solo crece al añadir fuentes, las cargas periódicas actualizan filas), Storage 0 de 1 GB (fotos de Mi cava y catas, reducidas en el navegador), 3 usuarios de 50.000 MAU; los scrapers semanales evitan la pausa por inactividad. **Sin upgrade**: revisar si la BD pasa de 400 MB
-- [ ] Revisión legal final (privacidad, cookies, alcohol, uso de datos de terceros)
+- [x] Revisión legal final (privacidad, cookies, alcohol, uso de datos de terceros): textos al día con fotos, ubicación, escáner, valoraciones, listas compartidas y almacenamiento local (2026-12-08). Falta que el titular rellene sus datos (los `[TODO]` de nombre, NIF, domicilio y contacto).
 
 **Criterio de salida:** web pública estable, indexada y dentro de los límites de coste.
 

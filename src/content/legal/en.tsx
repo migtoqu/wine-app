@@ -8,7 +8,7 @@ const OWNER_ADDRESS = "[TODO: address]";
 const CONTACT_EMAIL = "[TODO: contact email]";
 
 const en: LegalContent = {
-  lastUpdated: "2026-11-07",
+  lastUpdated: "2026-12-08",
   privacy: (
     <>
       <p>
@@ -28,7 +28,20 @@ const en: LegalContent = {
         <li>Account data: email and password (stored hashed, never in plain text).</li>
         <li>Your statement that you are over 18, on entry and at sign-up. We don&apos;t ask for your date of birth.</li>
         <li>Preferences: language, theme and any wine preferences you choose to share.</li>
-        <li>Personal content: favourites, notes, lists, tasting journal and cellar.</li>
+        <li>Personal content: favourites, notes, ratings, lists, tasting journal, cellar and the corrections you suggest.</li>
+        <li>
+          Photos you upload to your cellar or tasting journal. They are resized in your browser before
+          upload, kept in private storage that only your account can access, and deleted when you delete
+          the tasting, the bottle or your account.
+        </li>
+        <li>
+          Reference location, only if you choose to save it: rounded to about 1 km and named after the
+          nearest municipality. &ldquo;Near me&rdquo; uses your device&apos;s location at that moment without storing it.
+        </li>
+        <li>
+          Label scanner: the photo is analysed on your own device and is never uploaded or stored. Only the
+          text read and a numeric fingerprint of the image reach the server, to find the wine.
+        </li>
         <li>Minimal technical data needed to keep the service secure (for example, access logs).</li>
       </ul>
       <h2>Why, and on what legal basis</h2>
@@ -38,6 +51,11 @@ const en: LegalContent = {
         <li>Complying with legal obligations, such as restricting access by minors: legal obligation (Art. 6.1.c GDPR).</li>
       </ul>
       <p>We don&apos;t sell your data or use it for personalised advertising.</p>
+      <h2>What other people see</h2>
+      <p>
+        Your content is private. Other people only see each wine&apos;s average rating, without knowing who
+        voted. If you share a list, anyone with the link can view it without an account until you revoke it.
+      </p>
       <h2>How long we keep it</h2>
       <p>
         We keep your data while your account is active. If you delete it, we erase your personal data,
@@ -54,8 +72,8 @@ const en: LegalContent = {
       <h2>Your rights</h2>
       <p>
         You can exercise your rights of access, rectification, erasure, objection, restriction and
-        portability by writing to {CONTACT_EMAIL}. You will also be able to export and delete your
-        account from your settings. If you think we haven&apos;t handled your request properly, you can
+        portability by writing to {CONTACT_EMAIL}. You can also download all your data and delete your
+        account from Settings → Your data. If you think we haven&apos;t handled your request properly, you can
         complain to the Spanish Data Protection Agency (
         <a href="https://www.aepd.es" rel="noopener noreferrer">aepd.es</a>).
       </p>
@@ -104,6 +122,12 @@ const en: LegalContent = {
         </tbody>
       </table>
       <p>All of them are first-party cookies and are not used to track you on other websites.</p>
+      <h2>Other storage in your browser</h2>
+      <p>
+        The label scanner keeps the models it uses to read the photo in the browser cache (so they are not
+        downloaded every time) and, for as long as the tab is open, the latest result. They contain no
+        personal data and you can delete them with the site data in your browser settings.
+      </p>
       <h2>How to remove them</h2>
       <p>
         You can delete or block cookies in your browser settings. If you block technical cookies, you
