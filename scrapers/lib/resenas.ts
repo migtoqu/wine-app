@@ -3,13 +3,17 @@
 //
 // Los medios nombran el vino con el productor delante y sin separarlo («Torres Mas La Plana»), así
 // que se prueban los cortes posibles productor | vino con el emparejador de premios y se queda el
-// que da un vino del catálogo. Una reseña nunca crea bodegas ni vinos: si no se reconoce queda sin
-// vino ('pendiente') y se reintenta en la siguiente ejecución.
+// que da un vino del catálogo. Una reseña nunca crea bodegas. Crea el vino solo con la misma regla que
+// los premios y si el medio da la bodega aparte (Spanish Wine Lover): bodega inequívoca, ningún vino
+// suyo parecido, tipo conocido y un nombre que no sea solo genérico («Crianza»). Si no, queda sin vino
+// ('pendiente') y se reintenta en la siguiente ejecución.
+import { claveVino } from "../emparejamiento/vinos.ts";
+import { insertarConSlug } from "./consolidacion/slug.ts";
 import { sinError, type ClienteDb } from "./db.ts";
 import type { Contadores } from "./ejecucion.ts";
 import type { Log } from "./log.ts";
-import { tipoDeNombre, type EmparejadorPremios, type PremioLeido } from "./premios.ts";
-import { claveTexto, limpiarEspacios } from "./texto.ts";
+import { claveDenominacion, tipoDeNombre, type EmparejadorPremios, type PremioLeido, type VinoNuevo } from "./premios.ts";
+import { claveTexto, limpiarEspacios, slugify } from "./texto.ts";
 
 /** Una reseña tal como la da el medio, ya normalizada. */
 export interface ResenaExterna {
@@ -41,6 +45,8 @@ export interface EmparejamientoResena {
   motivo: string;
   /** Corte elegido: productor | vino. */
   productor: string | null;
+  /** Vino que hay que dar de alta (bodega inequívoca sin ese vino); `vinoId` queda null hasta crearlo. */
+  crear?: VinoNuevo & { bodegaId: string; denominacion: string | null };
 }
 
 /** Nombres del catálogo con los que comprobar que una reseña es de verdad de ese vino. */
@@ -69,6 +75,20 @@ export function palabrasExplicadas(nombre: string, region: string | null, vino: 
   return palabras(nombre).every((p) => conocidas.has(p) || RELLENO.has(p));
 }
 
+// Palabras de tipo, crianza o mención que no nombran un vino por sí solas («Crianza», «Fino», «Brut
+// Nature»): un nombre hecho solo de ellas no da de alta un vino.
+const GENERICAS = new Set([
+  ...RELLENO, "tinto", "blanco", "rosado", "rose", "clarete", "joven", "barrica", "fermentado", "brut", "nature",
+  "extra", "seco", "semiseco", "semidulce", "dulce", "espumoso", "fino", "manzanilla", "oloroso", "amontillado",
+  "palo", "cortado", "pedro", "ximenez", "moscatel", "cream", "vendimia", "seleccion", "edicion", "limitada",
+  "especial", "cosecha", "anada", "sobre", "lias", "vinas", "viejas", "old", "vines", "rama",
+]);
+
+/** ¿El nombre tiene alguna palabra propia (no genérica) con la que dar de alta un vino? */
+export function nombrePropio(nombre: string): boolean {
+  return palabras(nombre).some((p) => !GENERICAS.has(p) && !/^\d+$/.test(p));
+}
+
 /** Palabras que como mucho puede tener el productor delante del vino. */
 const MAX_PRODUCTOR = 4;
 
@@ -95,13 +115,18 @@ export function emparejarResena(
 
   const aciertos = new Map<string, { confianza: number; motivo: string; productor: string | null }>();
   let motivoFallo = "bodega fuera del catálogo";
-  for (const i of intentos) {
+  let crear: EmparejamientoResena["crear"];
+  for (const [n, i] of intentos.entries()) {
     const p: PremioLeido = {
       idExterno: r.idExterno, url: r.url, nombre: i.nombre, anio: r.anio, edicion: r.anio ?? 2000,
       medalla: null, puntos: null, distincion: "reseña", mencion: null, productor: i.productor,
       denominacion: r.region, tipo: tipoDeNombre(i.nombre, r.categoria ?? null), pais: "ES", crudo: {},
     };
     const res = emp.emparejar(p);
+    // Solo el primer intento (bodega dada por el medio y nombre entero) puede dar de alta el vino.
+    if (n === 0 && r.productor && res.estado === "crear" && res.bodegaId && res.nuevo && nombrePropio(r.nombre)) {
+      crear = { ...res.nuevo, bodegaId: res.bodegaId, denominacion: r.region };
+    }
     if (res.estado === "emparejado" && res.vinoId) {
       // Si el medio da el tipo aparte, un vino de otro color con el mismo nombre no vale
       // (Castillo Ygay blanco ≠ Castillo Ygay tinto).
@@ -128,7 +153,10 @@ export function emparejarResena(
   }
   const orden = [...aciertos.entries()].sort((a, b) => b[1].confianza - a[1].confianza);
   const [primero, segundo] = orden;
-  if (!primero) return { vinoId: null, confianza: 0, motivo: motivoFallo, productor: null };
+  if (!primero) {
+    if (crear) return { vinoId: null, confianza: 1, motivo: "vino_creado", productor: r.productor ?? null, crear };
+    return { vinoId: null, confianza: 0, motivo: motivoFallo, productor: null };
+  }
   if (segundo && segundo[1].confianza === primero[1].confianza) {
     return { vinoId: null, confianza: primero[1].confianza, motivo: "ambigua: varios vinos posibles", productor: null };
   }
@@ -147,7 +175,13 @@ export interface ResenaPrevia {
 /** Guarda las reseñas de una fuente: alta de las nuevas, vínculo de las pendientes que ya se reconocen. */
 export class GuardadoResenas {
   private previas = new Map<string, ResenaPrevia>();
-  readonly resumen = { leidas: 0, conVino: 0, pendientes: 0, nuevas: 0 };
+  readonly resumen = { leidas: 0, conVino: 0, pendientes: 0, nuevas: 0, vinosCreados: 0 };
+  private emp: EmparejadorPremios | null = null;
+  private denominaciones = new Map<string, string | null>();
+  private slugsVino = new Set<string>();
+  private slugBodega = new Map<string, string>();
+  /** Vinos creados en esta ejecución, por bodega y nombre canónico. */
+  private creados = new Map<string, string>();
 
   private db: ClienteDb;
   private fuenteId: string;
@@ -174,6 +208,47 @@ export class GuardadoResenas {
     this.log.info(`${this.previas.size} reseñas previas de la fuente`);
   }
 
+  /**
+   * Permite dar de alta los vinos que propone `emparejarResena` (`crear`). El emparejador recibe los
+   * vinos creados para que otra reseña del mismo vino en la misma ejecución lo encuentre.
+   */
+  async permitirCrearVinos(emp: EmparejadorPremios) {
+    this.emp = emp;
+    // D.O. por clave comparable; una clave ambigua no asigna D.O.
+    for (const d of sinError(await this.db.from("denominaciones").select("id, nombre"), "leer denominaciones")) {
+      const k = claveDenominacion(d.nombre);
+      if (k) this.denominaciones.set(k, this.denominaciones.has(k) ? null : d.id);
+    }
+  }
+
+  private async crearVino(c: NonNullable<EmparejamientoResena["crear"]>): Promise<string> {
+    const clave = `${c.bodegaId}|${claveVino(c.nombre, c.tipo)}`;
+    const previo = this.creados.get(clave);
+    if (previo) return previo;
+    let slugB = this.slugBodega.get(c.bodegaId);
+    if (!slugB) {
+      slugB = sinError(await this.db.from("bodegas").select("slug").eq("id", c.bodegaId).single(), "leer bodega").slug;
+      this.slugBodega.set(c.bodegaId, slugB);
+    }
+    const base = slugify(c.nombre) || "vino";
+    const candidatos = [base, `${slugB}-${base}`, ...Array.from({ length: 49 }, (_, i) => `${slugB}-${base}-${i + 2}`)];
+    const { id } = await insertarConSlug(
+      this.db,
+      "vinos",
+      {
+        bodega_id: c.bodegaId, nombre: c.nombre, tipo: c.tipo, crianza: c.crianza,
+        denominacion_id: this.denominaciones.get(claveDenominacion(c.denominacion)) ?? null, fuente_id: this.fuenteId,
+      },
+      candidatos,
+      this.slugsVino,
+    );
+    this.creados.set(clave, id);
+    this.emp?.anadirVino({ id, bodegaId: c.bodegaId, nombre: c.nombre, tipo: c.tipo, crianza: c.crianza, denominacion: c.denominacion });
+    this.resumen.vinosCreados++;
+    this.log.info(`Vino creado por reseña: «${c.nombre}» (${c.tipo}) en la bodega ${slugB}`);
+    return id;
+  }
+
   /** Reseña ya guardada con ese id (para no volver a pedir lo que ya se sabe). */
   previa(idExterno: string): ResenaPrevia | undefined {
     return this.previas.get(idExterno);
@@ -181,6 +256,9 @@ export class GuardadoResenas {
 
   async guardar(lote: { r: ResenaExterna; e: EmparejamientoResena }[]) {
     if (lote.length === 0) return;
+    for (const item of lote) {
+      if (item.e.crear && !item.e.vinoId && this.emp) item.e = { ...item.e, vinoId: await this.crearVino(item.e.crear) };
+    }
     const ahora = new Date().toISOString();
     const filas = lote.map(({ r, e }) => {
       const previa = this.previas.get(r.idExterno);

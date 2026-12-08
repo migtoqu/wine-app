@@ -2,8 +2,9 @@
 // 1. Lee /notas-de-cata (una petición): todas las catas con puntos, vino, añada, tipo y D.O.
 // 2. Para las catas que aún no están guardadas pide su ficha (bodega, fecha de cata y catador); las ya
 //    guardadas reutilizan lo que se sabe, así que una ejecución normal hace pocas peticiones.
-// 3. Empareja con el catálogo usando la bodega y guarda la reseña. Nunca crea bodegas ni vinos: las
-//    pendientes se reintentan cada mes. Solo hechos: nunca la nota de cata, el precio ni las fotos.
+// 3. Empareja con el catálogo usando la bodega y guarda la reseña. Nunca crea bodegas; da de alta el
+//    vino si la bodega es inequívoca y no tiene ninguno parecido (como los premios). Las pendientes se
+//    reintentan cada mes. Solo hechos: nunca la nota de cata, el precio ni las fotos.
 import type { Contexto } from "../../lib/ejecucion.ts";
 import { ErrorHttp } from "../../lib/http.ts";
 import { EmparejadorPremios } from "../../lib/premios.ts";
@@ -45,6 +46,7 @@ export async function scraperSpanishWineLover(ctx: Contexto): Promise<void> {
     nombres = c.nombres;
     guardado = new GuardadoResenas(ctx.db, ctx.fuenteId!, ctx.log, ctx.contadores);
     await guardado.preparar();
+    await guardado.permitirCrearVinos(emp);
   } else {
     if (!ctx.rutaBodegas) ctx.log.warn("Dry-run sin --bodegas: no hay catálogo con el que emparejar (todo quedará pendiente)");
     if (ctx.rutaBodegas) ({ emp, nombres } = await catalogoDeJsonConNombres(ctx.rutaBodegas));
@@ -80,7 +82,7 @@ export async function scraperSpanishWineLover(ctx: Contexto): Promise<void> {
     leidas++;
     const r = resenaDe(f, datos);
     const e = emparejarResena(emp, nombres, r);
-    if (e.vinoId) conVino++;
+    if (e.vinoId || e.crear) conVino++;
     ctx.log.debug(`${r.productor ?? "?"} | ${r.leido} → ${e.vinoId ? `vino ${e.vinoId} (${e.motivo})` : e.motivo}`);
     if (guardado) {
       lote.push({ r, e });
@@ -95,5 +97,5 @@ export async function scraperSpanishWineLover(ctx: Contexto): Promise<void> {
   }
   if (guardado) await guardado.guardar(lote);
   ctx.log.info(`Resumen: ${leidas} reseñas (${fichas} fichas pedidas), ${conVino} con vino del catálogo, ${leidas - conVino} pendientes` +
-    (guardado ? ` (${guardado.resumen.nuevas} nuevas)` : " (dry-run)"));
+    (guardado ? ` (${guardado.resumen.nuevas} nuevas, ${guardado.resumen.vinosCreados} vinos creados)` : " (dry-run)"));
 }
