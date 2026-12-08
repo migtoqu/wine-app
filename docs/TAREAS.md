@@ -3,10 +3,54 @@
 > Resumen operativo a 2026-11-27, sacado de las sesiones anteriores (orquestación del MVP, plan de trabajos, scope y diseño) y de [ROADMAP.md](./ROADMAP.md).
 > El roadmap sigue siendo la lista completa por fases; aquí va solo lo siguiente que hay que hacer, en orden.
 > Estado del repo: público desde el 2026-11-26 (#51), así GitHub Actions es gratis y sin límite de minutos.
+> **Desde el 2026-12-08 el orden lo marca [ESTRATEGIA.md](./ESTRATEGIA.md)** (análisis competitivo en [research/](./research/analisis-competitivo-2026-12-08.md)). Antes de empezar una tarea, comprobar que refuerza el moat: más liquidez de precios, más premios o enoturismo enlazados, mejor resolución de entidades o más datos de uso propios.
 
 ## 🔴 Bloqueos (te tocan a ti)
 
 - [ ] **Probar en el móvil con sesión iniciada**: Mi cava (`/yo/cava`), la portada nueva y el botón Atrás. Nadie lo ha recorrido aún con una cuenta real.
+
+## 🔴 Prioridad — análisis competitivo (2026-12-08)
+
+Decisiones: privada pero preparada para abrir, todo tras login, gratis hasta que haya ingresos, España y vecinos (Portugal y Francia), tiendas por scraping primero. Ver [ESTRATEGIA.md §2](./ESTRATEGIA.md#2-decisiones-del-2026-12-08).
+
+### P0 — que la promesa se cumpla
+
+- [ ] **Errores de las fichas de bodega**: la carga de premios de bodegas con muchos vinos premiados (Matarromera, Emina, Nabal, Cruz de Alba; 6 veces cada una en `errores_web`) supera el tiempo de espera de la BD. Revisar índices (premios por vino, vinos por bodega) o precalcular un resumen de premios por bodega (vista materializada).
+- [ ] **Timeout del mapa de bodegas**: precalcular el GeoJSON o pedir solo la zona visible.
+- [ ] **`ChunkLoadError` en `/yo/listas`**: recargar sola la página cuando falla la carga de un chunk tras un despliegue.
+- [ ] **Selector de idioma pegado** («ENRead in English»).
+- [ ] **Liquidez de precios — más tiendas**: revisar robots.txt y términos y, donde se permita, scraper de Bodeboca, Vinissimus, Decántalo, Lavinia, El Corte Inglés, Carrefour, Alcampo, Mercadona, Amazon y más tiendas de las propias bodegas. Objetivo: 60–70 % de los vinos más buscados con precio en ≥ 3 tiendas (hoy 103 vinos con ≥ 2 y 19 con ≥ 3; 76 % sin precio). Sin eludir bloqueos; las descartadas, a SOURCES.
+- [ ] **Métrica de liquidez** en el admin: vinos con 0, 1, 2 y ≥ 3 tiendas, y los más vistos sin precio (para decidir qué tienda añadir).
+- [ ] **«Mejor precio hoy»** destacado en la ficha del vino.
+- [ ] **SMTP propio gratuito** en Supabase Auth (p. ej. plan gratis de Resend): lo piden las alertas.
+- [ ] **Alertas de precio**: «avísame si baja de X €» en la ficha; aviso por email y en Mi espacio; se comprueban tras cada carga de ofertas.
+- [ ] **Descripción de las fichas** con plantillas a partir de nuestros datos (tipo, uva, crianza, D.O., premios, maridaje) cuando no haya resumen ni texto de la fuente; es/en. Sin LLM de pago.
+- [ ] **Portada honesta**: «dónde comprarlo» en lugar de «compara precios» hasta tener liquidez; frase de posicionamiento nueva.
+- [ ] **Analítica de clics**: registrar clics a tiendas, webs de bodega y reservas de enoturismo, y visitas a fichas, sin datos personales (agregados por día). Panel en el admin (general) y por bodega, para contactar a las bodegas con sus números y ofrecer patrocinio o recomendaciones.
+
+### P1 — lo que nos hace preferibles a Vivino
+
+- [ ] **Planificador de enoturismo**: mapa + filtros (fecha, idioma, precio, tipo de experiencia) y «reservar» con el enlace de la bodega; el enoturismo, visible en la portada.
+- [ ] **Ruta visita → compra**: desde una experiencia, los vinos de la bodega con su mejor precio; desde un vino, «visita la bodega».
+- [ ] **Escáner por código de barras (EAN)** en el navegador, junto al de etiqueta.
+- [ ] **Valorar y anotar en un toque** desde la ficha y desde el resultado del escáner.
+- [ ] **Filtros calidad-precio**: «premiado con más de 90 puntos por menos de 15 €», formato (magnum…), uva autóctona.
+- [ ] **Compartir fichas** (WhatsApp / hoja de compartir del móvil).
+- [ ] **Portugal y Francia**: fuentes de bodegas, enoturismo y tiendas (revisar robots.txt y términos de cada una).
+- [ ] **SEO tras interruptor apagado**: metadatos, schema.org (`Product`, `Winery`), sitemap y fichas sin login, todo desactivado mientras sea privada.
+- [ ] **Premios y reseñas**: comprobar que en todas las fichas se ve solo cifra + medio + enlace, nunca texto copiado.
+
+### P2 — después
+
+- [ ] Escáner de la **carta de un restaurante** con OCR local.
+- [ ] **Recomendaciones / perfil de gusto** sobre nuestros datos (modelos locales o embeddings propios).
+- [ ] **Panel para bodegas**: reclamar ficha, editarla, subir experiencias, ver sus visitas y clics.
+- [ ] **Contenido**: guías de D.O. y uvas, «mejores compras del mes».
+- [ ] **Social ligero**: listas públicas, seguir a amigos.
+
+### No haremos
+
+Cobrar al usuario desde el día 1, vender vino nosotros, club de cajas, reservas propias de enoturismo, APIs de pago, eludir bloqueos, copiar textos de guías. Por ahora tampoco Premium ni afiliación. Ver [ESTRATEGIA.md §6](./ESTRATEGIA.md#6-qué-no-haremos).
 
 ## 🟠 Siguiente (datos)
 
@@ -92,11 +136,11 @@
 ## ⚪ Rendimiento y menores
 
 - [x] Medido el 2026-12-08 (`wine-app-delta-one.vercel.app`, sin sesión: las páginas con sesión se miden por sus consultas). **Vercel**: primera petición tras un rato en reposo 0,9–1,1 s; en caliente 0,13–0,25 s (HTML de ~60 KB). **Supabase** (`pg_stat_statements` y pruebas en caliente): `buscar_catalogo` con 2 letras tardaba 0,5–0,9 s en cada pulsación y baja a 50–100 ms (migración `20261208150000`: con menos de 3 letras, solo inicio de palabra y sin arrastrar los vinos de cada bodega; desde 3 letras no cambia). `listar_vinos` 0,1–0,3 s; `mapa_bodegas` 0,4 s, pero va con `"use cache"` y solo se paga al caducar. El escáner (`identificar_etiqueta_v3` ~2 s) es lo más lento que queda. Falta solo la medición en un móvil real con sesión
-- [ ] SMTP propio en Supabase Auth (aplazado)
+- [ ] SMTP propio en Supabase Auth → sube a P0 (lo piden las alertas de precio)
 
 ## Notas de funcionamiento
 
 - Una sesión cada vez; archivarla al acabar.
 - Las migraciones a Supabase las aplica una sola sesión cada vez.
-- Fase 4 (apertura pública) no prevista: app privada para amigos. El repo es público, la app no.
+- App privada para amigos, preparada para abrir (2026-12-08): todo tras login y `noindex` hasta que se decida abrir. El repo es público, la app no.
 - No subir emails ni datos personales al código: los admins y las invitaciones viven solo en la BD (`/admin/usuarios`, `/admin/invitaciones`).

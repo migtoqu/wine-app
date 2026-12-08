@@ -6,6 +6,8 @@ Aplicación web (en desarrollo) para descubrir vinos y bodegas españolas: dónd
 
 - [Definición de producto (scope)](docs/SCOPE.md)
 - [Roadmap y checklist por fases](docs/ROADMAP.md)
+- [Estrategia: moat y qué haremos y no haremos](docs/ESTRATEGIA.md) · [análisis competitivo](docs/research/analisis-competitivo-2026-12-08.md)
+- [Tareas siguientes](docs/TAREAS.md)
 
 ## Infraestructura
 

@@ -3,12 +3,15 @@
 > Estado: borrador v1 · Fecha: 2026-11-06
 > Documento vivo. Las decisiones tomadas están marcadas como **Decidido**; las respuestas a las preguntas abiertas iniciales están en [§12](#12-decisiones-cerradas-antes-preguntas-abiertas).
 > El plan de ejecución por fases está en [ROADMAP.md](./ROADMAP.md).
+> **Estrategia (2026-12-08):** posicionamiento, moat y qué haremos y no haremos en [ESTRATEGIA.md](./ESTRATEGIA.md), a partir del [análisis competitivo](./research/analisis-competitivo-2026-12-08.md). Donde este documento y ESTRATEGIA.md no coinciden, manda ESTRATEGIA.md.
 
 ---
 
 ## 1. Visión
 
-Una aplicación web para **descubrir vinos y bodegas españolas**: buscarlos, saber **dónde se venden y a qué precio**, **dónde están las bodegas y qué experiencias ofrecen** (catas, visitas, actividades), y consultar su **información, premios y reseñas**. Cada usuario tiene su espacio personal para guardar favoritos, notas, listas, su diario de catas y su cava.
+**Todo el vino que puedes comprar y visitar en España (y alrededores) en una app: dónde comprarlo más barato, qué premios tiene y qué bodega visitar.**
+
+Una aplicación web para **descubrir vinos y bodegas**, con España como núcleo y ampliación a Portugal y Francia: buscarlos, saber **dónde se venden y a qué precio**, **dónde están las bodegas y qué experiencias ofrecen** (catas, visitas, actividades), y consultar su **información, premios y reseñas**. Cada usuario tiene su espacio personal para guardar favoritos, notas, listas, su diario de catas y su cava.
 
 La relación **bodega ⇄ vino ⇄ añada** es el eje del producto: desde cualquier vino se llega a su bodega y desde cualquier bodega a todos sus vinos, tanto en la interfaz como en la base de datos.
 
@@ -17,26 +20,28 @@ La relación **bodega ⇄ vino ⇄ añada** es el eje del producto: desde cualqu
 - **Un único sitio** que reúne lo que hoy está repartido entre tiendas, webs de bodegas, consejos reguladores y guías.
 - **Datos actualizados de forma automática** mediante scraping semanal y comprobación de enlaces.
 - **Herramienta personal**: favoritos, notas privadas, diario de catas y cava en casa.
+- **Precio + premio + visita** en la misma ficha: lo que ningún competidor junta (ver [ESTRATEGIA.md §3–4](./ESTRATEGIA.md#3-el-hueco)).
 
 ## 2. Audiencia y alcance
 
 | Aspecto | Decisión |
 | --- | --- |
-| Audiencia | **Decidido:** empieza **privada** (grupo cerrado por invitación) y después se abre al **público**. El diseño debe soportar la apertura sin rehacer nada (SEO, rendimiento, moderación). |
-| Geografía | **Decidido:** **solo España**. D.O. españolas, tiendas que venden en España, precios en €. |
+| Audiencia | **Decidido (2026-12-08):** **privada pero preparada para abrir**: grupo cerrado por invitación, todo tras login y `noindex`; lo necesario para abrir (SEO, fichas sin login) se construye detrás de un interruptor apagado. |
+| Geografía | **Decidido (2026-12-08):** **España y vecinos**. España es el núcleo; se amplía activamente a **Portugal y Francia** (bodegas, enoturismo, tiendas). Del resto del mundo, lo que llegue por premios o por tiendas que venden en España; las bodegas extranjeras se muestran. Precios en €. |
 | Idioma | **Decidido:** interfaz en **español e inglés** (i18n desde el inicio). El contenido scrapeado se muestra en su idioma original (normalmente español); no se traduce por ahora. |
 | Plataforma | **Decidido:** **web responsive instalable como PWA** (pensada para móvil). No hay app nativa en el alcance actual. |
-| Monetización | **Abierta.** No condiciona el diseño, pero el modelo de datos deja hueco para enlaces de afiliado sin migraciones dolorosas. |
+| Monetización | **Decidido (2026-12-08):** nada mientras sea privada. Apuntados para el futuro: plan para bodegas, patrocinio de tiendas e informes de datos ([ESTRATEGIA.md](./ESTRATEGIA.md)). **Gratis hasta que haya ingresos**: solo planes gratuitos y ninguna API de pago. |
 
 ### Fuera de alcance (por ahora)
 
 - Reservas o pagos dentro de la app (el enoturismo es informativo + enlace a la bodega).
-- Venta de vino propia o carrito de compra.
-- Vinos o bodegas de fuera de España.
+- Venta de vino propia o carrito de compra; club de cajas.
+- Cobrar al usuario (ni Premium ni resultados capados) y enlaces de afiliado, por ahora.
 - App nativa iOS/Android.
 - Reseñas públicas escritas por usuarios (solo rating numérico público).
-- Alertas de precio (solo historial en v1).
 - Perfiles públicos, seguidores y feed social.
+
+Ya **dentro** desde el 2026-12-08: vinos y bodegas de fuera de España (con foco en Portugal y Francia) y alertas de precio por email.
 
 ## 3. Stack e infraestructura
 
@@ -93,6 +98,9 @@ Prioridades: **P0** = MVP (fase privada), **P1** = necesario antes de abrir al p
 - [P1] **Filtros de calidad**: puntuación en guías, con premios/medallas, rating de la comunidad.
 - [P1] **Filtros de bodegas**: D.O., provincia/comunidad, servicios de enoturismo (catas, visitas, restaurante, alojamiento, eventos…), distancia.
 - [P0] Ordenación: relevancia, precio, puntuación, nombre, novedad.
+- [P1] **Filtros combinados de calidad-precio**: «premiado con más de 90 puntos por menos de 15 €», formato (magnum…).
+- [P1] **Planificador de enoturismo**: mapa + filtros (fecha, idioma, precio, tipo de experiencia) y ruta «visita → compra al mejor precio»; reserva en la web de la bodega.
+- [P1] **Escáner por código de barras (EAN)** en el navegador. [P2] Escáner de la carta de un restaurante con OCR local.
 - [P1] **Vista de mapa** de bodegas con clustering, sincronizada con los filtros.
 - [P1] "**Cerca de mí**": bodegas en un radio a partir de la ubicación del usuario (PostGIS).
 - [P1] Páginas de exploración: por D.O., por variedad de uva, por comunidad autónoma.
@@ -103,6 +111,8 @@ Prioridades: **P0** = MVP (fase privada), **P1** = necesario antes de abrir al p
 - [P0] Nombre, bodega (enlace), tipo, crianza, D.O., variedades (con % si se conoce), descripción, imagen de la botella.
 - [P0] **Añadas**: selector de añada; cada añada tiene sus propios datos (grado, crianza en meses, notas de cata oficiales, maridaje, temperatura de servicio, producción).
 - [P0] **Otros vinos de la misma bodega**.
+- [P0] **Mejor precio hoy** destacado encima de la tabla de ofertas.
+- [P0] **Descripción** generada con plantillas a partir de nuestros datos (tipo, uva, crianza, D.O., premios, maridaje) cuando no haya texto de la fuente.
 - [P1] **Dónde comprar**: tabla de ofertas por tienda (precio, formato, disponibilidad, fecha de última comprobación, enlace). Ordenada por precio, en **75 cl por defecto**, con selector para otros formatos.
 - [P1] **Historial de precios**: gráfica por tienda y precio mínimo histórico.
 - [P1] **Premios y puntuaciones** por añada (guía/concurso, año, medalla o puntos, enlace a la fuente).
@@ -132,7 +142,7 @@ Prioridades: **P0** = MVP (fase privada), **P1** = necesario antes de abrir al p
 - [P1] **Mi cava**: botellas que tengo en casa (añada, cantidad, formato, precio y fecha de compra, ubicación física, ventana de consumo "beber entre/hasta"). Al registrar una cata se puede descontar una botella.
 - [P1] **Recomendaciones por reglas**: "porque te gustan X" según favoritos, preferencias, diario y ratings (similitud por uva, D.O., tipo, crianza y precio).
 - [P2] Recomendaciones con IA (embeddings).
-- [P2] Alertas de precio por email.
+- [P0] **Alertas de precio** por email y en la app («avísame si baja de X €»).
 
 ### 5.7 Contribución de usuarios
 
@@ -148,6 +158,8 @@ Prioridades: **P0** = MVP (fase privada), **P1** = necesario antes de abrir al p
 - [P1] **Cola de duplicados / emparejamiento**: productos scrapeados que no se han podido asociar con seguridad a un vino existente → fusionar, crear nuevo o descartar.
 - [P1] **Moderación de sugerencias** de usuarios.
 - [P0] Gestión de invitaciones y usuarios (asignar rol admin).
+- [P1] **Analítica de clics**: clics a tiendas, webs de bodega y reservas, y visitas a fichas, sin datos personales; vista general y por bodega (para ofrecer a las bodegas sus números, patrocinios o recomendaciones).
+- [P2] **Panel para bodegas**: reclamar la ficha, editarla, subir experiencias y ver sus visitas y clics.
 
 ## 6. Modelo de datos
 
@@ -319,6 +331,7 @@ invitaciones    (email o código, creada_por, usada_por, caduca)
 | 8 | Nombre | Sin decidir. Nombre de trabajo **wine-app**; se decide antes de la Fase 4 (apertura pública). |
 | 9 | Imágenes | **Solo enlaces**, sin plan B de copia. Si una imagen falla → *placeholder*. |
 | 10 | Formatos | **75 cl por defecto** en precios y ordenación; otros formatos (magnum, 37,5 cl…) visibles con un selector en la ficha. |
+| 11 | Estrategia (2026-12-08) | Tras el análisis competitivo: privada pero preparada para abrir; todo tras login; gratis hasta que haya ingresos; España y vecinos; tiendas por scraping primero; alertas de precio por email; planificador de enoturismo con enlace; EAN ya y carta después; analítica de clics. Detalle en [ESTRATEGIA.md](./ESTRATEGIA.md). |
 
 ### Preguntas abiertas
 
