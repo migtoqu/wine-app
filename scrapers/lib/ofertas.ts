@@ -102,6 +102,25 @@ export function disponibleDesde(availability: string | null | undefined, enStock
   return enStock ?? null;
 }
 
+/**
+ * Botellas grandes que la tienda rotula como 75 cl (o no rotula) pero cuya URL dice el formato
+ * («matarromera-crza-magnum-2022», «ayre2019magnum»): un mágnum es siempre 1,5 l. Solo corrige
+ * hacia arriba, nunca un formato grande ya conocido. null si la URL no dice nada.
+ */
+export function formatoGrandeDeLaUrl(url: string, formatoMl: number | null | undefined): number | null {
+  if (formatoMl != null && formatoMl > FORMATO_POR_DEFECTO) return null;
+  let ruta: string;
+  try {
+    ruta = decodeURIComponent(new URL(url).pathname).toLowerCase();
+  } catch {
+    return null;
+  }
+  if (/doble[-_ ]?m[aá]gnum/.test(ruta)) return 3000;
+  if (/jeroboam/.test(ruta)) return 3000;
+  if (/m[aá]gnum/.test(ruta)) return 1500;
+  return null;
+}
+
 /** Valida y normaliza una entrada. Devuelve la fila o el motivo por el que no hay oferta. */
 export function normalizarOferta(e: EntradaOferta): { fila: FilaOferta } | { motivo: string } {
   if (!e.idExterno.trim()) return { motivo: "sin id externo" };
@@ -111,7 +130,7 @@ export function normalizarOferta(e: EntradaOferta): { fila: FilaOferta } | { mot
   }
   const moneda = (e.moneda ?? "EUR").trim().toUpperCase() || "EUR";
   if (moneda !== "EUR") return { motivo: `moneda ${moneda}` };
-  const formato = e.formatoMl ?? FORMATO_POR_DEFECTO;
+  const formato = formatoGrandeDeLaUrl(e.url, e.formatoMl) ?? e.formatoMl ?? FORMATO_POR_DEFECTO;
   if (!Number.isInteger(formato) || formato < 50 || formato > 30_000) return { motivo: `formato ${formato}` };
   const ean = e.ean?.trim();
   return {
