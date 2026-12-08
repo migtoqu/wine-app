@@ -19,12 +19,13 @@ La frase de posicionamiento se adopta. El **nombre** de la app sigue sin decidir
 | E2 | Acceso | **Todo tras login y `noindex`** mientras sea privada. El SEO (metadatos, schema.org, sitemap, fichas sin login) se prepara detrás de un interruptor **apagado**. |
 | E3 | Costes | **Gratis hasta que haya ingresos.** Se siguen usando solo planes gratuitos y nada de APIs de pago. Pagar infraestructura (Vercel Pro, que exige el uso comercial; Supabase Pro; dominio) solo cuando algo genere dinero. |
 | E4 | Alcance geográfico | **España y vecinos.** España es el núcleo. Se amplía activamente a **Portugal y Francia** (bodegas, enoturismo, tiendas) por cercanía. Del resto del mundo, solo lo que llegue por premios o por tiendas que venden en España. Cuantos más datos (bodegas, vinos, enoturismo, tiendas), mejor. Las bodegas extranjeras que ya hay **se quedan y se muestran**. |
-| E5 | Tiendas | **Scraping primero**, respetuoso como hasta ahora (robots.txt, términos, sin eludir bloqueos). Los feeds de afiliación (Awin, TradeTracker, Daisycon) piden web pública y un titular: se dejan para cuando se abra. |
+| E5 | Tiendas | **Scraping primero**, respetuoso como hasta ahora (robots.txt, términos, sin eludir bloqueos). Los feeds de afiliación (Awin, TradeTracker, Daisycon) piden web pública y un titular: se dejan para cuando se abra (ver E11). |
 | E6 | Alertas de precio | **Sí, por email** («avísame si baja de X €»), con un SMTP gratuito, y aviso dentro de la app. Dejan de estar fuera de alcance. |
 | E7 | Enoturismo | **Planificador + enlace**: mapa y filtros (fecha, idioma, precio, tipo), ruta «visita → prueba → compra al mejor precio», y la reserva se hace en la web de la bodega. Sin reservas propias. |
 | E8 | Escáner | **Código de barras (EAN) ya** (P1, en el navegador, gratis). Escanear la **carta de un restaurante** con OCR local, más adelante (P2). |
 | E9 | Analítica | **Contar clics** (a tiendas, a webs de bodega, a reservas de enoturismo) y visitas a fichas, sin datos personales, con panel en el admin general y por bodega. Sirve para contactar a las bodegas con sus números y ofrecerles patrocinio o recomendaciones. Se empieza a recoger **ya**, porque el valor está en el histórico. |
-| E10 | Negocio (futuro) | Se apuntan en el roadmap, sin construir ahora: **plan para bodegas** (reclamar ficha gratis; plan de pago con estadísticas y destacados), **patrocinio de tiendas** (pagar por aparecer primero) e **informes de datos**. No se apuntan por ahora: Premium para el usuario ni enlaces de afiliado. |
+| E10 | Negocio (futuro) | Se apuntan en el roadmap, sin construir ahora: **plan para bodegas** (reclamar ficha gratis; plan de pago con estadísticas y destacados), **patrocinio de tiendas** (pagar por aparecer primero) e **informes de datos**. No se apunta: Premium para el usuario. |
+| E11 | Afiliación (largo plazo) | **Sí, pero de los últimos pasos y solo con la app ya pública** (decidido el 2026-12-08). Enlaces de afiliado en las ofertas (los clics pasan por una ruta nuestra que cuenta el clic y monta el enlace con `tiendas.afiliacion_plantilla`) y feeds de producto de las redes (Awin, TradeTracker, Daisycon, Amazon) para sumar tiendas y precios. Requisitos previos: web pública, titular con NIF, Vercel Pro y aviso legal de enlaces de afiliado. El orden de las ofertas lo sigue marcando el precio, nunca la comisión. |
 
 ## 3. El hueco
 
@@ -94,6 +95,7 @@ En orden. El detalle y el estado de cada tarea están en [TAREAS.md](./TAREAS.md
 - **Plan para bodegas**: básico gratis (reclamar y editar la ficha); plan de pago (referencia del análisis: 29–49 €/mes) con ficha destacada, estadísticas de visitas y clics, aviso de premios nuevos.
 - **Patrocinio de tiendas**: listan gratis, pagan por aparecer primero.
 - **Informes de datos** para bodegas, D.O. y distribuidores (precios por canal, demanda por zona).
+- **Afiliación con tiendas** (E11), de los últimos pasos: enlaces de afiliado en las ofertas y feeds de producto de las redes. Se activa tienda a tienda desde `/admin/tiendas`, sin cambiar el orden por precio.
 
 ## 6. Qué no haremos
 
@@ -104,7 +106,9 @@ En orden. El detalle y el estado de cada tarea están en [TAREAS.md](./TAREAS.md
 - **APIs o servicios de pago** mientras no haya ingresos (E3): nada de LLMs de pago ni feeds de datos de pago.
 - **Eludir bloqueos**: si una tienda o fuente bloquea o sus términos lo prohíben, no se scrapea.
 - **Copiar textos de guías y críticos**: se muestra cifra + medio + enlace, nunca la nota de cata. Antes de abrir al público, consultar a un abogado (derechos de autor y derecho *sui generis* de bases de datos de la UE).
-- Por ahora tampoco: **Premium para el usuario** ni **enlaces de afiliado** (ver E10; se pueden reabrir al decidir la apertura).
+- **Premium para el usuario** (ver E10).
+- **Afiliación mientras la app sea privada**: solo al final, con la app ya pública (E11).
+- **Ordenar ofertas por comisión**: siempre por precio; lo patrocinado, marcado como tal.
 - **Destacar el historial de precios** hasta tener 3–6 meses de datos (empezó el 2026-11-10); se sigue guardando.
 
 ## 7. Métricas para saber si vamos bien

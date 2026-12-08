@@ -146,7 +146,7 @@ Objetivo: que la promesa «dónde comprarlo más barato, qué premios tiene y qu
 
 ## Fase 4 — Apertura pública
 
-> Sin fecha: se abre cuando se decida. Al abrir, pagar la infraestructura que exija el uso comercial (Vercel Pro) solo si hay ingresos, consultar a un abogado sobre premios y reseñas, y volver a valorar enlaces de afiliado y feeds de tiendas.
+> Sin fecha: se abre cuando se decida. Al abrir, pagar la infraestructura que exija el uso comercial (Vercel Pro) solo si hay ingresos, consultar a un abogado sobre premios y reseñas, y, como uno de los últimos pasos, activar la afiliación con tiendas (ver Fase 5 y [ESTRATEGIA.md E11](./ESTRATEGIA.md)).
 
 
 - [ ] Decidir el nombre y la marca de la app
@@ -166,7 +166,7 @@ Objetivo: que la promesa «dónde comprarlo más barato, qué premios tiene y qu
 - [ ] Búsqueda en lenguaje natural y recomendaciones con IA (embeddings)
 - [x] ~~Alertas de precio por email~~ → pasan a la Fase 3b (2026-12-08)
 - [ ] Traducción del contenido al inglés
-- [ ] Enlaces de afiliado con tiendas y feeds de redes de afiliación (aparcado: pide web pública)
+- [ ] **Afiliación con tiendas (de los últimos pasos, con la app ya pública)**: alta del titular en redes de afiliación (Awin, TradeTracker, Daisycon, Amazon), ruta de salida que cuenta el clic y monta el enlace con `tiendas.afiliacion_plantilla`, carga de feeds de producto, aviso legal de enlaces de afiliado; las ofertas siguen ordenadas por precio
 - [ ] Escáner de la carta de un restaurante con OCR local
 - [ ] Panel para bodegas: reclamar y editar ficha, experiencias, sus estadísticas
 - [ ] Contenido: guías de D.O. y uvas, «mejores compras del mes»
