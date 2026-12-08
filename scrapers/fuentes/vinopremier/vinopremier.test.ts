@@ -187,3 +187,14 @@ describe("oferta (comparador de precios)", () => {
     expect(normalizarOferta(o)).toHaveProperty("fila.formato_ml", n.datos.formato_ml ?? 750);
   });
 });
+
+describe("puntos de guías de la ficha", () => {
+  it("lee el bloque «Puntuaciones de Expertos» como cita de la guía", () => {
+    const f = ficha("ficha-puntos-penin.html", "vino-blanco-altos-del-enebro-la-goyesca");
+    expect(f.puntuaciones).toEqual([{ certamen: "guia-penin", puntos: 93, texto: "93/100 Peñín" }]);
+  });
+
+  it("sin bloque de puntuaciones no inventa citas", () => {
+    expect(ficha("ficha-aalto.html", "vino-tinto-aalto").puntuaciones).toEqual([]);
+  });
+});
