@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { EmparejadorPremios, type VinoPremiable } from "../../lib/premios.ts";
 import { nombresDeCatalogo } from "../../lib/premios-catalogo.ts";
-import { emparejarResena } from "../../lib/resenas.ts";
+import { emparejarResena, nombrePropio } from "../../lib/resenas.ts";
 import { resenaDe } from "./index.ts";
 import { fechaDeTexto, parsearFicha, parsearListado } from "./parsear.ts";
 
@@ -66,7 +66,24 @@ describe("Spanish Wine Lover: emparejamiento con la bodega aparte", () => {
     expect(emparejarResena(e2, n2, { ...base, categoria: "Blanco" }).vinoId).toBeNull();
   });
 
-  it("sin el vino en el catálogo queda pendiente", () => {
-    expect(emparejarResena(emp, nombres, r("Matallana", "Cía. de Vinos Telmo Rodríguez", "Ribera del Duero")).vinoId).toBeNull();
+  it("sin el vino en el catálogo ni tipo conocido queda pendiente", () => {
+    const e = emparejarResena(emp, nombres, r("Matallana", "Cía. de Vinos Telmo Rodríguez", "Ribera del Duero"));
+    expect(e.vinoId).toBeNull();
+    expect(e.crear).toBeUndefined();
+  });
+
+  it("propone dar de alta el vino que falta en una bodega inequívoca si el medio da el tipo", () => {
+    const e = emparejarResena(emp, nombres, { ...r("Matallana", "Compañía de Vinos Telmo Rodríguez", "Ribera del Duero"), categoria: "Tinto" });
+    expect(e).toMatchObject({ vinoId: null, motivo: "vino_creado", crear: { bodegaId: "telmo", nombre: "Matallana", tipo: "tinto", denominacion: "Ribera del Duero" } });
+    // Con la bodega abreviada («Cía.») no es inequívoca: no se crea nada.
+    expect(emparejarResena(emp, nombres, { ...r("Matallana", "Cía. de Vinos Telmo Rodríguez", "Ribera del Duero"), categoria: "Tinto" }).crear).toBeUndefined();
+  });
+
+  it("no da de alta vinos con nombre solo genérico ni de bodegas fuera del catálogo", () => {
+    expect(emparejarResena(emp, nombres, { ...r("Crianza", "Compañía de Vinos Telmo Rodríguez", "Rioja"), categoria: "Tinto" }).crear).toBeUndefined();
+    expect(emparejarResena(emp, nombres, { ...r("Viña Tondonia", "López de Heredia", "Rioja"), categoria: "Tinto" }).crear).toBeUndefined();
+    expect(nombrePropio("Fino en Rama")).toBe(false);
+    expect(nombrePropio("Brut Nature Gran Reserva 2015")).toBe(false);
+    expect(nombrePropio("Tío Pepe en Rama")).toBe(true);
   });
 });
