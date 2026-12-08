@@ -2,6 +2,7 @@
 // extraer (listado ?p=N + fichas) → normalizar → emparejar (EAN primero, luego bodega + nombre) → guardar.
 // Una tienda no crea bodegas: si la bodega no existe, la ficha va a la cola de revisión.
 import { registrosConocidos } from "../../lib/db.ts";
+import { GuardadoCitas } from "../../lib/puntos-citados.ts";
 import type { Contexto } from "../../lib/ejecucion.ts";
 import { ClienteHttp, ParadaFuente } from "../../lib/http.ts";
 import { LimitadorPorHost } from "../../lib/rate-limit.ts";
@@ -65,6 +66,11 @@ export async function scraperVinopremier(ctx: Contexto): Promise<void> {
   const inicio = new Date();
   const catalogo = await prepararCatalogo(ctx, (db, fuenteId, log) => new GuardadoVinopremier(db, fuenteId, log));
 
+  // Puntos de guías del bloque «Puntuaciones de Expertos»: se cuelgan del vino una vez emparejada la ficha.
+  const citas = ctx.db ? new GuardadoCitas(ctx.db, ctx.fuenteId!, { slug: SLUG_FUENTE, nombre: "Vinopremier" }, ctx.log) : null;
+  await citas?.preparar();
+  let citasLeidas = 0;
+
   const tarjetas = await listar(ctx);
 
   if (ctx.db && ctx.limite == null) {
@@ -81,9 +87,14 @@ export async function scraperVinopremier(ctx: Contexto): Promise<void> {
     }
     try {
       const res = await ctx.http.get(tarjeta.url);
-      const n = normalizarVino(parsearFicha(res.texto, tarjeta.url), tarjeta.categoria);
+      const ficha = parsearFicha(res.texto, tarjeta.url);
+      const n = normalizarVino(ficha, tarjeta.categoria);
 
-      await procesarVino(ctx, catalogo, n);
+      const vinculo = await procesarVino(ctx, catalogo, n);
+      citasLeidas += ficha.puntuaciones.length;
+      if (vinculo && citas && ficha.puntuaciones.length && !n.descarte) {
+        await citas.guardar({ sku: ficha.sku, url: ficha.url, anio: n.anada.anio, puntuaciones: ficha.puntuaciones }, vinculo.vinoId, vinculo.registroId);
+      }
     } catch (e) {
       // Las URLs de entrada ya se comprobaron al empezar: una ficha suelta que
       // robots.txt no permite se salta (respetándolo) sin detener la fuente.
@@ -97,6 +108,8 @@ export async function scraperVinopremier(ctx: Contexto): Promise<void> {
       ctx.log.error(`${tarjeta.url}: ${(e as Error).message}`);
     }
   }
+
+  if (citasLeidas) ctx.log.info(`Puntos de guías citados: ${citasLeidas} leídos, ${citas?.guardadas ?? 0} guardados con su vino`);
 
   // Solo una ejecución completa puede dar ofertas por no vistas.
   await catalogo.ofertas?.cerrar(inicio, { completa: ctx.limite == null && ctx.contadores.errores === 0 && !ctx.esParcial() });

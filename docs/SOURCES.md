@@ -13,7 +13,7 @@ Decisiones de partida (del usuario): **textos** = resumen propio redactado a par
 | 1 | C.R. D.O. Ribera del Duero | Bodegas (contacto, coordenadas, marcas) | Apta con condiciones (Fase 0, §1) |
 | 2 | Vinoselección | Vinos, añada, precio, cata | Apta con condiciones (Fase 0, §2) |
 | 3 | **Webs oficiales de las bodegas de Ribera** | Vinos, uvas, elaboración, historia, enoturismo | **Apta con condiciones**, sitio a sitio (§3) |
-| 4.1 | **Vinopremier** | Vinos, **EAN**, precio, D.O./uva/crianza en el texto | **Apta con condiciones** (§4.1) |
+| 4.1 | **Vinopremier** | Vinos, **EAN**, precio, D.O./uva/crianza en el texto; puntos de guías del bloque «Puntuaciones de Expertos» (citados como «Según Vinopremier») | **Apta con condiciones** (§4.1) |
 | 4.2 | **Vinissimus** | ~5.000 vinos y ~1.500 bodegas; precio, graduación, uva | **Apta con condiciones** (§4.2) |
 | 4.3 | Bodeboca, Lavinia, Decántalo, El Corte Inglés | — | **No apta**: bloquean con desafío anti-bot / 403 (§4.3; ECI re-auditado el 2026-11-08) |
 | 4.5 | Carrefour | — | **No apta**: Cloudflare bloquea nuestro UA, incluido el sitemap de vinos (§4.5) |

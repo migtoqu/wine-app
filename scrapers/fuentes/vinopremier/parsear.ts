@@ -2,6 +2,7 @@
 // Solo se leen hechos. El texto de la descripción se devuelve únicamente para que
 // `normalizar.ts` extraiga cifras y nombres de uva; nunca se guarda ni se publica.
 import * as cheerio from "cheerio";
+import { parsearCita, type PuntuacionCitada } from "../../lib/puntos-citados.ts";
 import { textoONull } from "../../lib/texto.ts";
 
 export const BASE = "https://vinopremier.com";
@@ -49,6 +50,8 @@ export interface FichaVp {
   marca: string | null;
   /** Texto plano de la descripción: solo para extraer hechos; no se almacena. */
   descripcion: string;
+  /** Puntos de guías del bloque «Puntuaciones de Expertos» («93 Peñín»); vacío si no lo hay. */
+  puntuaciones: PuntuacionCitada[];
 }
 
 /** Ruta sin barra inicial, sin query y sin `.html`: identificador estable de la ficha. */
@@ -149,5 +152,23 @@ export function parsearFicha(html: string, url: string): FichaVp {
     fabricante: textoONull(ld?.manufacturer?.name),
     marca: textoONull(ld?.brand?.name),
     descripcion,
+    puntuaciones: puntuacionesFicha($),
   };
+}
+
+/**
+ * Bloque «Puntuaciones de Expertos» de la ficha: cada `.vp-score-item-clean` lleva la cifra y,
+ * en `<small>`, la guía («93 <small>Peñín</small>»). Solo guías conocidas y en su escala.
+ */
+export function puntuacionesFicha($: cheerio.CheerioAPI): PuntuacionCitada[] {
+  const out: PuntuacionCitada[] = [];
+  $(".vp-score-item-clean").each((_, el) => {
+    const valor = $(el).find(".vp-critic-value").first();
+    const guia = textoONull(valor.find("small").text()) ?? textoONull($(el).find(".vp-critic-name").text());
+    const cifra = valor.clone().children().remove().end().text().replace(/\s+/g, "").replace(/\+$/, "");
+    if (!guia || !/^\d{1,3}(?:[.,]\d)?$/.test(cifra)) return;
+    const cita = parsearCita(`${cifra}/100 ${guia}`) ?? parsearCita(`${cifra}/20 ${guia}`);
+    if (cita && !out.some((c) => c.certamen === cita.certamen)) out.push(cita);
+  });
+  return out;
 }
