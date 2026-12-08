@@ -442,6 +442,7 @@ const en = {
     },
     wine: {
       winery: "Winery",
+      generatedDescription: "Text written from the data on this page.",
       type: "Type",
       aging: "Ageing",
       appellation: "Designation of origin",

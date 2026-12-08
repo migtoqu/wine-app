@@ -442,6 +442,7 @@ const es = {
     },
     wine: {
       winery: "Bodega",
+      generatedDescription: "Texto escrito a partir de los datos de la ficha.",
       type: "Tipo",
       aging: "Crianza",
       appellation: "Denominación de origen",

@@ -9,6 +9,7 @@ import { WineAwards } from "@/components/catalog/awards";
 import { WineReviews } from "@/components/catalog/reviews";
 import { AnadaNote, VinoActions } from "@/components/catalog/personal-actions";
 import { WhereToBuy } from "@/components/catalog/where-to-buy";
+import { describirVino } from "@/lib/catalog/descripcion";
 import { BestPriceToday } from "@/components/catalog/best-price-today";
 import { Seguimiento } from "@/components/analitica/seguimiento";
 import { WineCard, wineCardLabels } from "@/components/catalog/wine-card";
@@ -58,11 +59,12 @@ type Props = PageProps<"/[lang]/vino/[slug]">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const [vino, dict] = await Promise.all([getVino(slug), getDictionary()]);
+  const [vino, dict, lang] = await Promise.all([getVino(slug), getDictionary(), getLocale()]);
   if (!vino) return { title: dict.catalog.notFoundWine.title };
+  const descripcion = vino.descripcion ?? describirVino(lang, vino, []);
   return {
     title: `${vino.nombre} · ${vino.bodega.nombre}`,
-    description: vino.descripcion ? truncate(vino.descripcion) : undefined,
+    description: descripcion ? truncate(descripcion) : undefined,
   };
 }
 
@@ -82,6 +84,8 @@ export default async function WinePage({ params, searchParams }: Props) {
   const { catalog } = dict;
   // Sin D.O. del catálogo o fuera de España: de dónde es (región del certamen, país).
   const origen = formatOrigin(lang, vino.bodega);
+  // Sin texto de la fuente: descripción con plantillas a partir de nuestros datos.
+  const generada = vino.descripcion ? null : describirVino(lang, vino, premios);
   const updatedAt = latestDate([vino.updated_at, ...vino.anadas.map((a) => a.updated_at)]);
 
   return (
@@ -126,6 +130,12 @@ export default async function WinePage({ params, searchParams }: Props) {
                   procedencia={vino.procedencia}
                   campos={["descripcion"]}
                 />
+              </div>
+            )}
+            {!vino.descripcion && generada && (
+              <div className="flex flex-col gap-1">
+                <p className="max-w-prose text-lg text-muted">{generada}</p>
+                <p className="text-xs text-muted">{catalog.wine.generatedDescription}</p>
               </div>
             )}
 
