@@ -1,12 +1,17 @@
+import type { Metadata } from "next";
 import NextLink from "next/link";
 import { Suspense } from "react";
 import { SearchCombobox } from "@/components/catalog/search-combobox";
 import { searchComboboxLabels } from "@/components/catalog/search-labels";
 import { Container } from "@/components/layout/container";
 import { Badge, buttonStyles, Card, CardBody, Skeleton } from "@/components/ui";
-import { localePath } from "@/i18n/config";
+import { localePath, locales } from "@/i18n/config";
 import { getDictionary, getLocale } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth/server";
+
+export function generateMetadata(): Metadata {
+  return { alternates: { languages: Object.fromEntries(locales.map((l) => [l, localePath(l)])) } };
+}
 
 export default async function Home() {
   const lang = await getLocale();
