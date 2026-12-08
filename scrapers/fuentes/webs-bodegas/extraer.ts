@@ -650,6 +650,31 @@ export function tipoServicio(titulo: string, texto = ""): TipoServicio {
   return probar(titulo) ?? probar(texto.slice(0, 400)) ?? "visita";
 }
 
+/**
+ * Páginas o secciones de la zona de enoturismo que no son una experiencia:
+ * políticas, condiciones, contacto, preguntas frecuentes y pantallas de carga o
+ * de verificación («Un momento…», «Just a moment…»).
+ */
+const NO_ES_SERVICIO = /\b(pol[ií]ticas?|cancelaci[oó]n|condiciones|t[eé]rminos|aviso legal|privacidad|cookies|consultas?|contacto|cont[aá]ctanos|preguntas frecuentes|faqs?|un momento|just a moment|cargando|loading|p[aá]gina no encontrada|not found|404|carrito|mi cuenta|iniciar sesi[oó]n)\b/i;
+const URL_NO_SERVICIO = /(politica|cancelacion|condiciones|terminos|aviso-legal|privacidad|cookies|contacto|faq|carrito|cart|mi-cuenta|my-account)/i;
+
+/** Si un título (y la URL de su página) no describe una experiencia de enoturismo. */
+export function noEsServicio(titulo: string, url?: string | null): boolean {
+  const t = limpiarEspacios(titulo);
+  if (!t) return true;
+  // «Visitas para grupos: consulta disponibilidad» sí es una experiencia.
+  if (/^(visitas?|catas?|experiencias?|tours?)\b.*\b(grupos?|privad[ao]s?|empresas?)\b/i.test(t)) return false;
+  if (NO_ES_SERVICIO.test(t)) return true;
+  if (url) {
+    try {
+      if (URL_NO_SERVICIO.test(new URL(url).pathname)) return true;
+    } catch {
+      /* URL no válida: se juzga solo por el título */
+    }
+  }
+  return false;
+}
+
 const TITULO_GENERICO = /^(enoturismo|visitas?|experiencias?|wine tourism|visit(s)?|tours?|reservas?|actividades|eventos?|enoturismo y visitas|visita la bodega|visitanos|visítanos|ven a vernos|nuestras experiencias)$/i;
 const TITULO_POR_TIPO: Record<TipoServicio, string> = {
   visita: "Visita a la bodega", cata: "Cata de vinos", actividad: "Actividad en el viñedo", evento: "Eventos en la bodega",

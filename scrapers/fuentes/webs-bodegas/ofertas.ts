@@ -68,6 +68,12 @@ interface ProductoWooOferta {
   attributes?: { name: string; terms?: { name: string }[] }[];
 }
 
+/** «Botella», «75 cl», «Unidad»: una botella suelta de formato normal (ni caja, ni estuche, ni mágnum). */
+export function esBotellaSuelta(termino: string): boolean {
+  const ml = formatoMl(termino);
+  return (ml == null || ml === 750) && unidades(termino) === 1 && !/\b(caja|estuche|pack|lote)\b/i.test(plano(termino));
+}
+
 const importe = (v: string | undefined, minor: number) => (v != null && v !== "" && Number.isFinite(Number(v)) ? Number(v) / 10 ** minor : null);
 
 /** Oferta de un producto de la Store API (los importes vienen en unidades menores: «1200» = 12,00 €). */
@@ -83,6 +89,11 @@ export function ofertaDeWoo(p: ProductoWooOferta, ean: string | null): OfertaWeb
   // el formato del nombre o, si solo hay una opción, la de ese atributo.
   const formato = (p.attributes ?? []).find((a) => /formato|tama[ñn]o|capacidad|size/i.test(a.name));
   const unico = formato?.terms?.length === 1 ? formato.terms[0]!.name : "";
+  // Si hay varias opciones y ninguna es una botella suelta normal (solo estuches, cajas, mágnum…),
+  // el precio «desde» es el de la opción más barata y no sabemos cuál es: mejor no dar oferta que
+  // dar como botella de 75 cl el precio de una mágnum (Carmelo Rodero Crianza, 2026-12-08).
+  const terminos = formato?.terms?.map((t) => t.name) ?? [];
+  if (terminos.length > 1 && !terminos.some(esBotellaSuelta)) return null;
   return {
     url: p.permalink,
     precio,

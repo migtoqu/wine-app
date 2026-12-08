@@ -57,6 +57,14 @@ describe("Shopify: /products.json", () => {
     expect(ofertaDeWoo(m.producto, null)).toMatchObject({ unidades: 6, formato_ml: 750 });
   });
 
+  it("Woo con variaciones sin botella suelta (estuche, caja, mágnum…): sin oferta, para no tomar la mágnum por 75 cl", () => {
+    const base = { name: "Carmelo Rodero Crianza", permalink: "https://bodegasrodero.com/tienda/carmelo-rodero-crianza/", prices: { price: "5600", currency_minor_unit: 2, price_range: { min_amount: "5600", max_amount: "23000" } } };
+    const terminos = (xs: string[]) => [{ name: "Formatos", terms: xs.map((name) => ({ name })) }];
+    expect(ofertaDeWoo({ ...base, attributes: terminos(["Estuche de 3 botellas", "Caja de 6 botellas", "Magnum", "Botella de 3 litros"]) }, null)).toBeNull();
+    expect(ofertaDeWoo({ ...base, attributes: terminos(["Botella", "Caja de 6 botellas"]) }, null)).toMatchObject({ precio: 56, formato_ml: null, unidades: 1 });
+    expect(ofertaDeWoo({ ...base, attributes: terminos(["Magnum"]) }, null)).toMatchObject({ formato_ml: 1500 });
+  });
+
   it("huella: idioma de la portada", () => {
     expect(huella('<html class="js" lang="ca"><script src="https://cdn.shopify.com/x.js"></script>', "https://x.cat").idioma).toBe("ca");
     expect(huella('<html lang="es-ES">', "https://x.es").idioma).toBe("es-es");
