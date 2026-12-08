@@ -31,6 +31,7 @@ import * as penedes from "./penedes.ts";
 import * as priorat from "./priorat.ts";
 import * as riberaGuadiana from "./ribera-guadiana.ts";
 import * as ribeiro from "./ribeiro.ts";
+import * as ribeiraSacra from "./ribeira-sacra.ts";
 import * as rueda from "./rueda.ts";
 import * as somontano from "./somontano.ts";
 import * as toro from "./toro.ts";
@@ -308,7 +309,7 @@ describe("núcleo común", () => {
   });
 
   it("todas las definiciones: slug cr-*, D.O. y robots", () => {
-    expect(Object.keys(CONSEJOS)).toEqual(["consejo-toro", "consejo-cigales", "consejo-bierzo", "consejo-priorat", "consejo-rueda", "consejo-penedes", "consejo-jerez", "consejo-ribeiro", "consejo-cava", "consejo-la-mancha", "consejo-jumilla", "consejo-somontano", "consejo-emporda", "consejo-ribera-guadiana", "consejo-calatayud", "consejo-alicante", "consejo-costers-segre", "consejo-monterrei", "consejo-bullas", "consejo-arlanza", "consejo-leon", "consejo-yecla", "consejo-binissalem", "consejo-carinena", "consejo-montsant", "consejo-montilla-moriles"]);
+    expect(Object.keys(CONSEJOS)).toEqual(["consejo-toro", "consejo-cigales", "consejo-bierzo", "consejo-priorat", "consejo-rueda", "consejo-penedes", "consejo-jerez", "consejo-ribeiro", "consejo-cava", "consejo-la-mancha", "consejo-jumilla", "consejo-somontano", "consejo-emporda", "consejo-ribera-guadiana", "consejo-calatayud", "consejo-alicante", "consejo-costers-segre", "consejo-monterrei", "consejo-bullas", "consejo-arlanza", "consejo-leon", "consejo-yecla", "consejo-binissalem", "consejo-carinena", "consejo-montsant", "consejo-montilla-moriles", "consejo-ribeira-sacra"]);
     for (const def of Object.values(CONSEJOS)) {
       expect(def.slug).toMatch(/^cr-[a-z]+(?:-[a-z]+)*$/);
       expect(def.denominacion.slug).toMatch(/^[a-z]+(?:-[a-z]+)*$/);
@@ -919,5 +920,43 @@ describe("Montilla-Moriles: fichas del sitemap del directorio", () => {
     expect(montillaMoriles.partirDireccion("Calvario, 6 Montalbán")).toEqual({ direccion: "Calvario, 6", cp: null, municipio: "Montalbán de Córdoba", provincia: "Córdoba" });
     expect(montillaMoriles.partirDireccion("A-92 KM 132 FINCA VISTA HERMOSA Fuente Piedra 29520 Málaga"))
       .toMatchObject({ cp: "29520", municipio: null, provincia: "Málaga" });
+  });
+});
+
+describe("Ribeira Sacra: CSV del consejo", () => {
+  const es = ribeiraSacra.parsearCsv(fixture("ribeira-sacra-listado.csv"));
+  const por = (n: string) => es.find((e) => e.datos.nombre === n)!;
+
+  it("una entrada por bodega, con la ficha en el listado", () => {
+    expect(es.length).toBeGreaterThanOrEqual(10);
+    expect(por("Aborixe").url).toBe("http://ribeirasacra.org/listado-bodegas/es#aborixe");
+  });
+
+  it("dirección, CP, municipio, coordenadas, contacto, marcas y extra", () => {
+    const g = por("Adega Algueira S.L.").datos;
+    expect(g).toMatchObject({
+      id_externo: "slug:adega-algueira-s-l", direccion: "Francos - Doade", codigo_postal: "27424", municipio: "Sober", provincia_texto: "Lugo",
+      telefono: "629 208 917", email: "info@adegaalgueira.com", web: "http://www.algueira.com",
+    });
+    expect(g.ubicacion).toEqual({ lat: 42.417766, lng: -7.474619 });
+    expect(g.marcas).toContain("Algueira Amaral");
+    expect(g.extra).toMatchObject({ subzona: "Amandi", superficie: "14 Hectáreas" });
+  });
+
+  it("partir direcciones raras", () => {
+    expect(ribeiraSacra.partirDireccion("Bolmente s/n.  27425 Sober (Lugo)")).toEqual({ direccion: "Bolmente s/n", cp: "27425", municipio: "Sober", provincia: "Lugo" });
+    expect(ribeiraSacra.partirDireccion("27528.  Carballedo  (Lugo)")).toMatchObject({ direccion: null, cp: "27528", municipio: "Carballedo", provincia: "Lugo" });
+    expect(ribeiraSacra.partirDireccion("Corvelle, Proendos.   Sober (Lugo)")).toEqual({ direccion: "Corvelle, Proendos", cp: null, municipio: "Sober", provincia: "Lugo" });
+    expect(ribeiraSacra.partirDireccion("Siós de Abaixo s/n.  27450 Pantón ()")).toEqual({ direccion: "Siós de Abaixo s/n", cp: "27450", municipio: "Pantón", provincia: null });
+  });
+
+  it("marcas con «,,» y cabecera cambiada", () => {
+    expect(ribeiraSacra.partirMarcas("Antergo,, Don Bernardino,, El Otro DB,")).toEqual(["Antergo", "Don Bernardino", "El Otro DB"]);
+    expect(() => ribeiraSacra.parsearCsv("otra;cosa\nx;y")).toThrow(/NOMBRE BODEGA/);
+  });
+
+  it("normaliza con provincia de Galicia", () => {
+    const f = fichaDesdeListado(por("Dominio do Bibei S.L."));
+    expect(normalizarBodega(f, ribeiraSacra.consejoRibeiraSacra).campos).toMatchObject({ provincia: "Ourense", comunidad: "Galicia" });
   });
 });
