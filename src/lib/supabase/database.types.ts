@@ -2440,6 +2440,8 @@ export type Database = {
         }[]
       }
       patron_contiene: { Args: { q: string }; Returns: string }
+      premios_de_bodega: { Args: { p_slug: string }; Returns: Json }
+      premios_de_vino: { Args: { p_slug: string }; Returns: Json }
       precio_desde_vino: {
         Args: { p_formato_ml?: number; p_vino: string }
         Returns: number
@@ -2447,6 +2449,14 @@ export type Database = {
       consumir_limite: {
         Args: { p_clave: string; p_maximo: number; p_segundos: number }
         Returns: boolean
+      }
+      registrar_clic: {
+        Args: { p_id: string; p_tipo: string }
+        Returns: undefined
+      }
+      analitica_resumen: {
+        Args: { p_bodega?: string; p_dias?: number }
+        Returns: Json
       }
       registrar_error_web: {
         Args: {

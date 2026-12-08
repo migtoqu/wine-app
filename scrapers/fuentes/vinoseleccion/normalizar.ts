@@ -99,6 +99,9 @@ export function nombreVino(nombre: string): string {
 
 /** Formato en ml: «Capacidad (cl)» de la ficha, `capacity` de la tarjeta o el nombre. */
 export function formatoMl(capacidadCl: string | undefined, capacidadTarjeta: string | undefined, nombre: string): number | null {
+  // El nombre manda si dice un formato grande: la tienda rotula algún Mágnum como «75 cl».
+  if (/doble\s+m[aá]gnum/i.test(nombre)) return 3000;
+  if (/m[aá]gnum/i.test(nombre)) return 1500;
   const cl = Number((capacidadCl ?? "").replace(",", "."));
   if (cl > 0) return Math.round(cl * 10);
   const m = capacidadTarjeta?.match(/(\d+(?:[.,]\d+)?)\s*(cl|ml|l)\b/i);
@@ -107,8 +110,6 @@ export function formatoMl(capacidadCl: string | undefined, capacidadTarjeta: str
     const unidad = m[2]!.toLowerCase();
     return Math.round(unidad === "cl" ? n * 10 : unidad === "l" ? n * 1000 : n);
   }
-  if (/doble\s+m[aá]gnum/i.test(nombre)) return 3000;
-  if (/m[aá]gnum/i.test(nombre)) return 1500;
   return null;
 }
 

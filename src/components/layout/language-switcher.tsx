@@ -21,10 +21,13 @@ export function LanguageSwitcher({ target, label, short }: Props) {
       hrefLang={target}
       lang={target}
       onClick={() => setClientCookie(LOCALE_COOKIE, target)}
+      // La etiqueta va en aria-label y title, no en un span oculto: los lectores de texto
+      // (vista previa de enlaces, modo lectura) pegaban «EN» y «Read in English».
+      aria-label={label}
+      title={label}
       className="grid h-10 min-w-10 place-items-center border border-border px-3 text-[0.68rem] font-medium uppercase tracking-[0.18em] text-fg transition-colors hover:border-primary"
     >
       <span aria-hidden>{short}</span>
-      <span className="sr-only">{label}</span>
     </NextLink>
   );
 }

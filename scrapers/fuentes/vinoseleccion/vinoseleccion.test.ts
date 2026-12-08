@@ -185,6 +185,8 @@ describe("normalizadores", () => {
     expect(formatoMl(undefined, "75 cl", "")).toBe(750);
     expect(formatoMl(undefined, "1,5 l", "")).toBe(1500);
     expect(formatoMl(undefined, undefined, "X Mágnum 2020")).toBe(1500);
+    // La tienda rotula algún Mágnum como 75 cl: manda el nombre.
+    expect(formatoMl("75", "75 cl", "Matarromera Crianza Mágnum 2022")).toBe(1500);
     expect(formatoMl(undefined, undefined, "X 2020")).toBeNull();
   });
 

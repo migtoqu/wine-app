@@ -15,18 +15,20 @@ Decisiones: privada pero preparada para abrir, todo tras login, gratis hasta que
 
 ### P0 — que la promesa se cumpla
 
-- [x] **Errores de las fichas de bodega** (2026-12-08: los premios se piden por `vinos.bodega_id` tras leer el id, en vez de filtrar por el slug a través de dos embebidos; Matarromera pasa de 1,7 s a 0,15 s): la carga de premios de bodegas con muchos vinos premiados (Matarromera, Emina, Nabal, Cruz de Alba; 6 veces cada una en `errores_web`) supera el tiempo de espera de la BD. Revisar índices (premios por vino, vinos por bodega) o precalcular un resumen de premios por bodega (vista materializada).
-- [x] **Timeout del mapa de bodegas** (ya resuelto con `mapa_bodegas_mv`: 10 ms; el error era de antes): precalcular el GeoJSON o pedir solo la zona visible.
-- [x] **`ChunkLoadError` en `/yo/listas`** (2026-12-08: las pantallas de error recargan una vez la página y solo registran el error si vuelve a fallar): recargar sola la página cuando falla la carga de un chunk tras un despliegue.
-- [ ] **Selector de idioma pegado** («ENRead in English»).
+- [x] **Errores de las fichas de bodega** (migración `20261208210000`): PostgREST filtraba por `vino.bodega.slug` recorriendo los ~18.600 premios (2–3 s en frío, límite de anon 3 s). Ahora `premios_de_bodega(slug)` y `premios_de_vino(slug)` parten de la bodega o del vino y bajan por índice (~10 ms); la RLS sigue ocultando lo que oculta el admin.
+- [x] **Timeout del mapa de bodegas**: el cálculo pasa a la vista materializada `mapa_bodegas_mv`, que pg_cron refresca cada 15 minutos (`refrescar_mapa_bodegas()`, sin bloquear lecturas); `mapa_bodegas()` lee de ella (de >3 s a 0,25–0,6 s). Si otra migración cambia el cálculo, hay que tocar `mapa_bodegas_calculo()`.
+- [x] **`ChunkLoadError` en `/yo/listas`**: las pantallas de error recargan solas la página (una vez por minuto como mucho) cuando falla la carga de un trozo de JS tras un despliegue.
+- [x] **Selector de idioma pegado** («ENRead in English»): la etiqueta va en `aria-label` y `title` en lugar de un texto oculto.
 - [ ] **Liquidez de precios — más tiendas**: revisar robots.txt y términos y, donde se permita, scraper de Bodeboca, Vinissimus, Decántalo, Lavinia, El Corte Inglés, Carrefour, Alcampo, Mercadona, Amazon y más tiendas de las propias bodegas. Objetivo: 60–70 % de los vinos más buscados con precio en ≥ 3 tiendas (hoy 103 vinos con ≥ 2 y 19 con ≥ 3; 76 % sin precio). Sin eludir bloqueos; las descartadas, a SOURCES.
+- [x] **Ofertas caducadas y formatos grandes** (migración `20261208220000`): 93 ofertas sin ver desde hacía semanas seguían «disponibles» y salían como mejor precio (Matarromera Crianza 2019 a 139,90 €); `caducar_ofertas_no_vistas()` las pasa a no disponibles cada día con pg_cron (21 días sin verse). Los mágnum y jeroboam que la tienda rotula como 75 cl se leen del nombre o de la URL (8 corregidos).
 - [ ] **Métrica de liquidez** en el admin: vinos con 0, 1, 2 y ≥ 3 tiendas, y los más vistos sin precio (para decidir qué tienda añadir).
-- [ ] **«Mejor precio hoy»** destacado en la ficha del vino.
+- [x] **«Mejor precio hoy»** destacado en la cabecera de la ficha del vino: precio y tienda más baratos disponibles (75 cl, o el formato con más tiendas), cuántas tiendas lo venden y el ahorro frente a la tienda más cara (medido con el precio más bajo de cada tienda, para que lotes o estuches mal etiquetados no lo inflen); «Comprar en…» y «Comparar las N tiendas». En «Dónde comprar», la oferta más barata lleva la etiqueta «Mejor precio».
 - [ ] **SMTP propio gratuito** en Supabase Auth (p. ej. plan gratis de Resend): lo piden las alertas.
 - [ ] **Alertas de precio**: «avísame si baja de X €» en la ficha; aviso por email y en Mi espacio; se comprueban tras cada carga de ofertas.
 - [ ] **Descripción de las fichas** con plantillas a partir de nuestros datos (tipo, uva, crianza, D.O., premios, maridaje) cuando no haya resumen ni texto de la fuente; es/en. Sin LLM de pago.
-- [ ] **Portada honesta**: «dónde comprarlo» en lugar de «compara precios» hasta tener liquidez; frase de posicionamiento nueva.
-- [ ] **Analítica de clics**: registrar clics a tiendas, webs de bodega y reservas de enoturismo, y visitas a fichas, sin datos personales (agregados por día). Panel en el admin (general) y por bodega, para contactar a las bodegas con sus números y ofrecer patrocinio o recomendaciones.
+- [x] **Portada honesta**: «Todo el vino que puedes comprar y visitar en España»; «Dónde comprarlo» y «Premios y visitas» en lugar de «Compara precios» y «Planea visitas» (es/en y manifiesto).
+- [x] **Analítica de clics**: registrar clics a tiendas, webs de bodega y reservas de enoturismo, y visitas a fichas, sin datos personales (agregados por día). Panel en el admin (general) y por bodega, para contactar a las bodegas con sus números y ofrecer patrocinio o recomendaciones.
+  - Hecho: migración `20261208220000_metricas_clics` (tabla `metricas_clics` de contadores por día, RLS solo admin; RPC `registrar_clic(tipo, id)` para anon, que resuelve bodega/tienda en servidor, ignora ids inexistentes y tiene tope de filas; RPC `analitica_resumen(dias, bodega)` solo admin). Cliente: `<Seguimiento>` en las fichas de vino y bodega (visita una vez por pestaña, clics por `data-clic`), solo en producción y sin bots. Panel en `/admin/analitica` y bloque en la edición de cada bodega.
 
 ### P1 — lo que nos hace preferibles a Vivino
 
@@ -48,6 +50,16 @@ Decisiones: privada pero preparada para abrir, todo tras login, gratis hasta que
 - [ ] **Panel para bodegas**: reclamar ficha, editarla, subir experiencias, ver sus visitas y clics.
 - [ ] **Contenido**: guías de D.O. y uvas, «mejores compras del mes».
 - [ ] **Social ligero**: listas públicas, seguir a amigos.
+
+### Largo plazo — solo con la app ya pública
+
+Sin fecha: cuando se decida abrir ([ROADMAP Fase 4](./ROADMAP.md#fase-4--apertura-pública)). Pagar infraestructura (Vercel Pro) solo si hay ingresos.
+
+- [ ] **Consulta legal antes de abrir**: abogado sobre premios, puntuaciones y reseñas (derechos de autor y derecho *sui generis* de bases de datos de la UE) y permisos de las fuentes que lo piden.
+- [ ] **Plan para bodegas**: básico gratis (reclamar y editar la ficha) y plan de pago con ficha destacada, estadísticas de visitas y clics y aviso de premios nuevos.
+- [ ] **Patrocinio de tiendas**: listan gratis y pagan por aparecer primero, siempre marcado como patrocinado.
+- [ ] **Informes de datos** para bodegas, D.O. y distribuidores (precios por canal, demanda por zona).
+- [ ] **Afiliación con tiendas** (de los últimos pasos): alta del titular en redes de afiliación, ruta de salida que cuenta el clic y monta el enlace con `tiendas.afiliacion_plantilla`, feeds de producto de las redes y aviso legal. Las ofertas siguen ordenadas por precio, nunca por comisión.
 
 ### No haremos
 

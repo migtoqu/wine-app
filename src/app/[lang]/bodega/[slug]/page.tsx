@@ -9,6 +9,7 @@ import { CatalogImage } from "@/components/catalog/catalog-image";
 import { FieldSources, SummarySources } from "@/components/catalog/field-sources";
 import { ImageCredit } from "@/components/catalog/image-credit";
 import { ExternalIcon } from "@/components/catalog/icons";
+import { Seguimiento } from "@/components/analitica/seguimiento";
 import { BodegaActions } from "@/components/catalog/personal-actions";
 import { WineryTastings } from "@/components/personal/winery-tastings";
 import { wineCardLabels } from "@/components/catalog/wine-card";
@@ -115,6 +116,7 @@ export default async function WineryPage({ params }: Props) {
 
   return (
     <Container className="flex flex-col gap-12 py-8 sm:py-12">
+      <Seguimiento visita={{ tipo: "ficha_bodega", id: bodega.id }} />
       <article className="flex flex-col gap-10">
         <header className="flex flex-col gap-6">
           <div className="flex flex-col gap-1">
@@ -203,7 +205,7 @@ export default async function WineryPage({ params }: Props) {
                   <ul className="flex flex-wrap gap-x-5 gap-y-2">
                     {bodega.enoturismo_web && (
                       <li>
-                        <a href={bodega.enoturismo_web} target="_blank" rel="noopener noreferrer" className={externalLink}>
+                        <a href={bodega.enoturismo_web} data-clic="web_bodega" data-clic-id={bodega.id} target="_blank" rel="noopener noreferrer" className={externalLink}>
                           {winery.tourismWeb}
                           <ExternalIcon className="size-4" />
                         </a>
@@ -260,7 +262,7 @@ export default async function WineryPage({ params }: Props) {
                           </dl>
                         )}
                         {reserva && (
-                          <a href={reserva} target="_blank" rel="noopener noreferrer" className={cn(externalLink, "mt-auto")}>
+                          <a href={reserva} data-clic="reserva" data-clic-id={sv.id} target="_blank" rel="noopener noreferrer" className={cn(externalLink, "mt-auto")}>
                             {sv.url_reserva ? winery.book : winery.bookOnWeb}
                             <ExternalIcon className="size-4" />
                           </a>
@@ -370,7 +372,7 @@ export default async function WineryPage({ params }: Props) {
                   {bodega.web && (
                     <li>
                       <span className="sr-only">{winery.website}: </span>
-                      <a href={bodega.web} target="_blank" rel="noopener noreferrer" className={externalLink}>
+                      <a href={bodega.web} data-clic="web_bodega" data-clic-id={bodega.id} target="_blank" rel="noopener noreferrer" className={externalLink}>
                         {displayHost(bodega.web)}
                         <ExternalIcon className="size-4" />
                       </a>

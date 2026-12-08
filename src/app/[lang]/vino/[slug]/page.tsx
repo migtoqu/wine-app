@@ -9,6 +9,8 @@ import { WineAwards } from "@/components/catalog/awards";
 import { WineReviews } from "@/components/catalog/reviews";
 import { AnadaNote, VinoActions } from "@/components/catalog/personal-actions";
 import { WhereToBuy } from "@/components/catalog/where-to-buy";
+import { BestPriceToday } from "@/components/catalog/best-price-today";
+import { Seguimiento } from "@/components/analitica/seguimiento";
 import { WineCard, wineCardLabels } from "@/components/catalog/wine-card";
 import { Container } from "@/components/layout/container";
 import { WineTastingNotes } from "@/components/personal/wine-tasting-notes";
@@ -84,6 +86,7 @@ export default async function WinePage({ params, searchParams }: Props) {
 
   return (
     <Container className="flex flex-col gap-12 py-8 sm:py-12">
+      <Seguimiento visita={{ tipo: "ficha_vino", id: vino.id }} />
       <article className="flex flex-col gap-10">
         <div className="grid gap-6 sm:grid-cols-[minmax(0,16rem)_1fr] sm:gap-10">
           <Suspense fallback={<WineImage vino={vino} anada={vino.anadas[0] ?? null} dict={dict} />}>
@@ -111,6 +114,8 @@ export default async function WinePage({ params, searchParams }: Props) {
                 {vino.denominacion && vino.bodega.pais !== "ES" && origen && <Badge>{origen}</Badge>}
               </div>
             </header>
+
+            <BestPriceToday lang={lang} dict={dict} ofertas={ofertas} />
 
             {vino.descripcion && (
               <div className="flex flex-col gap-1">

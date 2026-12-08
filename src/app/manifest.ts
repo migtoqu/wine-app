@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "wine-app",
     short_name: "wine-app",
-    description: "Vinos y bodegas de España",
+    description: "Dónde comprar el vino de España al mejor precio, sus premios y qué bodega visitar",
     // "/" para que el proxy redirija al idioma guardado o al del navegador.
     start_url: "/",
     scope: "/",

@@ -164,9 +164,8 @@ Hecho el 2026-12-08:
   suelta (estuche de 3, caja de 6, mágnum, 3 l y 5 l) y el scraper tomaba el «desde» como si fuera de 75 cl.
   Corregidas la oferta de Carmelo Rodero Crianza y la de Raza (mágnum) y ocultada la de 9 Meses (estuche de 3);
   el scraper ya no da oferta en ese caso. El gancho B queda así: «Lo vi a 56 €… y era una mágnum».
-- **Fichas de bodega con muchos premios**: la consulta pasa de 1,7 s a 0,15 s. El **mapa** ya iba por vista
-  materializada (10 ms).
-- **`ChunkLoadError`**: la página se recarga sola una vez.
+- **Fichas de bodega con muchos premios**, **timeout del mapa** y **`ChunkLoadError`**: resueltos en #158
+  (premios por RPC, mapa precalculado y recarga automática).
 
 Pendiente: la cuenta de pruebas empieza vacía; la lista, la cata y las botellas se crean al grabar.
 
