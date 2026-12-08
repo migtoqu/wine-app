@@ -822,6 +822,24 @@ export type Database = {
         }
         Relationships: []
       }
+      limites_acceso: {
+        Row: {
+          clave: string
+          intentos: number
+          ventana: string
+        }
+        Insert: {
+          clave: string
+          intentos?: number
+          ventana: string
+        }
+        Update: {
+          clave?: string
+          intentos?: number
+          ventana?: string
+        }
+        Relationships: []
+      }
       favoritos: {
         Row: {
           bodega_id: string | null
@@ -2425,6 +2443,10 @@ export type Database = {
       precio_desde_vino: {
         Args: { p_formato_ml?: number; p_vino: string }
         Returns: number
+      }
+      consumir_limite: {
+        Args: { p_clave: string; p_maximo: number; p_segundos: number }
+        Returns: boolean
       }
       registrar_error_web: {
         Args: {

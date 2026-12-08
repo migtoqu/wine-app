@@ -41,7 +41,11 @@ const es: LegalContent = {
           Escáner de etiquetas: la foto se analiza en tu propio dispositivo y no se sube ni se guarda. Al
           servidor solo llegan el texto leído y una huella numérica de la imagen para buscar el vino.
         </li>
-        <li>Datos técnicos mínimos necesarios para la seguridad del servicio (por ejemplo, registros de acceso).</li>
+        <li>
+          Datos técnicos mínimos para la seguridad del servicio: registros de acceso y, para frenar intentos
+          abusivos al entrar, registrarte o recuperar la contraseña, una huella cifrada de tu IP y del email
+          usado, que se borra al día siguiente. Los errores técnicos de la web se guardan sin datos personales.
+        </li>
       </ul>
       <h2>Para qué y con qué base legal</h2>
       <ul>

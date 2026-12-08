@@ -42,7 +42,11 @@ const en: LegalContent = {
           Label scanner: the photo is analysed on your own device and is never uploaded or stored. Only the
           text read and a numeric fingerprint of the image reach the server, to find the wine.
         </li>
-        <li>Minimal technical data needed to keep the service secure (for example, access logs).</li>
+        <li>
+          Minimal technical data to keep the service secure: access logs and, to stop abusive attempts to sign
+          in, sign up or reset a password, a hashed fingerprint of your IP and of the email used, deleted the
+          next day. Technical errors on the site are stored without personal data.
+        </li>
       </ul>
       <h2>Why, and on what legal basis</h2>
       <ul>
