@@ -2450,6 +2450,14 @@ export type Database = {
         Args: { p_clave: string; p_maximo: number; p_segundos: number }
         Returns: boolean
       }
+      registrar_clic: {
+        Args: { p_id: string; p_tipo: string }
+        Returns: undefined
+      }
+      analitica_resumen: {
+        Args: { p_bodega?: string; p_dias?: number }
+        Returns: Json
+      }
       registrar_error_web: {
         Args: {
           p_digest?: string

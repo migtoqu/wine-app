@@ -26,7 +26,8 @@ Decisiones: privada pero preparada para abrir, todo tras login, gratis hasta que
 - [ ] **Alertas de precio**: «avísame si baja de X €» en la ficha; aviso por email y en Mi espacio; se comprueban tras cada carga de ofertas.
 - [ ] **Descripción de las fichas** con plantillas a partir de nuestros datos (tipo, uva, crianza, D.O., premios, maridaje) cuando no haya resumen ni texto de la fuente; es/en. Sin LLM de pago.
 - [x] **Portada honesta**: «Todo el vino que puedes comprar y visitar en España»; «Dónde comprarlo» y «Premios y visitas» en lugar de «Compara precios» y «Planea visitas» (es/en y manifiesto).
-- [ ] **Analítica de clics**: registrar clics a tiendas, webs de bodega y reservas de enoturismo, y visitas a fichas, sin datos personales (agregados por día). Panel en el admin (general) y por bodega, para contactar a las bodegas con sus números y ofrecer patrocinio o recomendaciones.
+- [x] **Analítica de clics**: registrar clics a tiendas, webs de bodega y reservas de enoturismo, y visitas a fichas, sin datos personales (agregados por día). Panel en el admin (general) y por bodega, para contactar a las bodegas con sus números y ofrecer patrocinio o recomendaciones.
+  - Hecho: migración `20261208220000_metricas_clics` (tabla `metricas_clics` de contadores por día, RLS solo admin; RPC `registrar_clic(tipo, id)` para anon, que resuelve bodega/tienda en servidor, ignora ids inexistentes y tiene tope de filas; RPC `analitica_resumen(dias, bodega)` solo admin). Cliente: `<Seguimiento>` en las fichas de vino y bodega (visita una vez por pestaña, clics por `data-clic`), solo en producción y sin bots. Panel en `/admin/analitica` y bloque en la edición de cada bodega.
 
 ### P1 — lo que nos hace preferibles a Vivino
 
