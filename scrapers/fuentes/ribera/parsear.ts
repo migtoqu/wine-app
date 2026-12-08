@@ -49,6 +49,8 @@ export function urlListado(pagina: number): string {
 const RUTA_FICHA = /^\/bodegas\/([a-z0-9]+(?:-[a-z0-9]+)*)$/;
 // Rutas bajo /bodegas/ que no son fichas.
 const NO_FICHAS = new Set(["resultados", "vino-online"]);
+// Fichas de prueba que el propio consejo dejó publicadas («Prueba», «prueba2», «My updated title»).
+const FICHA_DE_PRUEBA = /^(prueba|test)(-?\d+)?$|^my-updated-title$/;
 
 export function parsearListado(html: string): ListadoRibera {
   const $ = cheerio.load(html);
@@ -57,7 +59,7 @@ export function parsearListado(html: string): ListadoRibera {
     const href = $(a).attr("href")!;
     const ruta = new URL(href, BASE).pathname;
     const m = RUTA_FICHA.exec(ruta);
-    if (!m || NO_FICHAS.has(m[1]!)) return;
+    if (!m || NO_FICHAS.has(m[1]!) || FICHA_DE_PRUEBA.test(m[1]!)) return;
     const url = BASE + ruta;
     if (!fichas.includes(url)) fichas.push(url);
   });
