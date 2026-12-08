@@ -9,6 +9,7 @@ import { WineAwards } from "@/components/catalog/awards";
 import { WineReviews } from "@/components/catalog/reviews";
 import { AnadaNote, VinoActions } from "@/components/catalog/personal-actions";
 import { WhereToBuy } from "@/components/catalog/where-to-buy";
+import { BestPriceToday } from "@/components/catalog/best-price-today";
 import { WineCard, wineCardLabels } from "@/components/catalog/wine-card";
 import { Container } from "@/components/layout/container";
 import { WineTastingNotes } from "@/components/personal/wine-tasting-notes";
@@ -111,6 +112,8 @@ export default async function WinePage({ params, searchParams }: Props) {
                 {vino.denominacion && vino.bodega.pais !== "ES" && origen && <Badge>{origen}</Badge>}
               </div>
             </header>
+
+            <BestPriceToday lang={lang} dict={dict} ofertas={ofertas} />
 
             {vino.descripcion && (
               <div className="flex flex-col gap-1">

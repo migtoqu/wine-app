@@ -93,3 +93,45 @@ export function urlOferta(o: Pick<Oferta, "url"> & { tienda: { afiliacion_planti
   const p = o.tienda.afiliacion_plantilla;
   return p ? p.replace("{url}", encodeURIComponent(o.url)) : o.url;
 }
+
+export type MejorPrecioHoy = {
+  /** La oferta disponible más barata del formato. */
+  oferta: Oferta;
+  formato: number;
+  /** Tiendas distintas con oferta disponible en ese formato. */
+  tiendas: number;
+  /** Precio más bajo de la tienda más cara (solo si hay 2 tiendas o más). */
+  maximo: number | null;
+  /** Diferencia con la más cara, en euros y en % (solo si es de al menos 1 €). */
+  ahorro: { euros: number; porcentaje: number } | null;
+};
+
+/**
+ * «Mejor precio hoy» de la cabecera de la ficha: la oferta disponible más barata en 75 cl
+ * (o en el formato con más tiendas si no hay de 75 cl), cuántas tiendas lo venden y cuánto
+ * se ahorra frente a la más cara. null si no hay ninguna oferta disponible.
+ */
+export function mejorPrecioHoy(ofertas: Oferta[]): MejorPrecioHoy | null {
+  const disponibles = ofertas.filter((o) => o.disponible);
+  if (disponibles.length === 0) return null;
+  const porFormato = new Map<number, Oferta[]>();
+  for (const o of disponibles) porFormato.set(o.formato_ml, [...(porFormato.get(o.formato_ml) ?? []), o]);
+  const tiendasDe = (l: Oferta[]) => new Set(l.map((o) => o.tienda.slug)).size;
+  const formato = porFormato.has(FORMATO_POR_DEFECTO)
+    ? FORMATO_POR_DEFECTO
+    : [...porFormato.keys()].sort((a, b) => tiendasDe(porFormato.get(b)!) - tiendasDe(porFormato.get(a)!) || a - b)[0];
+  const lista = ofertasDelFormato(porFormato.get(formato)!, formato);
+  const oferta = lista[0];
+  const tiendas = tiendasDe(lista);
+  // La más cara se mide con el precio más bajo de cada tienda: una misma tienda puede listar
+  // lotes o estuches como 75 cl, y no son la alternativa real a la oferta más barata.
+  const minimoPorTienda = new Map<string, number>();
+  for (const o of lista) minimoPorTienda.set(o.tienda.slug, Math.min(o.precio, minimoPorTienda.get(o.tienda.slug) ?? Infinity));
+  const maximo = tiendas > 1 ? Math.max(...minimoPorTienda.values()) : null;
+  const diferencia = maximo === null ? 0 : Math.round((maximo - oferta.precio) * 100) / 100;
+  const ahorro =
+    maximo !== null && diferencia >= 1
+      ? { euros: diferencia, porcentaje: Math.round((diferencia / maximo) * 100) }
+      : null;
+  return { oferta, formato, tiendas, maximo, ahorro };
+}

@@ -378,9 +378,9 @@ const es = {
   },
   landing: {
     eyebrow: "Acceso solo por invitación",
-    title: "Vinos y bodegas de España, en un solo sitio",
+    title: "Todo el vino que puedes comprar y visitar en España",
     subtitle:
-      "Encuentra dónde comprar cada vino y a qué precio, descubre bodegas para visitar y guarda tus favoritos, notas y catas.",
+      "Dónde comprarlo al mejor precio, qué premios tiene y qué bodega visitar. Y tu cuaderno de catas, siempre a mano.",
     ctaLogin: "Iniciar sesión",
     ctaInvite: "Tengo una invitación",
     ctaSpace: "Ir a mi espacio",
@@ -389,13 +389,13 @@ const es = {
     features: [
       {
         badge: "Vinos",
-        title: "Compara precios",
-        text: "Añadas, formatos y tiendas que venden en España, con su historial de precios.",
+        title: "Dónde comprarlo",
+        text: "Las tiendas que lo venden en España y su mejor precio hoy, por añada y formato.",
       },
       {
         badge: "Bodegas",
-        title: "Planea visitas",
-        text: "Fichas de bodega con sus vinos, premios y enoturismo.",
+        title: "Premios y visitas",
+        text: "Medallas y puntos de concursos y guías, y bodegas con enoturismo en el mapa.",
       },
       {
         badge: "Tu espacio",
@@ -479,6 +479,13 @@ const es = {
         (ml >= 1000 ? `${ml / 1000} l` : `${ml / 10} cl`).replace(".", ","),
       bestNow: "Mejor precio ahora",
       bestNowNone: "Sin ofertas disponibles",
+      bestToday: "Mejor precio hoy",
+      shopsSelling: (n: number) => (n === 1 ? "La vende 1 tienda" : `Lo venden ${n} tiendas`),
+      savings: (amount: string, pct: number) => `${amount} menos (−${pct} %) que en la tienda más cara`,
+      buyAt: (shop: string) => `Comprar en ${shop}`,
+      buyAtLabel: (shop: string) => `Comprar en ${shop} (se abre en una pestaña nueva)`,
+      compareShops: (n: number) => (n === 1 ? "Ver la oferta" : `Comparar las ${n} tiendas`),
+      cheapest: "Mejor precio",
       atShop: (shop: string) => `en ${shop}`,
       historicLow: "Mínimo histórico",
       historicLowSince: (date: string) => `desde el ${date}`,

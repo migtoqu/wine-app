@@ -40,7 +40,7 @@ export function WhereToBuy({ lang, dict, ofertas, formato, hrefFormato }: Props)
   return (
     <section aria-labelledby="buy-heading" className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <h2 id="buy-heading" className="text-2xl font-semibold">
+        <h2 id="buy-heading" className="scroll-mt-24 text-2xl font-semibold">
           {labels.heading}
         </h2>
         {ofertas.length > 0 && <p className="max-w-prose text-sm text-muted">{labels.intro}</p>}
@@ -110,7 +110,12 @@ export function WhereToBuy({ lang, dict, ofertas, formato, hrefFormato }: Props)
               {lista.map((o) => (
                 <li key={o.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
                   <div className="flex min-w-0 flex-col gap-1">
-                    <span className="font-semibold">{o.tienda.nombre}</span>
+                    <span className="flex flex-wrap items-center gap-2 font-semibold">
+                      {o.tienda.nombre}
+                      {minimoActual && o.id === minimoActual.id && lista.length > 1 && (
+                        <Badge tone="primary">{labels.cheapest}</Badge>
+                      )}
+                    </span>
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
                       <span>
                         {labels.vintage}:{" "}
