@@ -10,6 +10,13 @@ const fixture = (f: string) => readFileSync(new URL(`./fixtures/${f}`, import.me
 const URL_AALTO = "https://www.riberadelduero.es/bodegas/aalto-bodegas-y-vinedos";
 
 describe("parsearListado", () => {
+  it("descarta las fichas de prueba que publica el propio consejo", () => {
+    const enlace = (slug: string) =>
+      `<li class="views-row"><h3 class="bodega--title"><a href="/bodegas/${slug}">x</a></h3></li>`;
+    const html = `<ul class="bodegas__list">${["prueba", "prueba-0", "prueba2", "my-updated-title", "test", "bodegas-prueba-real"].map(enlace).join("")}</ul>`;
+    expect(parsearListado(html).fichas).toEqual(["https://www.riberadelduero.es/bodegas/bodegas-prueba-real"]);
+  });
+
   it("extrae fichas sin duplicados y la última página", () => {
     const l = parsearListado(fixture("listado.html"));
     expect(l.fichas).toEqual([

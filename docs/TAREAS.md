@@ -6,6 +6,7 @@
 
 ## 🔴 Bloqueos (te tocan a ti)
 
+- [ ] **Borrar 3 bodegas de prueba** desde `/admin/bodegas`: «My updated title», «Prueba» y «prueba2». Vienen de fichas de prueba que el Consejo de Ribera del Duero dejó publicadas en su web; no tienen vinos. El scraper ya las ignora (2026-12-08) y borrarlas desde el admin registra la supresión. La fuente `web-mibodega-com` (web de ejemplo de «My updated title») conviene desactivarla también.
 - [ ] **Probar en el móvil con sesión iniciada**: Mi cava (`/yo/cava`), la portada nueva y el botón Atrás. Nadie lo ha recorrido aún con una cuenta real.
 
 ## 🟠 Siguiente (datos)
