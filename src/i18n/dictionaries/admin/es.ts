@@ -17,6 +17,7 @@ const admin = {
     sugerencias: "Sugerencias",
     ejecuciones: "Ejecuciones",
     enlaces: "Enlaces",
+    errores: "Errores",
   },
   home: {
     intro: "Gestiona quién entra y corrige el catálogo.",
@@ -32,10 +33,12 @@ const admin = {
       revision: "Fichas de fuentes dudosas y fusión de duplicados.",
       ejecuciones: "Historial de los scrapers y del comprobador de enlaces.",
       enlaces: "Enlaces que fallan u ocultos, con acciones.",
+      errores: "Errores de la web en el servidor y en el navegador.",
     },
     pending: "pendientes",
     failedWeek: "con fallos (7 días)",
     broken: "fallando u ocultos",
+    lastDay: "en las últimas 24 h",
   },
   common: {
     new: "Nuevo",
@@ -336,6 +339,21 @@ const admin = {
     estados: { en_curso: "En curso", ok: "OK", parcial: "Parcial", error: "Error" },
     previous: "Anteriores",
     next: "Siguientes",
+  },
+  errores: {
+    title: "Errores de la web",
+    intro:
+      "Errores del servidor y de las pantallas de error del navegador en producción, agrupados por ruta y mensaje. Marcar como resuelto lo borra; si vuelve a pasar, reaparece. La issue diaria «Salud de las fuentes» avisa de los de las últimas 24 h.",
+    empty: "No hay errores registrados.",
+    server: "Servidor",
+    client: "Navegador",
+    times: "veces",
+    last: "Última vez",
+    first: "primera",
+    resolve: "Marcar como resuelto",
+    resolveAll: "Marcar todos como resueltos",
+    resolved: "Error marcado como resuelto.",
+    allResolved: "Todos los errores marcados como resueltos.",
   },
   enlaces: {
     title: "Enlaces rotos",

@@ -16,7 +16,7 @@ export default function AdminLayout({ children }: LayoutProps<"/[lang]/admin">) 
 }
 
 const SECCIONES = [
-  "invitaciones", "usuarios", "bodegas", "vinos", "denominaciones", "uvas", "tiendas", "sugerencias", "revision", "ejecuciones", "enlaces",
+  "invitaciones", "usuarios", "bodegas", "vinos", "denominaciones", "uvas", "tiendas", "sugerencias", "revision", "ejecuciones", "enlaces", "errores",
 ] as const;
 
 async function AdminGate({ children }: { children: React.ReactNode }) {

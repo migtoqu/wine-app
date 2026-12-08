@@ -783,6 +783,45 @@ export type Database = {
           },
         ]
       }
+      errores_web: {
+        Row: {
+          digest: string | null
+          huella: string | null
+          id: number
+          mensaje: string
+          origen: string
+          primero: string
+          ruta: string
+          tipo: string | null
+          ultimo: string
+          veces: number
+        }
+        Insert: {
+          digest?: string | null
+          huella?: string | null
+          id?: never
+          mensaje: string
+          origen: string
+          primero?: string
+          ruta?: string
+          tipo?: string | null
+          ultimo?: string
+          veces?: number
+        }
+        Update: {
+          digest?: string | null
+          huella?: string | null
+          id?: never
+          mensaje?: string
+          origen?: string
+          primero?: string
+          ruta?: string
+          tipo?: string | null
+          ultimo?: string
+          veces?: number
+        }
+        Relationships: []
+      }
       favoritos: {
         Row: {
           bodega_id: string | null
@@ -2386,6 +2425,16 @@ export type Database = {
       precio_desde_vino: {
         Args: { p_formato_ml?: number; p_vino: string }
         Returns: number
+      }
+      registrar_error_web: {
+        Args: {
+          p_digest?: string
+          p_mensaje: string
+          p_origen: string
+          p_ruta?: string
+          p_tipo?: string
+        }
+        Returns: undefined
       }
       registrar_comprobacion_enlace: {
         Args: {

@@ -64,4 +64,13 @@ describe("salud de las fuentes", () => {
     expect(texto).toContain("1 aviso(s) en 40 fuentes vigiladas");
     expect(texto).toContain("| `cr-toro` | Error | Error en la última ejecución ([ejecución](https://github.com/x/y/actions/runs/1)) | 2026-12-07 |");
   });
+
+  it("añade los errores de la web aunque las fuentes estén bien", () => {
+    const texto = informeSalud([], 40, AHORA, [
+      { origen: "servidor", ruta: "/[lang]/vino/[slug]", mensaje: "Error: falla | algo\nmás", veces: 3, ultimo: "2026-12-08T10:15:00Z" },
+    ]);
+    expect(texto).toContain("las 40 fuentes vigiladas están bien");
+    expect(texto).toContain("(1 distintos, 3 en total)");
+    expect(texto).toContain("| `/[lang]/vino/[slug]` | servidor | Error: falla \\| algo más | 3 | 2026-12-08 10:15 |");
+  });
 });
