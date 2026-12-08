@@ -65,7 +65,7 @@ En orden. El detalle y el estado de cada tarea están en [TAREAS.md](./TAREAS.md
 
 ### P0 — Que la promesa se cumpla
 
-1. **Liquidez de precios.** Hoy solo 103 vinos tienen precio en 2 o más tiendas (19 en 3 o más) y el 76 % no tiene ninguno. Objetivo: que el **60–70 % de los vinos más buscados tenga precio en 3 o más tiendas**. Ampliar por scraping (E5) a las tiendas grandes y supermercados que lo permitan.
+1. **Liquidez de precios.** Hoy solo 96 vinos tienen precio en 2 o más tiendas (18 en 3 o más) y el 77 % no tiene ninguno (medido en `/admin/liquidez`). Objetivo: que el **60–70 % de los vinos más buscados tenga precio en 3 o más tiendas**. Ampliar por scraping (E5) a las tiendas grandes y supermercados que lo permitan.
 2. **«Mejor precio hoy»** destacado en la ficha y **alertas de precio por email** (E6).
 3. **Arreglar los errores registrados**: timeouts de premios en fichas de bodegas con muchos vinos (Matarromera, Emina, Nabal, Cruz de Alba), timeout del mapa, `ChunkLoadError` en `/yo/listas` y el selector de idioma pegado («ENRead in English»).
 4. **Texto en las fichas** generado a partir de nuestros datos (tipo, uva, crianza, D.O., premios, maridaje), con plantillas propias y sin LLM de pago.
@@ -116,8 +116,8 @@ En orden. El detalle y el estado de cada tarea están en [TAREAS.md](./TAREAS.md
 | Métrica | 2026-12-08 | Objetivo |
 | --- | --- | --- |
 | Vinos con precio en ≥ 3 tiendas | 19 | 60–70 % de los más buscados |
-| Vinos con precio en ≥ 2 tiendas | 103 | — |
-| Vinos sin ningún precio | 76 % | < 40 % |
+| Vinos con precio en ≥ 2 tiendas | 96 (18 en ≥ 3) | — |
+| Vinos sin ningún precio | 77 % | < 40 % |
 | Tiendas | 461 (bodegas y especializadas) | + grandes superficies y supermercados |
 | Experiencias de enoturismo | 3.876 en 588 bodegas | + Portugal y Francia |
 | Premios | 18.626 en 9.467 vinos | seguir creciendo |
