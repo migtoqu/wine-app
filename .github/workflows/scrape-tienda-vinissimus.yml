@@ -1,6 +1,6 @@
 name: Scraper tienda Vinissimus
 
-# Semanal (sábado 05:13 UTC, `13 5 * * 6`) y lanzamiento manual: solo listados por color (~140 peticiones, ~30 min).
+# Semanal (sábado 05:13 UTC, `13 5 * * 6`) y lanzamiento manual: solo listados por color (~95 peticiones, ~25 min) y guardar ~3.300 productos (~1,5 h en total).
 # Scraper de tienda parametrizado por plataforma (scrapers/fuentes/tiendas/); ver docs/SOURCES.md §4.6.
 # Nunca se ejecuta en pull requests: solo cron y lanzamiento manual.
 on:
@@ -27,7 +27,7 @@ concurrency:
 jobs:
   scrape:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v7
