@@ -341,7 +341,7 @@ Resumen: con nuestro UA solo **Vinopremier** y **Vinissimus** responden con norm
 ### 4.2 Vinissimus (`www.vinissimus.com`) — apta con condiciones
 
 - **robots.txt:** una sola regla para `*`: bloquea `cart`, `checkout`, `checkout-fail`, `account`, `order*`, `newsletter-preferences`, `unsubscribed` en `es/en/fr/it/de`; veta además bots de entrenamiento (CCBot, Bytespider, meta-externalagent…). Sitemap declarado. Sin `Crawl-delay`.
-- **Términos:** no localizados (`/es/aviso-legal.html` 404; el pie solo enlaza `/es/privacidad.html`). **Pendiente.**
+- **Términos:** ~~no localizados~~ **leídos el 2026-12-09** en `/es/conditions/` (ver §4.7): sin cláusula contra robots; autorizan enlazar.
 - **Rutas:** `https://www.vinissimus.com/external_to_zope/web_downloads/sitemap.xml` → `…sitemap_vinissimus_com_es.xml` (1,2 MB, 8.549 URLs: 5.070 `/es/vino/<slug>/`, 1.538 `/es/bodega/<slug>/`, 481 `/es/region/<país>/<región>/`, 376 `/es/uva/<uva>/`, 278 cava, 99 champán…). Regiones relevantes: `/es/region/espana/ribera-del-duero/`, `/rioja/`, `/rueda/`, `/navarra/` (volumen por región no medido: hay que paginar su listado).
 - **Estructura de la ficha:** JSON-LD `Product` mínimo: `name` («Bimbache La Raya 2023», **añada en el nombre**), `sku`, `image`, `category` (color: «Blanco»), `brand.name`, `offers.price`/`url`/`availability`. En el HTML: productor, tipo de uva («Uvas blancas»; no la variedad), **graduación** («13,5 %»), región con *breadcrumb* (`España › Islas Canarias › El Hierro`), alérgenos, formatos y precio por 1/2/3 botellas, opiniones.
 - **Campos:** nombre ✔, añada ✔ (del nombre), bodega ✔, región/D.O. ✔, tipo/color ✔, graduación ✔, precio/disponibilidad ✔, formato ✔ («0,75 L»), imagen ✔ (CDN propia; enlazar), EAN ✘, variedades % ✘ (solo enlaces de facetas), cata ~ (en algunas).
@@ -386,7 +386,7 @@ Audit con el UA del proyecto (`curl`), **≥ 12 s entre peticiones al mismo host
 | Vila Viniteca (`www.vilaviniteca.es`) | Magento 2 + Cloudflare | Permisivo | **`/aviso-legal` prohíbe** «divulgar, extraer, reutilizar… cualquiera de los datos o elementos de la web» sin consentimiento previo y por escrito (y enlazar sin autorización) | Ribera 311 | No | **No apta** (prohibición expresa) |
 | Coalla Gourmet (`coallagourmet.com`) | PrestaShop 1.7 | Permisivo para `*`, pero **veta por nombre a Scrapy** y a bots de IA (ClaudeBot, GPTBot, ChatGPT-User, meta-externalagent…) | Términos §4: reserva los contenidos «incluidas bases de datos»; sin cláusula anti-robots | Categorías para las 8 D.O. | Sí (`GTIN13`) | **No apta**: el veto a Scrapy expresa que no quiere scrapers, y el nuestro lo es aunque el UA sea otro |
 | Mariskal (`mariskal.es` → `www.mariskal.com`) | WooCommerce | Permisivo | — | 0 | — | **No apta**: es un fabricante de molduras y material de bellas artes, no vende vino (error del research) |
-| Vinissimus | Propia | Muy permisivo | Siguen sin localizarse | — | No | Pendiente (§4.2) |
+| Vinissimus | Propia | Muy permisivo | Leídos el 2026-12-09 (§4.7) | — | No | **Apta**: implementada en la §4.7 |
 
 **Vinatis.** Cada listado de D.O. (`/comprar-vino-ribera-del-duero`, `/comprar-vino-rioja`, `/comprar-vino-denominacion-bierzo`) incrusta `var product_elastic = {…}` con los productos de la página (35 por página): nombre («El Espino 2021 - Áster - La Rioja Alta»), `manufacturer_name`, color, añada, uvas (`all_grapes`), temperatura de servicio, D.O. (`appellation`), grado, formato, precio (`prices.price`, el mismo que los microdatos de la ficha) y stock. **No se piden fichas** y no se leen las notas de cata del JSON. La paginación se pide con `?page=N` y se comprueba con `page_number` del JSON: si no pagina, se para y la ejecución queda parcial. Tope: 60 peticiones. Vía preferente a futuro: feed de Tradedoubler (research §3.3).
 
@@ -400,6 +400,39 @@ Audit con el UA del proyecto (`curl`), **≥ 12 s entre peticiones al mismo host
 - **Salvaguarda nueva:** si la página 1 de una categoría configurada no tiene productos, la ejecución queda **parcial no esperada** (en rojo) y no da ofertas por no vistas; si la ruta redirige, se avisa en el log.
 
 Programación semanal: Vinatis viernes 02:13 UTC, Vinorea domingo 03:13 UTC (`scrape-tienda-*.yml`). Migración `20261112140000_tiendas_ola_b` (filas en `fuentes` y `tiendas`).
+
+### 4.7 Liquidez de precios: más tiendas (auditadas el 2026-12-09)
+
+Tarea P0 «Liquidez de precios — más tiendas» (ESTRATEGIA §7). Audit con el UA del proyecto (`curl`), **≥ 13 s entre peticiones al mismo host** y 2–5 peticiones por sitio (robots.txt, portada, términos, sitemap), sin escribir en la BD. Una tienda que responde con un desafío anti-bot o un 403 se descarta **sin insistir ni cambiar UA o IP**.
+
+| Tienda | `robots.txt` (para `*`) | Con nuestro UA | Términos | Veredicto |
+| --- | --- | --- | --- | --- |
+| **Vinissimus** (`www.vinissimus.com`) | Solo carrito, pago, cuenta, pedidos y newsletter; veta por nombre a bots de entrenamiento | 200 (Caddy, sin desafío) | `/es/conditions/` (v3.0, 2026-09-22) leídas: contenidos reservados para uso personal; **autoriza expresamente enlazar**; sin cláusula contra robots ni extracción | **Apta con condiciones** |
+| **Ideavinos** (`www.ideavinos.com`) | `Allow: /` con `Content-Signal: search=yes, ai-train=no, use=reference`; veta por nombre a bots de IA | 200 (Cloudflare sin desafío) | `/aviso-legal` leído: mismo texto que Vinissimus (uso personal; **autoriza enlazar**); sin cláusula contra robots | **Apta con condiciones** |
+| Bodeboca | 403 «Just a moment» también en `robots.txt` | Bloqueada | — | No apta (igual que el 2026-11-08) |
+| Decántalo | 200 | Portada 403 «Attention Required» (Cloudflare) | — | No apta |
+| Lavinia (`lavinia.es` → `lavinia.com/es-es/`) | 200 | Portada 403 «Just a moment» | — | No apta |
+| El Corte Inglés (y Hipercor) | 403 `Access Denied` (Akamai) | Bloqueada | — | No apta |
+| Carrefour | 200 | Portada 403 «Attention Required» | — | No apta |
+| **Alcampo** (`compraonline.alcampo.es`) | Muy permisivo | 200 | `/content/aviso-legal` §6.5: **prohíbe «crear nuevos productos o servicios derivados de la información obtenida»**; §8.1: **prohíbe enlazar** sin consentimiento previo y expreso | **No apta** (prohibición expresa) |
+| **Mercadona** (`tienda.mercadona.es`) | Permite `/` y `/product`, **bloquea `/api` y `/legal`** | 200 | No se leen (`/legal` vetado por robots.txt) | **No apta**: la ficha es una SPA de 2 KB sin precio; el precio solo llega por `/api`, que robots.txt veta (y vende ~60 vinos, casi todos de marca propia) |
+| **Amazon** (`amazon.es`) | ~190 reglas `Disallow` | Condiciones de uso → **403** | No se pudieron leer con nuestro UA (403); sus condiciones de uso públicas excluyen la minería de datos, los robots y herramientas de extracción | **No apta** |
+| Uvinum / Drinks&Co | 200 | Portada 403 «Attention Required» | — | No apta |
+| Gourmet Hunters | 200 | Portada 403 «Attention Required» | — | No apta |
+| Santa Cecilia, Wine is Social | 200 | Portada 403 «Just a moment» | — | No apta |
+| Grau Online | `Crawl-delay: 5`, permisivo | Todo redirige a una pasarela de idioma (`/lg`, `noindex`) | Sin leer (también pasa por la pasarela) | Pendiente; prioridad baja |
+| Eroski (`supermercado.eroski.es`) | Permisivo para `*` (veta a «Crawler» y a varios buscadores) | 200 | Sin leer | Pendiente: supermercado, vino de gran volumen |
+| Vinos de Madrid (tienda) | 403 también en `robots.txt` | Bloqueada | — | No apta |
+
+**Cobertura estimada.** Vinissimus vende 4.822 vinos (sitemap del 2026-12-09) de 1.487 bodegas; **398 de nuestras bodegas** coinciden por slug (cota baja) y reúnen **3.726 de nuestros vinos**. Ideavinos tiene listados `/denominacion/<d.o.>` (Ribera del Duero: 193 productos) para casi todas las D.O. españolas.
+
+**Vinissimus: cómo se lee.** Plataforma propia (Next.js). Cada tarjeta del listado trae nombre con la añada, bodega (`.cellar-name`), región («Ribera del Duero (España)»), uvas, precio de una botella (el rebajado `.dto` si lo hay; nunca el tachado ni los de otras añadas o formatos) y si hay stock; **no se piden fichas**. Se recorren los listados por color (`/es/vinos/espumoso/`, `generoso`, `dulce`, `rosado`, `blanco`, `tinto`; el color no viene en la tarjeta) con `?cursor=N` (36 por página). La D.O. sale de la región de cada tarjeta, con una tabla región → `denominaciones.slug`; un vino de otro país o de una región que no es D.O. del catálogo (Corpinnat) se descarta, y uno español «Sin indicación geográfica» se empareja sin asignarle D.O. ~140 peticiones por ejecución.
+
+**Ideavinos: cómo se lee.** Magento 2 genérico: listados de D.O. con `?p=N` (60 por página) y una petición por ficha (JSON-LD: nombre con añada, precio, stock, marca = bodega). La ficha no trae el color en sus datos: se toma la palabra del tipo de la primera frase de la descripción («… es un vino tinto de…»), que no se guarda (opción `tipoEnDescripcion`). D.O. del foco más Cava, Penedès, Rías Baixas, Somontano, Jumilla, La Mancha, Montsant y Valdeorras; ~1.000 peticiones como mucho (~3 h).
+
+Condiciones de las dos: solo hechos (precio, formato, disponibilidad, nombre, bodega, añada), imágenes solo enlazadas, cada oferta enlaza a la ficha de la tienda (lo que sus términos autorizan), UA identificable, 10–14 s entre peticiones y parada ante 403/429. Programación: Ideavinos martes 01:13 UTC, Vinissimus sábado 05:13 UTC (`scrape-tienda-*.yml`). Migración `20261209150000_tiendas_vinissimus_ideavinos`.
+
+---
 
 ## 5. Consejos reguladores
 

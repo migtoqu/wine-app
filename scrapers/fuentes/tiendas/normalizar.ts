@@ -54,13 +54,16 @@ export function idExternoDe(url: string): string {
 
 export function normalizarFichaTienda(f: FichaTienda, categoria: CategoriaTienda): VinoNormalizadoVp {
   const tipo = tipoDesde(f.tipoTexto, f.nombre);
-  const den = denominacionDesde(f.denominacionTexto);
+  const den = f.denominacion !== undefined ? f.denominacion : denominacionDesde(f.denominacionTexto);
   const denominacion = den && den !== "fuera" ? den : { slug: categoria.denominacion, nombre: categoria.nombre };
 
   let descarte: string | null = null;
   if (esPack(f.nombre)) descarte = "pack o estuche";
   else if (!tipo) descarte = "no es un vino (tipo no reconocido)";
-  else if (den === "fuera") descarte = `fuera de las D.O. del foco (${f.denominacionTexto})`;
+  else if (den === "fuera") descarte = `fuera de las D.O. ${f.denominacion !== undefined ? "del catálogo" : "del foco"} (${f.denominacionTexto})`;
+  // Listado por color (Vinissimus) y el producto no dice nada: no hay a qué D.O. asignarlo. (Un
+  // producto que dice no tener D.O., «Vino de España», llega con slug vacío y sí sigue.)
+  else if (!den && !categoria.denominacion) descarte = `sin D.O. reconocida (${f.denominacionTexto ?? "la tienda no la dice"})`;
 
   const nombre = nombreTienda(f.nombre);
   if (!descarte && !nombre) descarte = "sin nombre de vino";

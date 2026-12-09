@@ -3,8 +3,9 @@ import * as cheerio from "cheerio";
 import { textoONull } from "../../lib/texto.ts";
 import type { CategoriaTienda, ConfigTienda, ListadoTienda, TarjetaTienda } from "./tipos.ts";
 import { parsearListadoVinatis } from "./vinatis.ts";
+import { parsearListadoVinissimus } from "./vinissimus.ts";
 
-type ConfigListado = Pick<ConfigTienda, "base" | "plataforma" | "paramPagina">;
+type ConfigListado = Pick<ConfigTienda, "base" | "plataforma" | "paramPagina" | "porPagina">;
 
 /** Parámetro de paginación por plataforma (WooCommerce pagina por ruta: `/page/N/`). */
 function parametro(config: ConfigListado): string {
@@ -20,7 +21,7 @@ export function urlListado(config: ConfigListado, categoria: CategoriaTienda, pa
     base.pathname = `${base.pathname.replace(/\/+$/, "")}/page/${pagina}/`;
     return base.href;
   }
-  base.searchParams.set(parametro(config), String(pagina));
+  base.searchParams.set(parametro(config), String(config.porPagina ? (pagina - 1) * config.porPagina : pagina));
   return base.href;
 }
 
@@ -37,7 +38,7 @@ function limpia(href: string, base: string): string | null {
 }
 
 /** Selectores del enlace de cada producto en la rejilla principal. */
-const ENLACES: Record<Exclude<ConfigTienda["plataforma"], "vinatis">, string> = {
+const ENLACES: Record<Exclude<ConfigTienda["plataforma"], "vinatis" | "vinissimus">, string> = {
   // Magento 2 (Luma y derivados): fuera de `.column.main` hay carruseles.
   magento: ".column.main li.product-item a.product-item-link, .products-grid li.product-item a.product-item-link",
   woocommerce: "ul.products li.product a.woocommerce-LoopProduct-link, ul.products li.product a.woocommerce-loop-product__link",
@@ -86,6 +87,7 @@ function totalDe($: cheerio.CheerioAPI): number | null {
 
 export function parsearListado(html: string, config: ConfigListado, categoria: CategoriaTienda): ListadoTienda {
   if (config.plataforma === "vinatis") return parsearListadoVinatis(html, config.base);
+  if (config.plataforma === "vinissimus") return parsearListadoVinissimus(html, config.base, categoria);
   const $ = cheerio.load(html);
   const tarjetas: TarjetaTienda[] = [];
   $(ENLACES[config.plataforma]).each((_, a) => {
