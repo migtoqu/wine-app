@@ -2454,6 +2454,10 @@ export type Database = {
         Args: { p_id: string; p_tipo: string }
         Returns: undefined
       }
+      liquidez_precios: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       analitica_resumen: {
         Args: { p_bodega?: string; p_dias?: number }
         Returns: Json

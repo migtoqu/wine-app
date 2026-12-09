@@ -61,6 +61,7 @@ export default async function AdminPage() {
     { key: "ejecuciones", n: ejecuciones.count, suffix: admin.home.failedWeek },
     { key: "enlaces", n: enlaces.count, suffix: admin.home.broken },
     { key: "errores", n: errores.count, suffix: admin.home.lastDay },
+    { key: "liquidez", n: null },
   ] as const;
 
   return (
