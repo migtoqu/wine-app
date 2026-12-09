@@ -28,6 +28,7 @@ import { claveTexto, slugify } from "../../lib/texto.ts";
 import type { Database, Json } from "../../../src/lib/supabase/database.types.ts";
 import { decidirDenominacion, ResolutorDenominaciones, type Denominacion } from "./denominacion.ts";
 import { candidataPorEmail, type BodegaConWeb } from "./entrada.ts";
+import { IndiceMarcas } from "./marcas-ajenas.ts";
 import type { ImagenElegida } from "./imagen.ts";
 import { hechosBodega, hechosServicio, hechosVino } from "./normalizar.ts";
 import { notaPuerta } from "./puerta.ts";
@@ -123,6 +124,7 @@ export class GuardadoWebs {
   private vistoSitio = new Map<string, string>(); // fuente id → visto_por_ultima_vez
   private dosDe = new Map<string, Denominacion[]>(); // bodega → sus D.O.
   private resolutorDo = new ResolutorDenominaciones([]);
+  private marcasAjenas = new IndiceMarcas([], [], []);
   private imagenesSuprimidas = new Set<string>(); // entidad_id|url
   private paginasPrevias = new Map<string, PaginaVista[]>(); // fuente id → páginas de la visita anterior
   /** Bodegas sin `web` (para descubrir su web por el dominio del email). */
@@ -207,6 +209,13 @@ export class GuardadoWebs {
       vinos.map((v) => ({ id: v.id, bodegaId: v.bodega_id, nombre: v.nombre, tipo: v.tipo, crianza: v.crianza, alias: v.alias })),
       eans.map((e) => ({ ean: e.ean, vinoId: e.vino_id })),
       supVinos,
+    );
+    // Marcas de las demás bodegas (con web o sin ella): un vino que lleva la de otra no es de la del sitio.
+    const municipios = [...this.bodegas, ...this.sinWeb].map((b) => b.municipio).filter((m): m is string => !!m);
+    this.marcasAjenas = new IndiceMarcas(
+      [...this.bodegas, ...this.sinWeb].map((b) => ({ id: b.id, nombre: b.nombre })),
+      [...municipios, ...denominaciones.map((d) => d.nombre), ...this.variedades.keys()],
+      vinos.map((v) => ({ nombre: v.nombre, bodegaId: v.bodega_id })),
     );
     this.anadasSuprimidas = clavesAnadasSuprimidas(await cargarSupresiones(this.db, "anada"));
     this.serviciosSuprimidos = (await cargarSupresiones(this.db, "servicio_bodega")).filter((s) => s.motivo === "borrado");
@@ -452,9 +461,11 @@ export class GuardadoWebs {
     const ofertas = conPrecio || r.sinCambios.length ? await this.registroOfertas(r, fuente.id, bodegaId, bodega?.nombre ?? r.entrada.dominio, conPrecio) : null;
     const inicioOfertas = new Date();
     let erroresVinos = 0;
+    const multimarca = await this.esMultimarca(fuente.id, bodegaId, bodega?.nombre ?? "", r.vinos);
+    if (multimarca) this.log.info(`${r.entrada.dominio}: tienda multimarca (vende vinos de otras D.O.); los vinos sin pista no heredan la D.O. de la bodega`);
     for (const v of r.vinos) {
       try {
-        const res = await this.guardarVino(v, fuente.id, bodegaId, r.vinos.filter((x) => x.url === v.url).length > 1, ofertas);
+        const res = await this.guardarVino(v, fuente.id, bodegaId, r.vinos.filter((x) => x.url === v.url).length > 1, ofertas, multimarca);
         out[res === "nuevo" ? "nuevos" : res === "actualizado" ? "actualizados" : res === "revision" ? "revision" : "sinCambios"]++;
       } catch (e) {
         out.errores++;
@@ -572,6 +583,29 @@ export class GuardadoWebs {
     return this.variedades.get(claveTexto(nombre)) ?? null;
   }
 
+  /**
+   * ¿La web vende vinos de otras bodegas? Lo es si al menos dos fichas (de esta visita o de las
+   * anteriores) dicen una D.O. que la bodega no tiene y no llevan su marca.
+   */
+  private async esMultimarca(fuenteId: string, bodegaId: string, nombreBodega: string, vinos: VinoSitio[]): Promise<boolean> {
+    const ajenas = new Set<string>();
+    const dos = this.dosDe.get(bodegaId) ?? [];
+    for (const v of vinos) {
+      const slug = v.denominacion?.denominacion?.slug;
+      const d = slug ? this.resolutorDo.porSlugDe(slug) : null;
+      if (!d || !v.denominacion) continue;
+      const decision = decidirDenominacion({ ...v.denominacion, denominacion: d }, dos, { vino: v.nombre, bodega: nombreBodega });
+      if (decision.estado === "revision" && decision.motivo === "otra_do") ajenas.add(v.url);
+    }
+    if (ajenas.size >= 2) return true;
+    const previas = sinError(
+      await this.db.from("registros_fuente").select("url").eq("fuente_id", fuenteId).eq("datos->emparejamiento->>motivo", "otra_do").limit(50),
+      "leer fichas de otras D.O.",
+    );
+    for (const p of previas) if (p.url) ajenas.add(p.url);
+    return ajenas.size >= 2;
+  }
+
   /** Vino dentro de su bodega (EAN, nombre normalizado; parecido → revisión) → añada → uvas → EAN. */
   private async guardarVino(
     v: VinoSitio,
@@ -579,6 +613,7 @@ export class GuardadoWebs {
     bodegaId: string,
     varios: boolean,
     ofertas: RegistroOfertas | null,
+    multimarca = false,
   ): Promise<"nuevo" | "actualizado" | "sin_cambios" | "revision" | "descartado"> {
     const ruta = new URL(v.url).pathname.replace(/\/$/, "") || "/";
     const idExterno = `vino:${ruta}${varios ? `#${slugify(v.nombre)}` : ""}`;
@@ -587,6 +622,7 @@ export class GuardadoWebs {
       v.denominacion?.denominacion ? { ...v.denominacion, denominacion: this.resolutorDo.porSlugDe(v.denominacion.denominacion.slug) } : v.denominacion,
       this.dosDe.get(bodegaId) ?? [],
       { vino: v.nombre, bodega: this.bodegas.find((b) => b.id === bodegaId)?.nombre ?? "" },
+      { multimarca },
     );
     const den = decisionDo.estado === "asignada" ? decisionDo.denominacion : null;
     const textoDo = den?.nombre ?? decisionDo.deteccion?.texto ?? null;
@@ -627,6 +663,13 @@ export class GuardadoWebs {
       if (v.bodega_marca && v.bodega_marca.estado !== "propia") {
         const motivo = v.bodega_marca.estado === "otra" ? "bodega_del_grupo" : "marca_desconocida";
         await this.guardarRegistro({ ...base, datos: { vino: v, emparejamiento: { motivo, bodega: v.bodega_marca.bodega } }, entidadTipo: null, entidadId: null, estado: "revision", confianza: 0 });
+        return "revision";
+      }
+      // Lleva la marca de otra bodega del catálogo («Protos Verdejo» en la tienda de otra): no es suyo.
+      const propia = this.bodegas.find((b) => b.id === bodegaId);
+      const otra = decision?.tipo === "crear" || v.bodega_marca?.estado === "propia" || !propia ? null : this.marcasAjenas.ajena(v.nombre, propia);
+      if (otra) {
+        await this.guardarRegistro({ ...base, datos: { vino: v, emparejamiento: { motivo: "marca_de_otra_bodega", bodega: otra.nombre, bodega_id: otra.id } }, entidadTipo: null, entidadId: null, estado: "revision", confianza: 0 });
         return "revision";
       }
       const m = this.vinos.emparejar(

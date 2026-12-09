@@ -1,0 +1,77 @@
+[
+ {
+  "id": 1426,
+  "slug": "paco-lola-adega-e-vinedos",
+  "link": "https://rutadelvinoriasbaixas.com/socios/paco-lola-adega-e-vinedos/",
+  "title": {
+   "rendered": "Paco &#038; Lola Adega E Viñedos"
+  },
+  "class_list": [
+   "post-1426",
+   "members",
+   "type-members",
+   "status-publish",
+   "hentry",
+   "member_type-bodega",
+   "municipality-meano",
+   "subregion-val-do-salnes"
+  ]
+ },
+ {
+  "id": 1404,
+  "slug": "bodegas-terras-gauda",
+  "link": "https://rutadelvinoriasbaixas.com/socios/bodegas-terras-gauda/",
+  "title": {
+   "rendered": "Bodegas Terras Gauda"
+  },
+  "class_list": [
+   "post-1404",
+   "members",
+   "type-members",
+   "status-publish",
+   "has-post-thumbnail",
+   "hentry",
+   "member_type-bodega",
+   "municipality-o-rosal",
+   "subregion-o-rosal"
+  ]
+ },
+ {
+  "id": 1400,
+  "slug": "bodegas-granbazan",
+  "link": "https://rutadelvinoriasbaixas.com/socios/bodegas-granbazan/",
+  "title": {
+   "rendered": "Bodegas Granbazan"
+  },
+  "class_list": [
+   "post-1400",
+   "members",
+   "type-members",
+   "status-publish",
+   "has-post-thumbnail",
+   "hentry",
+   "member_type-bodega",
+   "municipality-vilanova-de-arousa",
+   "subregion-val-do-salnes"
+  ]
+ },
+ {
+  "id": 1378,
+  "slug": "hotel-louxo",
+  "link": "https://rutadelvinoriasbaixas.com/socios/hotel-louxo/",
+  "title": {
+   "rendered": "Hotel Louxo"
+  },
+  "class_list": [
+   "post-1378",
+   "members",
+   "type-members",
+   "status-publish",
+   "hentry",
+   "member_type-alojamiento",
+   "member_type-restaurante",
+   "municipality-o-grove",
+   "subregion-val-do-salnes"
+  ]
+ }
+]
