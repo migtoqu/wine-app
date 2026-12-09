@@ -190,7 +190,7 @@ export function detectarDenominacion(
 export type DecisionDo =
   | { estado: "asignada"; denominacion: Denominacion; deteccion: DeteccionDo }
   | { estado: "sin_do"; deteccion: DeteccionDo | null }
-  | { estado: "revision"; motivo: "do_desconocida" | "do_ambigua" | "otra_do" | "reventa_sin_pista"; deteccion: DeteccionDo | null };
+  | { estado: "revision"; motivo: "do_desconocida" | "do_ambigua" | "otra_do" | "reventa_sin_pista" | "do_incompatible_tipo"; deteccion: DeteccionDo | null };
 
 /**
  * Decide la D.O. del vino con lo detectado y las D.O. de su bodega. Un vino de una D.O. que la bodega
@@ -231,4 +231,33 @@ export function llevaMarca(vino: string, bodega: string): boolean {
   const palabras = claveTexto(bodega).split(" ").filter((p) => p.length >= 4 && !/^(bodegas?|vinos?|vinedos?|familia|hermanos|grupo|hacienda|finca|pago|vina|castillo|casa|ribera|duero|rioja)$/.test(p));
   const v = ` ${claveTexto(vino)} `;
   return palabras.some((p) => v.includes(` ${p} `));
+}
+
+/**
+ * Tipos de vino que ampara cada D.O. de un solo estilo. Una D.O. Cava en un vino tranquilo o una
+ * D.O. Jerez en un tinto es un error de lectura (la categoría «Cava» del menú de la tienda, la D.O.
+ * de la bodega heredada…), no un dato.
+ */
+export const TIPOS_DE_DO: Record<string, readonly string[]> = {
+  cava: ["espumoso"],
+  "jerez-xeres-sherry": ["generoso", "dulce"],
+  "manzanilla-sanlucar-de-barrameda": ["generoso"],
+  "montilla-moriles": ["generoso", "dulce", "blanco"],
+};
+
+export type Coherencia = { ok: true; tipo: string | null } | { ok: false; motivo: "do_incompatible_tipo" };
+
+/**
+ * ¿Casan la D.O. y el tipo? Si no, se corrige el tipo cuando el nombre lo dice («Pur Gran Reserva
+ * Brut Nature» con D.O. Cava es un espumoso; «Fino en Rama» con D.O. Jerez, un generoso); si el
+ * nombre no lo aclara, el vino va a revisión: no se publica una D.O. que contradice al vino.
+ * `tipoNombre`: el tipo que dice el nombre por sí solo. Sin tipo y con una D.O. de un único estilo
+ * (Cava), el tipo es ese.
+ */
+export function coherenciaTipoDo(tipo: string | null, slugDo: string | null | undefined, tipoNombre: string | null): Coherencia {
+  const permitidos = slugDo ? TIPOS_DE_DO[slugDo] : undefined;
+  if (!permitidos || (tipo && permitidos.includes(tipo))) return { ok: true, tipo };
+  if (!tipo && permitidos.length === 1) return { ok: true, tipo: permitidos[0]! };
+  if (tipoNombre && permitidos.includes(tipoNombre)) return { ok: true, tipo: tipoNombre };
+  return { ok: false, motivo: "do_incompatible_tipo" };
 }

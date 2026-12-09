@@ -26,11 +26,12 @@ import { igualesJson } from "../../lib/json.ts";
 import type { Log } from "../../lib/log.ts";
 import { claveTexto, slugify } from "../../lib/texto.ts";
 import type { Database, Json } from "../../../src/lib/supabase/database.types.ts";
-import { decidirDenominacion, ResolutorDenominaciones, type Denominacion } from "./denominacion.ts";
+import { coherenciaTipoDo, decidirDenominacion, ResolutorDenominaciones, type Denominacion } from "./denominacion.ts";
 import { candidataPorEmail, type BodegaConWeb } from "./entrada.ts";
 import { IndiceMarcas } from "./marcas-ajenas.ts";
 import type { ImagenElegida } from "./imagen.ts";
 import { hechosBodega, hechosServicio, hechosVino } from "./normalizar.ts";
+import { tipoDe } from "./extraer.ts";
 import { notaPuerta } from "./puerta.ts";
 import { normalizarUrl, type EntradaSitio, type PaginaPrevia, type PaginaVista, type ResultadoSitio, type ServicioSitio, type VinoSitio } from "./sitio.ts";
 
@@ -618,12 +619,19 @@ export class GuardadoWebs {
     const ruta = new URL(v.url).pathname.replace(/\/$/, "") || "/";
     const idExterno = `vino:${ruta}${varios ? `#${slugify(v.nombre)}` : ""}`;
     const ahora = new Date().toISOString();
-    const decisionDo = decidirDenominacion(
+    let decisionDo = decidirDenominacion(
       v.denominacion?.denominacion ? { ...v.denominacion, denominacion: this.resolutorDo.porSlugDe(v.denominacion.denominacion.slug) } : v.denominacion,
       this.dosDe.get(bodegaId) ?? [],
       { vino: v.nombre, bodega: this.bodegas.find((b) => b.id === bodegaId)?.nombre ?? "" },
       { multimarca },
     );
+    // D.O. de un solo estilo (Cava, Jerez…) en un vino de otro tipo: se corrige el tipo si el nombre
+    // lo dice; si no, la D.O. no se publica (revisión).
+    if (decisionDo.estado === "asignada") {
+      const c = coherenciaTipoDo(v.tipo, decisionDo.denominacion.slug, tipoDe(v.nombre, "", []));
+      if (!c.ok) decisionDo = { estado: "revision", motivo: c.motivo, deteccion: decisionDo.deteccion };
+      else if (c.tipo !== v.tipo) v = { ...v, tipo: c.tipo as VinoSitio["tipo"] };
+    }
     const den = decisionDo.estado === "asignada" ? decisionDo.denominacion : null;
     const textoDo = den?.nombre ?? decisionDo.deteccion?.texto ?? null;
     const hechos = hechosVino(v, fuenteId, ahora, textoDo);

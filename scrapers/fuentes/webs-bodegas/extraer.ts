@@ -192,7 +192,7 @@ export function municipiosVinedo(texto: string, municipios: string[]): string[] 
 // Vino
 // ---------------------------------------------------------------------------
 
-export type TipoVino = "tinto" | "blanco" | "rosado" | "espumoso" | "dulce";
+export type TipoVino = "tinto" | "blanco" | "rosado" | "espumoso" | "generoso" | "dulce";
 export type Crianza = "joven" | "roble" | "crianza" | "reserva" | "gran_reserva";
 
 export interface VariedadWeb {
@@ -381,10 +381,20 @@ export function crianzaDe(nombre: string, texto = ""): Crianza | null {
   return etiqueta ? desde(etiqueta[1]!) : null;
 }
 
+/** Marcas de espumoso en el nombre (ya sin tildes): «Brut Nature», «Cava», «Ancestral», «Xampany». */
+export const ESPUMOSO = /\b(espumoso|espumosos|brut|extra brut|cava|ancestral|sparkling|xampany|escumos|corpinnat|pet nat|petnat|metodo tradicional|methode traditionnelle)\b/;
+/** Vinos generosos del Marco de Jerez, Montilla-Moriles y Condado. */
+export const GENEROSO = /\b(generoso|generosos|fino|manzanilla|amontillado|oloroso|palo cortado|en rama|vors)\b/;
+/** Generosos dulces: Pedro Ximénez, Moscatel, Cream. */
+export const DULCE_GENEROSO = /\b(pedro ximenez|px|moscatel|cream|pale cream)\b/;
+
 export function tipoDe(nombre: string, texto: string, variedades: VariedadWeb[]): TipoVino | null {
   const n = plano(nombre);
+  // Un cava rosado o un «Brut Rosé» es un espumoso; un fino o un oloroso, un generoso (no un blanco).
+  if (ESPUMOSO.test(n)) return "espumoso";
+  if (GENEROSO.test(n)) return "generoso";
+  if (DULCE_GENEROSO.test(n)) return "dulce";
   if (/\b(rosado|clarete|rose)\b/.test(n)) return "rosado";
-  if (/\b(espumoso|brut|cava|ancestral)\b/.test(n)) return "espumoso";
   if (/\b(blanco|white|albillo|verdejo)\b/.test(n)) return "blanco";
   if (/\b(dulce)\b/.test(n)) return "dulce";
   if (/\b(tinto|red)\b/.test(n)) return "tinto";
