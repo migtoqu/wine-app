@@ -10,7 +10,7 @@ describe("tema del grupo Bastida (alceno.com, bodegasbastida.com)", () => {
     expect(nombreBastida("Romeo", "Organic")).toBe("Romeo Organic");
     expect(nombreBastida("Romeo Selección", "Selección")).toBe("Romeo Selección");
     expect(nombreBastida("Alceño Blanco", "Fermentado en Barrica")).toBe("Alceño Blanco");
-    expect(nombreBastida("Alceño", "150 Aniversario")).toBe("Alceño");
+    expect(nombreBastida("Alceño", "150 Aniversario")).toBe("Alceño 150 Aniversario");
     expect(nombreBastida("Alceño 50 Barricas", "Tinto")).toBe("Alceño 50 Barricas");
   });
 
