@@ -1,0 +1,60 @@
+name: Auditoría de datos
+
+# Cada lunes busca en el catálogo datos que se contradicen (marca de otra bodega, D.O. que no
+# ampara el tipo de vino, el mismo vino en varias bodegas) y mantiene una única issue
+# «Auditoría de datos»: la abre o la edita con lo que haya y la cierra cuando no queda nada.
+# El informe completo (JSON) queda como artefacto. No corrige nada. Gratis: Actions y la BD.
+on:
+  schedule:
+    - cron: "41 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: auditoria-datos
+  cancel-in-progress: false
+
+jobs:
+  auditoria:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+
+      - name: Auditar el catálogo
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scrapers/auditoria/index.ts "$RUNNER_TEMP/auditoria.md" "$RUNNER_TEMP/auditoria.json"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: auditoria-datos
+          path: ${{ runner.temp }}/auditoria.json
+
+      - name: Abrir, actualizar o cerrar la issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITULO: "Auditoría de datos"
+        run: |
+          numero=$(gh issue list --state open --search "in:title \"$TITULO\"" --json number,title \
+            --jq "map(select(.title == \"$TITULO\")) | .[0].number // empty")
+          # El cuerpo de una issue admite 65 536 caracteres.
+          head -c 60000 "$RUNNER_TEMP/auditoria.md" > "$RUNNER_TEMP/cuerpo.md"
+          if [ -s "$RUNNER_TEMP/cuerpo.md" ]; then
+            if [ -n "$numero" ]; then
+              gh issue edit "$numero" --body-file "$RUNNER_TEMP/cuerpo.md"
+            else
+              gh issue create --title "$TITULO" --body-file "$RUNNER_TEMP/cuerpo.md"
+            fi
+          elif [ -n "$numero" ]; then
+            gh issue close "$numero" --comment "La auditoría ya no encuentra datos contradictorios."
+          fi
