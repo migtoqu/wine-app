@@ -210,7 +210,7 @@ export function decidirDenominacion(
   deteccion: DeteccionDo | null,
   dosBodega: Denominacion[],
   marca?: { vino: string; bodega: string },
-  opciones: { multimarca?: boolean } = {},
+  opciones: { multimarca?: boolean; tipo?: string | null } = {},
 ): DecisionDo {
   if (deteccion?.denominacion) {
     const propia = dosBodega.length === 0 || dosBodega.some((d) => d.slug === deteccion.denominacion!.slug);
@@ -225,7 +225,15 @@ export function decidirDenominacion(
     const d = dosBodega[0]!;
     return { estado: "asignada", denominacion: d, deteccion: { denominacion: d, texto: null, origen: "bodega", clase: d.tipo === "igp" ? "igp" : "dop" } };
   }
-  if (dosBodega.length > 1) return { estado: "revision", motivo: "do_ambigua", deteccion: null };
+  if (dosBodega.length > 1) {
+    // Varias D.O. pero solo una admite el tipo del vino (un tinto de una bodega de Cariñena y Cava).
+    const compatibles = opciones.tipo ? dosBodega.filter((d) => TIPOS_DE_DO[d.slug]?.includes(opciones.tipo!) ?? true) : [];
+    if (compatibles.length === 1) {
+      const d = compatibles[0]!;
+      return { estado: "asignada", denominacion: d, deteccion: { denominacion: d, texto: null, origen: "bodega", clase: d.tipo === "igp" ? "igp" : "dop" } };
+    }
+    return { estado: "revision", motivo: "do_ambigua", deteccion: null };
+  }
   return { estado: "sin_do", deteccion: null };
 }
 
