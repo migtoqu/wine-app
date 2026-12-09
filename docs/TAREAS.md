@@ -32,7 +32,7 @@ Decisiones: privada pero preparada para abrir, todo tras login, gratis hasta que
 
 ### P1 — lo que nos hace preferibles a Vivino
 
-- [ ] **Tutorial en vídeo «El vino de papá»**: historia y guion en [tutorial/storytelling.md](./tutorial/storytelling.md) (hecho el 2026-12-08). Hecho lo de su §10 (44 experiencias basura desactivadas y filtradas en el scraper; el 56 € de la tienda de Rodero era la mágnum y el scraper ya no toma variaciones sin botella suelta por 75 cl). Falta: `guion.json`, grabar la app con la cuenta de pruebas, montar con HyperFrames y poner la voz local.
+- [x] **Tutorial en vídeo «El vino de papá»** (2026-12-09): 63 s en 9:16, hecho con código en `video/tutorial/` (`node video/tutorial/construir.mjs`; capturas con `capturar.js` sobre la cuenta de pruebas). Publicado en la portada, visible sin sesión.
 - [ ] **Planificador de enoturismo**: mapa + filtros (fecha, idioma, precio, tipo de experiencia) y «reservar» con el enlace de la bodega; el enoturismo, visible en la portada.
 - [ ] **Ruta visita → compra**: desde una experiencia, los vinos de la bodega con su mejor precio; desde un vino, «visita la bodega».
 - [ ] **Escáner por código de barras (EAN)** en el navegador, junto al de etiqueta.

@@ -386,6 +386,14 @@ const es = {
     ctaSpace: "Ir a mi espacio",
     ctaExplore: "Explorar el catálogo",
     featuresTitle: "Qué podrás hacer",
+    video: {
+      eyebrow: "En un minuto",
+      title: "Cuatro días para encontrar el vino de la boda",
+      text: "Marta solo tenía una foto borrosa de la etiqueta. Mira cómo lo encontró con la app: escáner, premios, dónde comprar, la visita a la bodega y la lista para su hermano.",
+      label: "Vídeo tutorial: cómo usar wine-app",
+      captions: "Español",
+      note: "Con voz y subtítulos en español.",
+    },
     features: [
       {
         badge: "Vinos",
