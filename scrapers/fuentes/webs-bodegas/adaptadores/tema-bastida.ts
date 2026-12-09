@@ -14,6 +14,8 @@ const CON_ESTILO = /\b(blanco|rosado|ros[eé]|tinto|selecci[oó]n|dulce|brut|nat
 export function nombreBastida(titulo: string, etiqueta: string): string {
   const t = limpiarEspacios(titulo);
   const e = limpiarEspacios(etiqueta);
+  // «Alceño» + «150 Aniversario» es otro vino que «Alceño Tinto»: la edición va en el nombre.
+  if (/\baniversario\b/i.test(e) && !/\baniversario\b/i.test(t)) return `${t} ${e}`;
   return VARIANTE.test(e) && !CON_ESTILO.test(t) ? `${t} ${e}` : t;
 }
 
@@ -40,7 +42,7 @@ function caracteristica(f: FichaAdaptador, etiqueta: RegExp): string | null {
 export function adaptadorTemaBastida(dominio: string, minimoVinos: number): AdaptadorSitio {
   return {
     dominios: [dominio],
-    version: 1,
+    version: 2,
     modo: "completa",
     notas: "Cobertura 2026-12-09. Fichas `/product/<slug>/` sin h1 ni ficha técnica reconocible: 0 vinos con el genérico. Revisado a mano con todas las fichas en español.",
     rutas: {
