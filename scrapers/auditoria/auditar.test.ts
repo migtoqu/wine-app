@@ -23,6 +23,8 @@ describe("auditoría del catálogo", () => {
       v("6", "Valdubón Verdejo Roble", "sv", "blanco"),
       v("7", "Crianza", "vd"),
       v("8", "Crianza", "sv"),
+      v("9", "Verdejo Cava", "vd"),
+      v("10", "Verdejo Cava", "sv"),
     ],
   });
   it("marca de otra bodega", () => {
