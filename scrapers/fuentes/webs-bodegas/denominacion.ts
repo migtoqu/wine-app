@@ -83,7 +83,8 @@ export class ResolutorDenominaciones {
   /** Nombre exacto, alias o el prefijo más largo del texto («Ribera del Duero Crianza» → Ribera del Duero). */
   resolver(texto: string, clase: "dop" | "igp" | null = null): Denominacion | null {
     // Prefijos que repiten el tipo («DOCa Rioja», «Vino de la Tierra de Castilla», «IGP Castilla y León»).
-    const limpio = claveTexto(texto).replace(/^(?:(?:d o ca|doca|d o c|d o p|dop|d o|do|igp|i g p|vt|v t)\s+)+/, "").replace(/^vinos? de la tierra (?:de (?:la |los )?|del )?/, "");
+    // «Gran Vino DO Rueda» / «Gran Vino de Rueda»: categoría superior de la D.O. Rueda (2024).
+    const limpio = claveTexto(texto).replace(/^gran vinos? (?:de )?/, "").replace(/^(?:(?:d o ca|doca|d o c|d o p|dop|d o|do|igp|i g p|vt|v t)\s+)+/, "").replace(/^vinos? de la tierra (?:de (?:la |los )?|del )?/, "");
     const palabras = limpio.split(" ").filter(Boolean);
     for (let n = Math.min(palabras.length, 7); n >= 1; n--) {
       const k = palabras.slice(0, n).join(" ");

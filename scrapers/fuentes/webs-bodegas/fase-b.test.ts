@@ -55,6 +55,7 @@ describe("denominación por vino", () => {
   });
 
   it("«Denominación de Origen: DOCa Rioja» (sin cruzar de línea), «I.G.P.: Vino de la Tierra de Castilla» y «Vino de España»", () => {
+    expect(detectarDenominacion({ titulo: "Amador Diez", texto: "Denominación de Origen: Gran Vino DO Rueda", url: "https://x.es/x" }, resolutor)?.denominacion?.slug).toBe("rueda");
     expect(detectarDenominacion({ titulo: "Otoñal Crianza", texto: "Denominación de Origen: DOCa Rioja\nTipo: Tinto", url: "https://x.es/x" }, resolutor)?.denominacion?.slug).toBe("rioja");
     expect(detectarDenominacion({ titulo: "Zagal", texto: "I.G.P.: Vino de la Tierra de Castilla GRADO ALCOHÓLICO", url: "https://x.es/x" }, resolutor)?.denominacion?.slug).toBe("castilla");
     expect(detectarDenominacion({ titulo: "Cueva", texto: "I.G.P.: Vino de España GRADO", url: "https://x.es/x" }, resolutor)?.clase).toBe("sin_do");

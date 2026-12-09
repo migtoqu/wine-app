@@ -310,7 +310,7 @@ describe("extracción: enoturismo", () => {
     for (const [t, u] of ([["Sorteo Bela – Visita la bodega", "https://cvne.com/sorteo-bela/"], ["Newsletter Visitas", "https://cvne.com/newsletter-visitas/"],
       ["Gracias por avisarnos", "https://cvne.com/cata-vaguada-2026-cancelados/"], ["Cata Alcampo Pio XII", "https://cvne.com/cata-alcampo-pio-xii/"],
       ["Visitas mantenimiento", "https://cvne.com/visitas-mantenimiento/"],
-      ["8 valoraciones en Visita Bodegas Manzanos Haro", null], ["⚠️Avisos importantes", null], ["Como usarla", null]] as [string, string | null][])) {
+      ["8 valoraciones en Visita Bodegas Manzanos Haro", null], ["⚠️Avisos importantes", null], ["Como usarla", null], ["INFORMACIÓN PRÁCTICA", null], ["RESERVA TU VISITA", null], ["VISITA EN SEIS PASOS", null]] as [string, string | null][])) {
       expect(noEsServicio(t!, u ?? undefined), t).toBe(true);
     }
     expect(noEsServicio("Visitas CVNE", "https://cvne.com/visitas-cvne/")).toBe(false);
