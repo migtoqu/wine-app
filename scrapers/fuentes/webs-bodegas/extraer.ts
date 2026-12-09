@@ -673,7 +673,7 @@ export function tipoServicio(titulo: string, texto = ""): TipoServicio {
  * políticas, condiciones, contacto, preguntas frecuentes y pantallas de carga o
  * de verificación («Un momento…», «Just a moment…»).
  */
-const NO_ES_SERVICIO = /\b(pol[ií]ticas?|cancelaci[oó]n|condiciones|t[eé]rminos|aviso legal|privacidad|cookies|consultas?|contacto|cont[aá]ctanos|preguntas frecuentes|faqs?|un momento|just a moment|cargando|loading|p[aá]gina no encontrada|not found|404|carrito|mi cuenta|iniciar sesi[oó]n|sorteos?|newsletter|valoraci[oó]n(?:es)?|avisos? importantes?|c[oó]mo usarla|bolet[ií]n|gracias por|cancelad[oa]s?|mantenimiento|alcampo|carrefour|hipercor|el corte ingl[eé]s|eroski|mercadona)\b/i;
+const NO_ES_SERVICIO = /\b(pol[ií]ticas?|cancelaci[oó]n|condiciones|t[eé]rminos|aviso legal|privacidad|cookies|consultas?|contacto|cont[aá]ctanos|preguntas frecuentes|faqs?|un momento|just a moment|cargando|loading|p[aá]gina no encontrada|not found|404|carrito|mi cuenta|iniciar sesi[oó]n|sorteos?|newsletter|valoraci[oó]n(?:es)?|avisos? importantes?|c[oó]mo usarla|informaci[oó]n pr[aá]ctica|reserva tu visita|en (?:\w+ )?pasos|bolet[ií]n|gracias por|cancelad[oa]s?|mantenimiento|alcampo|carrefour|hipercor|el corte ingl[eé]s|eroski|mercadona)\b/i;
 // Sorteos, boletines, avisos de cancelación y catas en hipermercados (fuera de la bodega) tampoco.
 const URL_NO_SERVICIO = /(politica|cancelacion|condiciones|terminos|aviso-legal|privacidad|cookies|contacto|faq|carrito|cart|mi-cuenta|my-account|sorteo|newsletter|cancelad|mantenimiento|alcampo|carrefour|hipercor|eroski)/i;
 

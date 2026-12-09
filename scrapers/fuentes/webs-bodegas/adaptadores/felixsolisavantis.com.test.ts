@@ -8,7 +8,8 @@ describe("adaptador felixsolisavantis.com (web del grupo)", () => {
     expect(bodegaFsa("D.O.Ca. Rioja")).toBe("Pagos del Rey");
     expect(bodegaFsa("D.O. Valdepeñas")).toBe("Félix Solís");
     expect(bodegaFsa("Vino Varietal")).toBe("Félix Solís");
-    expect(bodegaFsa("D.O. Monterrei")).toBeNull();
+    expect(bodegaFsa("D.O. Monterrei")).toBe("Pagos del Rey");
+    expect(bodegaFsa("Gama Paternina")).toBeNull();
     expect(denominacionFsa("Cuvée Especial")).toBe("Vino de España");
     expect(denominacionFsa("D.O.Ca. Rioja")).toBe("D.O.Ca. Rioja");
   });

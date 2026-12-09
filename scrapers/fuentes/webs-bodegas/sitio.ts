@@ -247,8 +247,8 @@ const SUBSITEMAP_UTIL = /page|product|vino|wine|visita|experienc|enoturismo|port
 const SUBSITEMAP_INUTIL = /category|tag|author|attachment|post-sitemap|user|product_cat|product_tag|format|archive|news|noticia|blog/i;
 const TITULO_NO_VINO = /^(?:d\.?\s?o\.?\s|denominaci[óo]n|gama\b|l[íi]nea\b|colecci[óo]n\b|bodegas?\b|grupo\b|castilla[ -]la[ -]mancha$|¿)|^(nota de cata|notas de cata|ficha t[ée]cnica|elaboraci[óo]n|vi[ñn]edos?|maridaje|vista|nariz|boca|crianza en barrica|variedad(es)?|descargar|premios|puntuaciones|comprar|añadas?|otros vinos|nuestros vinos|vinos?|wines?|tinto|blanco|rosado|caracter[ií]sticas|gastronom[ií]a|el vi[ñn]edo)$/i;
 const CATEGORIA_NO_VINO = /gourmet|alimentaci[oó]n|delicatessen|merchandising|regalos?|packs?|lotes?|accesorios|aceites?|conservas|queso|otras bodegas|vinos de otras|otros vinos|importaci[oó]n|internacional|del mundo|champagne|oporto|porto|destilados|licores/i;
-const RUTA_NOTICIA = /\/(noticias?\d*|news|blogs?|magazine|revista|historias|articulos?|actualidad|prensa|press|tag|category|categoria|author|[\w-]*en-los-medios|medios|premios-y-[\w-]+)(?:[\/._?-]|$)|\/(19|20)\d\d\/\d\d\/|[?&](add-to-cart|orderby|filter_|share|replytocom|add_to_wishlist)=|\/page\/\d+\/?$/i;
-const RUTA_NO_VINO = /\/(destilados?|licores|aguardientes|aceites?|gourmet|merchandising|visitas?|visitar[\w-]*|enoturismo|experiencias?)(?:[\/._?-]|$)/i;
+const RUTA_NOTICIA = /\/(noticias?\d*|news|blogs?|magazine|revista|historias|articulos?|actualidad|prensa|press|tag|category|categoria|author|[\w-]*en-los-medios|medios|premios-y-[\w-]+|wine-culture|cultura-del-vino)(?:[\/._?-]|$)|\/(19|20)\d\d\/\d\d\/|[?&](add-to-cart|orderby|filter_|share|replytocom|add_to_wishlist)=|\/page\/\d+\/?$/i;
+const RUTA_NO_VINO = /\/(destilados?|licores|aguardientes|aceites?|gourmet|merchandising|visitas?|visitar[\w-]*|enoturismo|experiencias?|[\w-]*newsletter[\w-]*|[\w-]*sorteo[\w-]*)(?:[\/._?-]|$)/i;
 const RUTA_PRIVADA = /\/(wp-login|wp-admin|login|mi-cuenta|my-account|cuenta|account|carrito|cart|checkout|finalizar-compra)(?:[\/.?]|$)/i;
 const PROTEGIDA = /class=["'][^"']*post-password-form|<title>[^<]*(protegid[oa] con contraseña|password protected)/i;
 const LISTADO = /^(?:nuestros?\s+)?(?:vinos|wines|productos|gama|nuestra gama|tienda|shop|elaboraci[óo]n)$/i;
@@ -531,7 +531,8 @@ export class RastreadorSitio {
   ): ContextoDescubrimiento {
     const hostPrincipal = new URL(origen).host;
     const bloqueados = new Set<string>();
-    const tope = this.o.maxPeticionesCatalogo ?? 120;
+    // Un adaptador que declara más fichas (`maxFichas`) sube el tope: sus fichas más las páginas del sitio.
+    const tope = Math.max(this.o.maxPeticionesCatalogo ?? 120, (adaptador?.rutas?.maxFichas ?? 0) + 40);
     const base = this.o.maxPeticiones ?? 40;
     return {
       origen,

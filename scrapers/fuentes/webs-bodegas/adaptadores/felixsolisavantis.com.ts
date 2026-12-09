@@ -8,9 +8,9 @@ import type { AdaptadorSitio, FichaAdaptador, ParcialVino } from "./tipos.ts";
  * Valdepeñas y Pagos del Rey en Rioja, Ribera del Duero, Rueda y Toro; cada ficha `/wine/<vino>/`
  * dice su zona en la miga («D.O. Rueda / Blume»), que decide la bodega. También vende vinos de
  * Chile, Nueva Zelanda y Sudáfrica (fuera) y bebidas a base de vino (sangría, desalcoholizados: fuera).
- * Monterrei y Rías Baixas (Medusa, Pulpo) y la gama Paternina no tienen bodega en la web: a revisión.
+ * Monterrei y Rías Baixas (Medusa, Pulpo) son de Pagos del Rey (su web los lista); Paternina, a revisión.
  */
-const PAGOS_DEL_REY = /rioja|ribera del duero|rueda|toro|castilla y le[oó]n/i;
+const PAGOS_DEL_REY = /rioja|ribera del duero|rueda|toro|castilla y le[oó]n|monterrei|r[ií]as baixas/i;
 const FELIX_SOLIS = /la mancha|valdepe[ñn]as|tierra de castilla$|varietal|cuv[eé]e|otros/i;
 const EXTRANJERO = /chile|zelanda|zealand|africa|western cape/i;
 
@@ -38,7 +38,7 @@ function dato(f: FichaAdaptador, titulo: RegExp): string | null {
 
 const adaptador: AdaptadorSitio = {
   dominios: ["felixsolisavantis.com"],
-  version: 1,
+  version: 2,
   modo: "completa",
   notas: "Cobertura 2026-12-09. Web del grupo: los vinos de Pagos del Rey (Rioja, Ribera, Rueda, Toro) iban a Félix Solís con «otra D.O.» y las entradas del blog contaban como vinos.",
   rutas: {
