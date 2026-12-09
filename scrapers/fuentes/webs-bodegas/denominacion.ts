@@ -47,10 +47,12 @@ const ALIAS: Record<string, string> = {
   "valdepenas": "valdepenas",
 };
 
-const NOMBRE_DO = "[A-ZÁÉÍÓÚÑ0-9][\\wÁÉÍÓÚÑáéíóúñü'’·.-]*(?:[ \\t]+(?:de[ \\t]+(?:la[ \\t]+|los[ \\t]+|las[ \\t]+)?|del[ \\t]+|y[ \\t]+|i[ \\t]+|e[ \\t]+|do[ \\t]+|da[ \\t]+)?[A-ZÁÉÍÓÚÑ][\\wÁÉÍÓÚÑáéíóúñü'’·.-]*){0,5}";
+// Letras con cualquier tilde (\p{L}): «Penedès», «Empordà» y «Conca de Barberà» no se cortan en la vocal.
+const NOMBRE_DO = "[\\p{Lu}0-9][\\p{L}\\d_'’·.-]*(?:[ \\t]+(?:de[ \\t]+(?:la[ \\t]+|los[ \\t]+|las[ \\t]+)?|del[ \\t]+|y[ \\t]+|i[ \\t]+|e[ \\t]+|do[ \\t]+|da[ \\t]+)?\\p{Lu}[\\p{L}\\d_'’·.-]*){0,5}";
 // «D.O.», «D.O.Ca.», «DOCa», «D.O.P.», «DO», «Denominación de Origen (Calificada|Protegida)», «Vino de Pago».
+// La «P» de «D.O.P.» no puede empezar una palabra: en «DO PENEDÈS» es la inicial de la D.O.
 const RE_DOP = new RegExp(
-  `(?:^|[^\\p{L}])(?:D\\.?\\s?O\\.?\\s?Ca\\.?|DOCa|D\\.?\\s?O\\.?\\s?C\\.?(?=\\s)|D\\.?\\s?O\\.?\\s?P\\.?|D\\.\\s?O\\.?|DO(?=\\s[A-ZÁÉÍÓÚ])|Denominaci[óo]n\\s+de\\s+Origen(?:\\s+Calificada|\\s+Protegida)?|Vino\\s+de\\s+Pago|D\\.?O\\.?\\s?Pago)\\s*:?\\s*[«"“]?(?:de\\s+)?(${NOMBRE_DO})`,
+  `(?:^|[^\\p{L}])(?:D\\.?\\s?O\\.?\\s?Ca\\.?|DOCa|D\\.?\\s?O\\.?\\s?C\\.?(?=\\s)|D\\.?\\s?O\\.?\\s?P\\.?(?!\\p{L})|D\\.\\s?O\\.?|DO(?=\\s[A-ZÁÉÍÓÚ])|Denominaci[óo]n\\s+de\\s+Origen(?:\\s+Calificada|\\s+Protegida)?|Vino\\s+de\\s+Pago|D\\.?O\\.?\\s?Pago)\\s*:?\\s*[«"“]?(?:de\\s+)?(${NOMBRE_DO})`,
   "gu",
 );
 const RE_IGP = new RegExp(

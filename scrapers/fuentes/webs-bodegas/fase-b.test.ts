@@ -7,7 +7,7 @@ import { decidirDenominacion, denominacionesDeSemillas, detectarDenominacion, Re
 import { descripcionServicio, extraerDetalle } from "./enoturismo.ts";
 import { candidataPorEmail } from "./entrada.ts";
 import { camposVino_, entradasOferta, sinNulos } from "./guardar.ts";
-import { esNombreDeVino as esVino, nombreVino } from "./extraer.ts";
+import { esNombreDeVino as esVino, extraerVariedades, nombreVino } from "./extraer.ts";
 import { idiomaDeTexto, limpiarTitulo } from "./html.ts";
 import { esNombreDeVino, extraerServicio } from "./extraer.ts";
 import { cargar } from "./html.ts";
@@ -38,6 +38,20 @@ describe("denominación por vino", () => {
     const d = detectarDenominacion({ titulo, texto, categorias, url }, resolutor);
     expect(d?.denominacion?.slug).toBe(slug);
     expect(d?.origen).toBe(origen);
+  });
+
+  it("uvas del Penedès y de Jerez: Xarel·lo, Malvasía de Sitges, Garnatxa, Palomino Fino", () => {
+    expect(extraerVariedades("XAREL·LO 100%")).toEqual([{ nombre: "Xarello", porcentaje: 100 }]);
+    expect(extraerVariedades("Malvasía de Sitges 100%").map((v) => v.nombre)).toEqual(["Malvasía Aromática"]);
+    expect(extraerVariedades("Garnatxa negra 60%, Samsó 40%").map((v) => v.nombre)).toEqual(["Garnacha Tinta", "Mazuela"]);
+    expect(extraerVariedades("uvas Palomino Fino de albariza").map((v) => v.nombre)).toEqual(["Palomino Fino"]);
+  });
+
+  it("D.O. con tilde abierta: «DO PENEDÈS», «D.O. Empordà», «DO Conca de Barberà» no se cortan en la vocal", () => {
+    const d = (texto: string) => detectarDenominacion({ titulo: "De Llevant", texto, url: "https://x.es/x" }, resolutor)?.denominacion?.slug;
+    expect(d("DE LLEVANT\nDO PENEDÈS\nOrgánico · 2025")).toBe("penedes");
+    expect(d("Vino blanco D.O. Empordà, criado sobre lías")).toBe("emporda");
+    expect(d("Tinto DO Conca de Barberà")).toBe("conca-de-barbera");
   });
 
   it("«Denominación de Origen: DOCa Rioja» (sin cruzar de línea), «I.G.P.: Vino de la Tierra de Castilla» y «Vino de España»", () => {
