@@ -128,7 +128,7 @@ npm run typecheck
 
 ### Panel de admin
 
-`/[lang]/admin`: invitaciones (con el enlace de registro para enviar a mano, `/registro?email=…`), usuarios y roles, y CRUD de bodegas, vinos, añadas, D.O. y uvas.
+`/[lang]/admin`: invitaciones (se envía un correo con los pasos y el enlace de registro `/registro?email=…` si hay SMTP configurado; si no, el enlace se copia a mano), usuarios y roles, y CRUD de bodegas, vinos, añadas, D.O. y uvas.
 
 - Cada Server Action vuelve a llamar a `requireAdmin()` y usa el cliente de sesión (RLS de admin), nunca la *service role key*. Helpers en `src/lib/admin/server.ts`; validación pura en `src/lib/admin/validation.ts`.
 - En la BD (`20261109100000_admin.sql`): el trigger `proteger_ultimo_admin` impide quedarse sin admins (cambio de rol o borrado del usuario), `admin_listar_usuarios()` añade el email y el último acceso, y `admin_guardar_denominaciones_bodega()` / `admin_guardar_variedades_anada()` guardan esas relaciones en una transacción.

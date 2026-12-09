@@ -43,6 +43,7 @@ export type AdminErrorKey =
   | "confirmRequired"
   | "inUse"
   | "pendingInvite"
+  | "emailFailed"
   | "lastAdmin"
   | "notFound"
   | "sameEntity"

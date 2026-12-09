@@ -22,7 +22,7 @@ const admin = {
   home: {
     intro: "Manage who gets in and fix the catalogue.",
     sections: {
-      invitaciones: "Create invitations and copy the sign-up link.",
+      invitaciones: "Create invitations and email the sign-up link.",
       usuarios: "See who has an account and change roles.",
       bodegas: "Details, contact and appellations of each winery.",
       vinos: "Wines, their vintages and grape blend.",
@@ -90,6 +90,7 @@ const admin = {
     confirmRequired: "Tick the box to confirm.",
     inUse: "It's in use and can't be deleted.",
     pendingInvite: "That email already has a pending invitation.",
+    emailFailed: "The invitation was created, but the email could not be sent. Copy the link and send it yourself, or try resending it.",
     lastAdmin: "There must be at least one admin left.",
     notFound: "It doesn't exist or was already deleted.",
     checkFields: "Check the highlighted fields.",
@@ -200,10 +201,15 @@ const admin = {
   invitaciones: {
     title: "Invitations",
     intro:
-      "Sign-up is invitation-only. No email is sent: copy the link and send it to the invitee yourself.",
+      "Sign-up is invitation-only. When you create one, the invitee gets an email with the steps and the sign-up link. The link also stays here in case you want to send it yourself.",
+    introSinCorreo:
+      "Sign-up is invitation-only. Email sending is not set up: copy the link and send it to the invitee yourself.",
     newTitle: "New invitation",
     create: "Create invitation",
     created: "Invitation created. Copy the link and send it.",
+    sent: "Invitation created and email sent.",
+    resent: "Invitation email resent.",
+    resend: "Resend email",
     revoked: "Invitation revoked.",
     listTitle: "All invitations",
     empty: "No invitations yet.",
