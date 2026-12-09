@@ -39,11 +39,12 @@ const MAGENTO: ConfigTienda = {
 };
 
 describe("configuración", () => {
-  it("Vinatis, Vinorea y Vinissimus, con ritmo ≥ 10 s y tope por ejecución", () => {
+  it("Vinatis, Vinorea, Vinissimus e Ideavinos, con ritmo ≥ 10 s y tope por ejecución", () => {
     expect(Object.keys(SCRAPERS_TIENDAS)).toEqual(["tienda-vinatis", "tienda-vinorea", "tienda-vinissimus", "tienda-ideavinos"]);
     for (const t of [VINATIS, VINOREA, VINISSIMUS, IDEAVINOS]) {
       expect(t.pausaMs.minMs).toBeGreaterThanOrEqual(10_000);
-      expect(t.maxPeticiones).toBeLessThanOrEqual(700);
+      // Tope que cabe en el timeout del workflow (Ideavinos: 1000 × ~12 s ≈ 3,3 h de 4 h).
+      expect(t.maxPeticiones).toBeLessThanOrEqual(1000);
     }
     expect(VINATIS.maxPeticiones).toBe(60);
   });
