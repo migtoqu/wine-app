@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
 import { CopyField } from "@/components/admin/copy-field";
 import { EntityForm } from "@/components/admin/entity-form";
 import { enumOptions, formLabels } from "@/components/admin/labels";
 import { AdminHeader, Flash, Section } from "@/components/admin/parts";
 import { Badge, Button, type BadgeTone } from "@/components/ui";
-import { localePath, type Locale } from "@/i18n/config";
 import { formatDate } from "@/i18n/format";
 import { getDictionary, getLocale } from "@/i18n/server";
 import {
@@ -14,8 +12,11 @@ import {
   ROLES,
   type EstadoInvitacion,
 } from "@/lib/admin/validation";
+import { registroUrl } from "@/lib/email/invitacion";
+import { appOrigin } from "@/lib/email/origin";
+import { emailConfigurado } from "@/lib/email/send";
 import { createClient } from "@/lib/supabase/server";
-import { crearInvitacion, revocarInvitacion } from "./actions";
+import { crearInvitacion, reenviarInvitacion, revocarInvitacion } from "./actions";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { admin } = await getDictionary();
@@ -27,19 +28,6 @@ const TONO: Record<EstadoInvitacion, BadgeTone> = {
   usada: "success",
   caducada: "warning",
 };
-
-// Origen de la petición para el enlace de registro (no hay SMTP propio: el
-// admin lo copia y lo envía a mano).
-async function requestOrigin(): Promise<string> {
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  return `${proto}://${host}`;
-}
-
-function registroUrl(origin: string, lang: Locale, email: string) {
-  return `${origin}${localePath(lang, "/registro")}?${new URLSearchParams({ email })}`;
-}
 
 export default async function InvitacionesPage({ searchParams }: PageProps<"/[lang]/admin/invitaciones">) {
   const lang = await getLocale();
@@ -55,21 +43,22 @@ export default async function InvitacionesPage({ searchParams }: PageProps<"/[la
       .select("id, email, rol, caduca, usada_en, created_at")
       .order("created_at", { ascending: false })
       .limit(500),
-    requestOrigin(),
+    appOrigin(),
   ]);
   if (dbError) throw new Error(dbError.message);
   const now = new Date();
   const date = (d: string) => formatDate(lang, d, { dateStyle: "medium" });
+  const conCorreo = emailConfigurado();
 
   return (
     <>
       <AdminHeader title={t.title}>
-        <p className="max-w-prose text-muted">{t.intro}</p>
+        <p className="max-w-prose text-muted">{conCorreo ? t.intro : t.introSinCorreo}</p>
       </AdminHeader>
       <Flash
         ok={ok}
         error={error}
-        messages={{ creada: t.created, revocada: t.revoked }}
+        messages={{ creada: t.created, enviada: t.sent, reenviada: t.resent, revocada: t.revoked }}
         errors={admin.errors}
       />
 
@@ -131,6 +120,15 @@ export default async function InvitacionesPage({ searchParams }: PageProps<"/[la
                       copyLabel={t.copy}
                       copiedLabel={t.copied}
                     />
+                  )}
+                  {estado === "pendiente" && conCorreo && (
+                    <form action={reenviarInvitacion}>
+                      <input type="hidden" name="lang" value={lang} />
+                      <input type="hidden" name="id" value={inv.id} />
+                      <Button type="submit" size="sm" variant="secondary">
+                        {t.resend}
+                      </Button>
+                    </form>
                   )}
                   {estado === "caducada" && <p className="text-sm text-muted">{t.renewHint}</p>}
                   {estado !== "usada" && (

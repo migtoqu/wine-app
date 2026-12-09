@@ -23,7 +23,7 @@ const admin = {
   home: {
     intro: "Gestiona quién entra y corrige el catálogo.",
     sections: {
-      invitaciones: "Crea invitaciones y copia el enlace de registro.",
+      invitaciones: "Crea invitaciones y envía el correo con el enlace de registro.",
       usuarios: "Consulta quién tiene cuenta y cambia roles.",
       bodegas: "Datos, contacto y denominaciones de cada bodega.",
       vinos: "Vinos, sus añadas y la composición de uvas.",
@@ -92,6 +92,7 @@ const admin = {
     confirmRequired: "Marca la casilla para confirmar.",
     inUse: "Está en uso y no se puede borrar.",
     pendingInvite: "Ese email ya tiene una invitación pendiente.",
+    emailFailed: "La invitación está creada, pero no se ha podido enviar el correo. Copia el enlace y envíaselo tú, o prueba a reenviarlo.",
     lastAdmin: "Tiene que quedar al menos un admin.",
     notFound: "No existe o ya se borró.",
     checkFields: "Revisa los campos marcados.",
@@ -202,10 +203,15 @@ const admin = {
   invitaciones: {
     title: "Invitaciones",
     intro:
-      "El registro es solo por invitación. No se envía ningún email: copia el enlace y mándaselo tú a la persona invitada.",
+      "El registro es solo por invitación. Al crearla, la persona invitada recibe un correo con los pasos y el enlace de registro. El enlace también queda aquí por si quieres mandarlo tú.",
+    introSinCorreo:
+      "El registro es solo por invitación. El envío de correo no está configurado: copia el enlace y mándaselo tú a la persona invitada.",
     newTitle: "Nueva invitación",
     create: "Crear invitación",
     created: "Invitación creada. Copia el enlace y envíaselo.",
+    sent: "Invitación creada y correo enviado.",
+    resent: "Correo de invitación reenviado.",
+    resend: "Reenviar correo",
     revoked: "Invitación revocada.",
     listTitle: "Todas las invitaciones",
     empty: "Todavía no hay invitaciones.",
