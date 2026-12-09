@@ -23,7 +23,7 @@ const admin = {
     intro: "Manage who gets in and fix the catalogue.",
     sections: {
       invitaciones: "Create invitations and email the sign-up link.",
-      usuarios: "See who has an account and change roles.",
+      usuarios: "See who has an account, change roles and revoke accounts.",
       bodegas: "Details, contact and appellations of each winery.",
       vinos: "Wines, their vintages and grape blend.",
       denominaciones: "Appellations of origin (D.O.).",
@@ -92,6 +92,8 @@ const admin = {
     pendingInvite: "That email already has a pending invitation.",
     emailFailed: "The invitation was created, but the email could not be sent. Copy the link and send it yourself, or try resending it.",
     lastAdmin: "There must be at least one admin left.",
+    protectedAccount: "This account is protected: it can't be revoked or lose admin.",
+    ownAccount: "You can't revoke your own account here: delete it from Settings.",
     notFound: "It doesn't exist or was already deleted.",
     checkFields: "Check the highlighted fields.",
     sameEntity: "Source and target must be different records.",
@@ -238,6 +240,12 @@ const admin = {
     hacerAdmin: "Make admin",
     quitarAdmin: "Remove admin",
     roleChanged: "Role updated.",
+    protegida: "Protected",
+    revocar: "Revoke account",
+    revocarIntro:
+      "Deletes the account and everything in it (favourites, notes, cellar with photos, tastings). It can't be undone; to come back they'll need a new invitation.",
+    revocarConfirm: "Yes, delete this account for good",
+    revocada: "Account revoked.",
   },
   bodegas: {
     title: "Wineries",

@@ -1100,6 +1100,7 @@ const es = {
       errors: {
         confirm: "Escribe BORRAR, en mayúsculas, para confirmar.",
         lastAdmin: "Eres el único administrador: nombra antes a otro admin en /admin/usuarios.",
+        protegida: "Esta cuenta es intocable y no se puede borrar.",
         generic: "No se ha podido borrar la cuenta. Inténtalo de nuevo.",
       },
     },

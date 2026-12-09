@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { confirmaBorrado } from "./cuenta";
 import { CAVA_FOTOS_BUCKET } from "./queries";
 
-export type BorrarCuentaState = { status: "idle" | "error"; error?: "confirm" | "lastAdmin" | "generic" };
+export type BorrarCuentaState = { status: "idle" | "error"; error?: "confirm" | "lastAdmin" | "protegida" | "generic" };
 
 function toLocale(value: unknown): Locale {
   return typeof value === "string" && hasLocale(value) ? value : defaultLocale;
@@ -24,7 +24,8 @@ export async function borrarMiCuenta(_prev: BorrarCuentaState, form: FormData): 
   const supabase = await createClient();
 
   // Antes que nada, que no sea el último admin (si no, se borrarían las fotos y fallaría después).
-  const { data: perfil } = await supabase.from("perfiles").select("rol").eq("id", user.id).maybeSingle();
+  const { data: perfil } = await supabase.from("perfiles").select("rol, protegida").eq("id", user.id).maybeSingle();
+  if (perfil?.protegida) return { status: "error", error: "protegida" };
   if (perfil?.rol === "admin") {
     const { count } = await supabase.from("perfiles").select("id", { count: "exact", head: true }).eq("rol", "admin");
     // Los admins ven todos los perfiles; si la RLS no los dejara ver, la SQL lo vuelve a comprobar.
