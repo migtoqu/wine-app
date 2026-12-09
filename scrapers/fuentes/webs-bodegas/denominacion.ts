@@ -190,15 +190,25 @@ export function detectarDenominacion(
 export type DecisionDo =
   | { estado: "asignada"; denominacion: Denominacion; deteccion: DeteccionDo }
   | { estado: "sin_do"; deteccion: DeteccionDo | null }
-  | { estado: "revision"; motivo: "do_desconocida" | "do_ambigua" | "otra_do"; deteccion: DeteccionDo | null };
+  | { estado: "revision"; motivo: "do_desconocida" | "do_ambigua" | "otra_do" | "reventa_sin_pista"; deteccion: DeteccionDo | null };
 
 /**
  * Decide la D.O. del vino con lo detectado y las D.O. de su bodega. Un vino de una D.O. que la bodega
  * no tiene puede ser suyo (grupos con bodegas en varias D.O.) o reventa de otra bodega en su tienda:
  * solo se asigna si el nombre del vino lleva la marca de la bodega (`marca`, clave del nombre de la
  * bodega); si no, va a revisión.
+ *
+ * La D.O. es del vino, no de la bodega: heredar la de la bodega cuando la ficha no dice nada solo vale
+ * si la web vende únicamente lo suyo. En una tienda multimarca (`multimarca`: ya vende vinos de otras
+ * D.O. sin su marca, como Baigorri con los albariños de Granbazán) un vino sin pista y sin la marca de
+ * la bodega no hereda nada: va a revisión.
  */
-export function decidirDenominacion(deteccion: DeteccionDo | null, dosBodega: Denominacion[], marca?: { vino: string; bodega: string }): DecisionDo {
+export function decidirDenominacion(
+  deteccion: DeteccionDo | null,
+  dosBodega: Denominacion[],
+  marca?: { vino: string; bodega: string },
+  opciones: { multimarca?: boolean } = {},
+): DecisionDo {
   if (deteccion?.denominacion) {
     const propia = dosBodega.length === 0 || dosBodega.some((d) => d.slug === deteccion.denominacion!.slug);
     if (!propia && marca && !llevaMarca(marca.vino, marca.bodega)) return { estado: "revision", motivo: "otra_do", deteccion };
@@ -207,6 +217,7 @@ export function decidirDenominacion(deteccion: DeteccionDo | null, dosBodega: De
   if (deteccion && deteccion.clase === "dop") return { estado: "revision", motivo: "do_desconocida", deteccion };
   // IGP fuera de la tabla o «Vino de España»: vino sin D.O., con el texto en los hechos.
   if (deteccion) return { estado: "sin_do", deteccion };
+  if (opciones.multimarca && (!marca || !llevaMarca(marca.vino, marca.bodega))) return { estado: "revision", motivo: "reventa_sin_pista", deteccion: null };
   if (dosBodega.length === 1) {
     const d = dosBodega[0]!;
     return { estado: "asignada", denominacion: d, deteccion: { denominacion: d, texto: null, origen: "bodega", clase: d.tipo === "igp" ? "igp" : "dop" } };

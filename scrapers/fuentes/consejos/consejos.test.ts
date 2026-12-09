@@ -31,6 +31,7 @@ import * as penedes from "./penedes.ts";
 import * as priorat from "./priorat.ts";
 import * as riberaGuadiana from "./ribera-guadiana.ts";
 import * as ribeiro from "./ribeiro.ts";
+import * as riasBaixas from "./rias-baixas.ts";
 import * as ribeiraSacra from "./ribeira-sacra.ts";
 import * as rueda from "./rueda.ts";
 import * as somontano from "./somontano.ts";
@@ -308,10 +309,10 @@ describe("núcleo común", () => {
     expect(() => fichaDesdeListado({ url: "u", datos: { nombre: "X" } })).toThrow(/incompleta/);
   });
 
-  it("todas las definiciones: slug cr-*, D.O. y robots", () => {
-    expect(Object.keys(CONSEJOS)).toEqual(["consejo-toro", "consejo-cigales", "consejo-bierzo", "consejo-priorat", "consejo-rueda", "consejo-penedes", "consejo-jerez", "consejo-ribeiro", "consejo-cava", "consejo-la-mancha", "consejo-jumilla", "consejo-somontano", "consejo-emporda", "consejo-ribera-guadiana", "consejo-calatayud", "consejo-alicante", "consejo-costers-segre", "consejo-monterrei", "consejo-bullas", "consejo-arlanza", "consejo-leon", "consejo-yecla", "consejo-binissalem", "consejo-carinena", "consejo-montsant", "consejo-montilla-moriles", "consejo-ribeira-sacra"]);
+  it("todas las definiciones: slug cr-* (o ruta-vino-* si el consejo no es rastreable), D.O. y robots", () => {
+    expect(Object.keys(CONSEJOS)).toEqual(["consejo-toro", "consejo-cigales", "consejo-bierzo", "consejo-priorat", "consejo-rueda", "consejo-penedes", "consejo-jerez", "consejo-ribeiro", "consejo-cava", "consejo-la-mancha", "consejo-jumilla", "consejo-somontano", "consejo-emporda", "consejo-ribera-guadiana", "consejo-calatayud", "consejo-alicante", "consejo-costers-segre", "consejo-monterrei", "consejo-bullas", "consejo-arlanza", "consejo-leon", "consejo-yecla", "consejo-binissalem", "consejo-carinena", "consejo-montsant", "consejo-montilla-moriles", "consejo-ribeira-sacra", "consejo-rias-baixas"]);
     for (const def of Object.values(CONSEJOS)) {
-      expect(def.slug).toMatch(/^cr-[a-z]+(?:-[a-z]+)*$/);
+      expect(def.slug).toMatch(/^(?:cr|ruta-vino)-[a-z]+(?:-[a-z]+)*$/);
       expect(def.denominacion.slug).toMatch(/^[a-z]+(?:-[a-z]+)*$/);
       expect(def.urlsRobots.length).toBeGreaterThan(0);
     }
@@ -958,5 +959,21 @@ describe("Ribeira Sacra: CSV del consejo", () => {
   it("normaliza con provincia de Galicia", () => {
     const f = fichaDesdeListado(por("Dominio do Bibei S.L."));
     expect(normalizarBodega(f, ribeiraSacra.consejoRibeiraSacra).campos).toMatchObject({ provincia: "Ourense", comunidad: "Galicia" });
+  });
+});
+
+describe("D.O. Rías Baixas (Ruta do Viño Rías Baixas)", () => {
+  const concellos = new Map([["vilanova-de-arousa", "Vilanova de Arousa"], ["o-rosal", "O Rosal"], ["meano", "Meaño"]]);
+  const entradas = riasBaixas.parsearSocios(JSON.parse(fixture("rias-baixas-socios.json")), concellos);
+  it("solo los socios de tipo bodega, con su concello y subzona de la taxonomía", () => {
+    expect(entradas.map((e) => e.datos.nombre)).toEqual(["Paco & Lola Adega E Viñedos", "Bodegas Terras Gauda", "Bodegas Granbazan"]);
+    expect(entradas.find((e) => e.datos.nombre === "Bodegas Terras Gauda")?.datos).toMatchObject({ id_externo: "id:1404", municipio: "O Rosal", extra: { subzona: "o-rosal" } });
+  });
+  it("ficha: dirección, CP, teléfono, web y email de la bodega (no el de la Ruta)", () => {
+    const f = riasBaixas.parsearFicha(fixture("rias-baixas-granbazan.html"), entradas.find((e) => e.url.includes("granbazan"))!);
+    expect(f).toMatchObject({
+      nombre: "Bodegas Granbazan", direccion: "Lugar de tremoedo,46", codigo_postal: "36328", municipio: "Vilanova de Arousa",
+      telefono: "986 555 562", web: "https://www.bodegasgranbazan.com/", email: "enoturismo@agrodebazan.com", enoturismo: true,
+    });
   });
 });

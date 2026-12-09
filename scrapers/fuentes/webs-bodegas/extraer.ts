@@ -220,7 +220,7 @@ export interface VinoWeb {
 }
 
 /** Productos de tienda que no son un vino. */
-const NO_VINO = /\b(estuches?|cajas?|lotes?|packs?|regalos?|tarjetas?|bonos?|cheques?|copas?|sacacorchos|camisetas?|libros?|aceites?|vermut|vermouth|gin|ginebra|orujo|aguardiente|licor(es)?|mosto|vinagre|miel|gorras?|delantal|bolsas?|abridor|decantador|suscripci[oó]n|club|entradas?|visitas?|catas?|experiencias?|cursos?|eventos?|box|bottles|botellas|selecci[oó]n de|surtido|degustaci[oó]n|tour|reserva tu|pedido|quesos?|garbanzos|legumbres|cofres?|jam[oó]n|conservas|chocolates?|embutidos?|visit|tasting|shop|online|wines|tours?|antigoteo|abrebotellas|enfriador|cubitera|tarjeta regalo|gift|jab[oó]n|cosm[eé]tica|cremas?|vinoterapia|aove|mayor de edad|age verification|bienvenid[oa]s?)\b|\d\s*\+\s*\d|\bx\s?\d+\b/i;
+const NO_VINO = /\b(estuches?|cajas?|lotes?|packs?|regalos?|tarjetas?|bonos?|cheques?|copas?|sacacorchos|camisetas?|libros?|aceites?|vermut|vermouth|gin|ginebra|orujo|aguardiente|licor(es)?|mosto|vinagre|miel|gorras?|delantal|bolsas?|abridor|decantador|suscripci[oó]n|club|entradas?|visitas?|catas?|experiencias?|cursos?|eventos?|box|bottles|botellas|selecci[oó]n de|surtido|degustaci[oó]n|tour|reserva tu|pedido|quesos?|garbanzos|legumbres|cofres?|jam[oó]n|conservas|chocolates?|embutidos?|visit|tasting|shop|online|wines|tours?|antigoteo|abrebotellas|enfriador|cubitera|tarjeta regalo|gift|jab[oó]n|cosm[eé]tica|cremas?|vinoterapia|aove|mayor de edad|age verification|bienvenid[oa]s?|cervezas?|beer|lager|gafas|sangr[ií]as?|tinto de verano|gl[üu]hwein|spa|tap[oó]n(?:es)?|proveedor(?:es)?|empresas|c[oó]cteles|cocktails?|spritz|sidras?)\b|\bverm[uú]s?(?=$|[^a-záéíóúñ])|\d\s*\+\s*\d|\bx\s?\d+\b/i;
 /** Productos que son experiencias de enoturismo (van a servicios). */
 export const ES_SERVICIO = /\b(visitas?|catas?|experiencias?|entradas?|tour|enoturismo|cursos?|talleres?|eventos?)\b/i;
 
@@ -245,8 +245,16 @@ export function esTitularEditorial(titulo: string): boolean {
   return t.split(/\s+/).filter((w) => /\p{L}{2}/u.test(w)).length >= 12;
 }
 
+/**
+ * Páginas de catálogo, artículos y gamas que algunas webs publican como si fueran un producto
+ * («La elaboración del vino», «Coupages», «Tintos Españoles», «18 Meses de Barrica», «16.40€»,
+ * «B O D E G A …»). El nombre entero tiene que ser eso: «Coupage Tinto Roble Perdiz» sí es un vino.
+ */
+const PAGINA_NO_VINO = /^(?:(?:la\s+)?elaboraci[oó]n(?:\s+(?:del?|vino)\b.*)?|(?:el\s+)?origen\s+del\s+vino|ruta\s+del\s+vino\b.*|marcas\s+de\s+vinos?\b.*|(?:tintos|blancos|rosados|vinos)\s+espa[ñn]oles|tinto\s+de\s+calidad|coupages|varietales|econ[oó]micos|brut|frizzante|los\s+vinos|nuestros\s+vinos|productos(?:\s+presentados)?|proyectos(?:\s+destacados)?|ediciones\s+limitadas|largos\s+envejecimientos|selecci[oó]n\s+top\s+ventas|gran\s+vino\s+de\s+rueda|blancos\s+con\s+car[aá]cter|sobremesa\s+en\s+tinto|a[ñn]adas?\s+antiguas?\b.*|a[ñn]adas\s+excepcionales\b.*|tres\s+denominaciones\b.*|\d+\s+meses(?:\s+de\s+barrica)?|\d+(?:[.,]\d+)?\s*€|(?:\p{L}\s){3,}\p{L})$/iu;
+
 export function esNombreDeVino(nombre: string): boolean {
   if (EXTRANJERO.test(nombre) || EXTRANJERO_DO.test(nombre)) return false;
+  if (PAGINA_NO_VINO.test(limpiarEspacios(nombre))) return false;
   // Sin «\b» al final: en «Barón» la «ó» cuenta como frontera y «\bbar\b» casaría.
   if (/(?:^|[\s(«"'])(?:tienda|blog|magazine|destilados?|wine\s+bar|bar|restaurante)(?=$|[\s,.:;)»"'])/i.test(nombre)) return false;
   // Categorías y páginas de D.O.: «Tintos de Rioja», «vino de Toro», «del Priorat».
