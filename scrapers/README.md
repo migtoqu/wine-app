@@ -9,7 +9,7 @@ Llenan el catálogo con datos factuales de las fuentes del MVP (ver [`docs/SOURC
 | `vinopremier` | `vinopremier` | `vinos`, `anadas`, `anada_variedades`, `imagenes`, `codigos_ean`, `registros_fuente` | `scrape-vinopremier.yml` (manual (cron desactivado hasta que la web responda)) |
 | `tienda-vinatis` | `vinatis` | ídem + `ofertas` | `scrape-tienda-vinatis.yml` (viernes 02:13 UTC) |
 | `tienda-vinorea` | `vinorea` | ídem + `ofertas` | `scrape-tienda-vinorea.yml` (domingo 03:13 UTC) |
-| `tienda-vinissimus` | `vinissimus` | ídem + `ofertas` | `scrape-tienda-vinissimus.yml` (sábado 05:13 UTC, ~30 min) |
+| `tienda-vinissimus` | `vinissimus` | ídem + `ofertas` | `scrape-tienda-vinissimus.yml` (sábado 05:13 UTC, ~1,5 h) |
 | `tienda-ideavinos` | `ideavinos` | ídem + `ofertas` | `scrape-tienda-ideavinos.yml` (martes 01:13 UTC, ~3 h) |
 | `ruta-ribera` | `ruta-vino-ribera` | `servicios_bodega`, contacto/fundación de `bodegas` existentes, `registros_fuente` | `scrape-ruta-ribera.yml` (viernes 04:27 UTC) |
 | `rioja` | `cr-rioja` | `bodegas`, `bodega_denominaciones`, `vinos`, `anadas`, `anada_variedades`, `servicios_bodega`, `registros_fuente` | `scrape-rioja.yml` (martes 03:47 UTC, ~90 min) |
