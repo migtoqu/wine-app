@@ -1169,9 +1169,13 @@ function urlImagen(src: string, base: string, alt: string | undefined): { url: s
 }
 
 /** ¿Es una ficha de vino según el adaptador del sitio? */
-/** Texto para detectar la D.O., con la que da el adaptador delante (la ficha no trae la sigla). */
+/**
+ * Texto para detectar la D.O. La que da el adaptador (leída de su sitio en la ficha) manda: el resto
+ * del texto (la zona, la historia) nombra otras con más frecuencia («Valdepeñas» frente a la «Castilla»
+ * de su descripción) y ganaría por repetición.
+ */
 function conDoFicha(texto: string, doFicha: string | undefined): string {
-  return doFicha ? `${doFicha}\n${texto}` : texto;
+  return doFicha ? doFicha : texto;
 }
 
 function esFichaAdaptador(ad: AdaptadorSitio | null, url: string): boolean {

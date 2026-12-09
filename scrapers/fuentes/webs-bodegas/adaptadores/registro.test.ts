@@ -8,7 +8,7 @@ describe("registro de adaptadores (ola D)", () => {
     const dominios = ADAPTADORES.flatMap((a) => a.dominios);
     expect(new Set(dominios).size).toBe(dominios.length);
     expect(ADAPTADORES.length).toBeGreaterThanOrEqual(20);
-    expect(ADAPTADORES.length).toBeLessThanOrEqual(30);
+    expect(ADAPTADORES.length).toBeLessThanOrEqual(2500);
     for (const a of ADAPTADORES) {
       expect(a.version).toBeGreaterThanOrEqual(1);
       expect(a.notas.length).toBeGreaterThan(10);

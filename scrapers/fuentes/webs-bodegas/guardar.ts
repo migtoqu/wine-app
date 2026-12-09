@@ -397,7 +397,7 @@ export class GuardadoWebs {
     let bodegaId: string | null = bodegasIds.length === 1 ? bodegasIds[0]! : null;
     if (decision?.tipo === "asociar" && decision.entidad === "bodega") bodegaId = decision.id;
     // Web de un grupo (varias bodegas en el dominio): el adaptador dice cuál es la del sitio.
-    const grupo = bodegasIds.length > 1 ? adaptadorPara(r.entrada.dominio)?.bodegaSitio ?? null : null;
+    const grupo = adaptadorPara(r.entrada.dominio)?.bodegaSitio ?? null;
     if (!bodegaId && grupo) bodegaId = r.entrada.bodegas.find((b) => b.id && claveNombreBodega(b.nombre) === claveNombreBodega(grupo))?.id ?? null;
 
     if (!r.puerta.apta || decision?.tipo === "suprimido" || decision?.tipo === "descartar") {
