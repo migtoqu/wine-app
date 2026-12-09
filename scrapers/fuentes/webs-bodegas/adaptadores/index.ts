@@ -10,6 +10,7 @@ import bodegamartinezyebra from "./bodegamartinezyebra.es.ts";
 import bodegasLozano from "./bodegas-lozano.com.ts";
 import bodegasanmiguelsc from "./bodegasanmiguelsc.es.ts";
 import bodegasbastida from "./bodegasbastida.com.ts";
+import bodegashidalgolagitana from "./bodegashidalgolagitana.com.ts";
 import bodegascampillo from "./bodegascampillo.com.ts";
 import bodegasdiezgomez from "./bodegasdiezgomez.com.ts";
 import bodegasfaustino from "./bodegasfaustino.com.ts";
@@ -31,7 +32,7 @@ import virtuswine from "./virtuswine.com.ts";
 import type { AdaptadorSitio } from "./tipos.ts";
 
 export const ADAPTADORES: AdaptadorSitio[] = [
-  ajv, alceno, alegrevalganon, arrocal, bodegacigales, bodegamartinezyebra, bodegasLozano, bodegasanmiguelsc, bodegasbastida, bodegascampillo, bodegasdiezgomez, bodegasfaustino, bodegasmazuela, bodegasgarciadeolano, dominiodecair, dominiolubiano, luiscanas, milenico, obac, pagodecirsus, ribasdelcua, senoriodelibano, sierracantabria, sinforianobodegas, tomaspostigo, vinazorzalwines, virtuswine,
+  ajv, alceno, alegrevalganon, arrocal, bodegacigales, bodegamartinezyebra, bodegasLozano, bodegasanmiguelsc, bodegasbastida, bodegascampillo, bodegashidalgolagitana, bodegasdiezgomez, bodegasfaustino, bodegasmazuela, bodegasgarciadeolano, dominiodecair, dominiolubiano, luiscanas, milenico, obac, pagodecirsus, ribasdelcua, senoriodelibano, sierracantabria, sinforianobodegas, tomaspostigo, vinazorzalwines, virtuswine,
 ];
 
 const porDominio = new Map(ADAPTADORES.flatMap((a) => a.dominios.map((d) => [d, a] as const)));
