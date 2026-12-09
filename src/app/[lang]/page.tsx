@@ -67,6 +67,36 @@ export default async function Home() {
         </Container>
       </section>
 
+      {/* Tutorial en vídeo (video/tutorial/), visible sin sesión. preload="none": no se descarga
+          hasta que se pulsa; el póster reserva el hueco. Los subtítulos ya van en la imagen: la
+          pista VTT queda disponible pero apagada para no duplicarlos. */}
+      <section aria-labelledby="video-title" className="border-b border-border bg-surface">
+        <Container className="grid items-center gap-10 py-16 sm:py-24 md:grid-cols-[1fr_auto] md:gap-16">
+          <div className="flex max-w-xl flex-col gap-5">
+            <p className="eyebrow text-primary">{landing.video.eyebrow}</p>
+            <h2 id="video-title" className="text-4xl sm:text-5xl">
+              {landing.video.title}
+            </h2>
+            <span aria-hidden className="h-px w-16 bg-gold" />
+            <p className="text-lg leading-relaxed text-muted">{landing.video.text}</p>
+            <p className="text-sm text-muted">{landing.video.note}</p>
+          </div>
+          <video
+            controls
+            playsInline
+            preload="none"
+            poster="/video/tutorial.jpg"
+            width={720}
+            height={1280}
+            aria-label={landing.video.label}
+            className="mx-auto aspect-[9/16] w-full max-w-[22rem] border border-border bg-[#14100e] shadow-[0_24px_60px_rgb(20_16_14/0.25)]"
+          >
+            <source src="/video/tutorial.mp4" type="video/mp4" />
+            <track kind="subtitles" src="/video/tutorial.vtt" srcLang="es" label={landing.video.captions} />
+          </video>
+        </Container>
+      </section>
+
       <Container className="flex flex-col gap-10 py-16 sm:py-24">
         <div className="flex flex-col items-center gap-4 text-center">
           <span aria-hidden className="h-px w-16 bg-gold" />

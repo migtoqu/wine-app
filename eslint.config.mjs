@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Vídeos hechos con código: librerías copiadas (gsap.min.js) y datos generados.
+    "video/**/assets/**",
   ]),
 ]);
 

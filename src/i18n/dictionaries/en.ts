@@ -386,6 +386,14 @@ const en = {
     ctaSpace: "Go to my space",
     ctaExplore: "Browse the catalogue",
     featuresTitle: "What you'll be able to do",
+    video: {
+      eyebrow: "In one minute",
+      title: "Four days to find the wedding wine",
+      text: "Marta only had a blurry photo of the label. See how she found it with the app: the scanner, awards, where to buy, the winery visit and the list for her brother.",
+      label: "Video tutorial: how to use wine-app",
+      captions: "Spanish",
+      note: "Narrated in Spanish, with Spanish subtitles.",
+    },
     features: [
       {
         badge: "Wines",
