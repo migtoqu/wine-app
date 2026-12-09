@@ -4,18 +4,18 @@ import nodemailer from "nodemailer";
 // Envío de correo por SMTP (gratuito: p. ej. Gmail con contraseña de
 // aplicación, o el plan gratis de Brevo). Variables de entorno:
 //   SMTP_HOST, SMTP_PORT (465 por defecto), SMTP_USER, SMTP_PASS
-//   EMAIL_FROM (opcional; por defecto "wine-app <SMTP_USER>")
+// El remitente es "wine-app <SMTP_USER>" (remitente propio: pendiente del dominio).
 // Sin ellas no se envía nada y quien llama sigue sin correo.
 
 type Mensaje = { to: string; subject: string; text: string; html: string };
 
 function config() {
-  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, EMAIL_FROM } = process.env;
+  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS } = process.env;
   if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) return null;
   const port = Number(SMTP_PORT) || 465;
   return {
     transport: { host: SMTP_HOST, port, secure: port === 465, auth: { user: SMTP_USER, pass: SMTP_PASS } },
-    from: EMAIL_FROM || `wine-app <${SMTP_USER}>`,
+    from: `wine-app <${SMTP_USER}>`,
   };
 }
 
