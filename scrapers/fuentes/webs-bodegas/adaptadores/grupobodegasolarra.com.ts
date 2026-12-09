@@ -44,11 +44,12 @@ export function deTituloOlarra(titulo: string): { tipo?: ParcialVino["tipo"]; de
 
 const adaptador: AdaptadorSitio = {
   dominios: ["grupobodegasolarra.com"],
-  version: 1,
+  version: 2,
   modo: "completa",
   notas: "Cobertura 2026-12-09. Dominio compartido por Olarra y Ondarre: todo el sitio quedaba en revisión. Packs, clubes y ediciones con etiqueta de patrocinio, fuera.",
   rutas: {
     listados: ["/comprar-vino/", "/comprar-vino/page/2/", "/comprar-vino/page/3/", "/comprar-vino/page/4/"],
+    maxFichas: 100,
     patronFicha: /^https:\/\/www\.grupobodegasolarra\.com\/tienda\/[a-z0-9-]+\/[a-z0-9-]+\/?$/,
     excluir: /\/(?:en|fr|de)\/|\/tienda\/[a-z0-9-]+\/[a-z0-9-]*(?:pack|club|real-sociedad|frizzante|estuche)[a-z0-9-]*\/?$/,
   },
@@ -58,6 +59,11 @@ const adaptador: AdaptadorSitio = {
   marcas: [],
   extraerVino: (f) => {
     const p: ParcialVino = { bodega: bodegaOlarra(f.url), ...deTituloOlarra(f.$("title").first().text()) };
+    // Casa del Valle no lo dice en el título sino bajo el nombre: «Vinos de la Tierra de Castilla».
+    const texto = limpiarEspacios(f.$("body").text());
+    if (!p.denominacion && /vinos? de la tierra de castilla\b/i.test(texto)) p.denominacion = "Vino de la Tierra de Castilla";
+    // «Denominación de Origen: Vino Varietal» (Acantus): sin D.O.
+    if (!p.denominacion && /denominaci[oó]n de origen:\s*vino varietal/i.test(texto)) p.denominacion = "Vino de España";
     // Uvas y grado de sus secciones: el texto de la ficha lleva los premios y otros vinos de la marca.
     const uvas = seccion(f, /composici[oó]n varietal|variedad/i);
     // «Selección de Tempranillos y otras variedades (Garnacha, …)»: el plural no casa con el diccionario.

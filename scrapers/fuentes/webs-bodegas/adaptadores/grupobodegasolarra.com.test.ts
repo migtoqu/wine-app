@@ -27,6 +27,7 @@ describe("adaptador grupobodegasolarra.com (web del grupo)", () => {
     expect(a!.variedades.map((x) => x.nombre)).toEqual(["Tempranillo", "Garnacha Tinta", "Graciano", "Mazuela"]);
     expect(a!.denominacion?.denominacion?.slug).toBe("rioja");
     const c = r.vinos.find((x) => /Chardonnay/.test(x.nombre));
+    expect(c!.denominacion?.denominacion?.slug).toBe("castilla");
     expect(c).toMatchObject({ tipo: "blanco", bodega_marca: { estado: "otra", bodega: "Bodegas y viñedos Casa del Valle" } });
   });
 });
