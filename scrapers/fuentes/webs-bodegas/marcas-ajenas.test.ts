@@ -78,10 +78,11 @@ describe("páginas y productos que no son vinos", () => {
     "16.40€", "18 Meses de Barrica", "B O D E G A P U E N T E D E R U S", "Gafas de sol Taró", "Cerveza Artesana Cuatro Rayas Grape Lager",
     "Tapón para vino espumoso", "Spa Vinothérapie® Caudalie", "Carolina Sangría Premium", "Expresión Mojito Spritz", "Proveedor de vinos sin alcohol para empresas",
     "Productos presentados", "Proyectos destacados", "El Vermú Blanco", "Glühwein",
+    "La garnacha, la uva autóctona española", "Nuestros blancos", "Nuestros rosados", "Viticultura ecológica",
   ])("«%s» no es un vino", (n) => {
     expect(esNombreDeVino(n)).toBe(false);
   });
-  it.each(["Coupage Tinto Roble Perdiz", "Baigorri B70", "Granbazán Etiqueta Verde", "Brut Nature (+36m) – Etiqueta Negra", "Valdubón 9 Meses", "9 Meses", "14 Meses"])("«%s» sí", (n) => {
+  it.each(["Coupage Tinto Roble Perdiz", "Baigorri B70", "Granbazán Etiqueta Verde", "Brut Nature (+36m) – Etiqueta Negra", "Valdubón 9 Meses", "9 Meses", "14 Meses", "La Causa, Cinsault-País-Carignan"])("«%s» sí", (n) => {
     expect(esNombreDeVino(n)).toBe(true);
   });
 });

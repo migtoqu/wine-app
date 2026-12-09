@@ -11,7 +11,8 @@ import { TIPOS_DE_DO } from "../fuentes/webs-bodegas/denominacion.ts";
 import { IndiceMarcas } from "../fuentes/webs-bodegas/marcas-ajenas.ts";
 
 export interface DatosAuditoria {
-  bodegas: { id: string; nombre: string; municipio: string | null }[];
+  /** pais: ISO-2 («ES»); el catálogo extranjero (premios) no se audita: no comparte marcas con el español. */
+  bodegas: { id: string; nombre: string; municipio: string | null; pais?: string | null }[];
   vinos: { id: string; nombre: string; bodegaId: string; tipo: string; denominacion: string | null; fuente: string | null }[];
   /** Nombres de D.O. y variedades: palabras que no identifican a ninguna bodega. */
   comunes: string[];
@@ -29,15 +30,18 @@ export interface Hallazgo {
 const NOMBRE_GENERICO = /^(?:(?:vino|vi|tinto|blanco|rosado|rose|clarete|joven|roble|crianza|reserva|gran|seleccion|barrica|verdejo|tempranillo|garnacha|albarino|godello|brut|nature|cava|dulce|semidulce|seco|\d+|meses|de|del|la|el)\s*)+$/;
 
 export function auditar(d: DatosAuditoria): Hallazgo[] {
-  const bodega = new Map(d.bodegas.map((b) => [b.id, b]));
-  const municipios = d.bodegas.map((b) => b.municipio).filter((m): m is string => !!m);
+  const espanolas = d.bodegas.filter((b) => !b.pais || b.pais === "ES");
+  const bodega = new Map(espanolas.map((b) => [b.id, b]));
+  const vinos = d.vinos.filter((v) => bodega.has(v.bodegaId));
+  const municipios = espanolas.map((b) => b.municipio).filter((m): m is string => !!m);
+  const comunes = new Set([...municipios, ...d.comunes].flatMap((c) => claveTexto(c).split(" ")));
   const indice = new IndiceMarcas(
-    d.bodegas.map((b) => ({ id: b.id, nombre: b.nombre })),
+    espanolas.map((b) => ({ id: b.id, nombre: b.nombre })),
     [...municipios, ...d.comunes],
-    d.vinos.map((v) => ({ nombre: v.nombre, bodegaId: v.bodegaId })),
+    vinos.map((v) => ({ nombre: v.nombre, bodegaId: v.bodegaId })),
   );
   const out: Hallazgo[] = [];
-  for (const v of d.vinos) {
+  for (const v of vinos) {
     const b = bodega.get(v.bodegaId);
     if (!b) continue;
     const otra = indice.ajena(v.nombre, { id: b.id, nombre: b.nombre });
@@ -48,14 +52,16 @@ export function auditar(d: DatosAuditoria): Hallazgo[] {
     }
   }
   const porNombre = new Map<string, typeof d.vinos>();
-  for (const v of d.vinos) {
+  for (const v of vinos) {
     const k = claveTexto(v.nombre);
-    if (k.length < 8 || NOMBRE_GENERICO.test(k)) continue;
+    // «Chardonnay», «Garnacha Blanca», «Tinto Maceración Carbónica»: sin una palabra propia no es una marca.
+    if (k.length < 8 || NOMBRE_GENERICO.test(k) || k.split(" ").every((p) => comunes.has(p) || NOMBRE_GENERICO.test(p) || p.length < 4)) continue;
     porNombre.set(k, [...(porNombre.get(k) ?? []), v]);
   }
   for (const grupo of porNombre.values()) {
     const bodegas = new Set(grupo.map((v) => v.bodegaId));
-    if (bodegas.size < 2) continue;
+    // En más de tres bodegas es un nombre de estilo («Blanco Fermentado en Barrica»), no un vino copiado.
+    if (bodegas.size < 2 || bodegas.size > 3) continue;
     const nombres = [...bodegas].map((id) => bodega.get(id)?.nombre ?? id);
     for (const v of grupo) {
       out.push({ tipo: "duplicado_entre_bodegas", vinoId: v.id, vino: v.nombre, bodega: bodega.get(v.bodegaId)?.nombre ?? v.bodegaId, detalle: `también en: ${nombres.filter((n) => n !== bodega.get(v.bodegaId)?.nombre).join(", ")} (fuente ${v.fuente ?? "?"})` });
