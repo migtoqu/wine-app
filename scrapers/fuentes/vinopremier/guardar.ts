@@ -43,7 +43,8 @@ export function hechosVinopremier(n: VinoNormalizadoVp, fuenteId: string, observ
     { clave: "vino.nombre", valor: n.vino.nombre },
     { clave: "vino.tipo", valor: n.vino.tipo },
     { clave: "vino.crianza", valor: n.vino.crianza },
-    { clave: "vino.denominacion", valor: n.denominacionNombre },
+    // Sin D.O. («Vino de España»): no es un hecho de denominación.
+    { clave: "vino.denominacion", valor: n.denominacion ? n.denominacionNombre : null },
     { clave: "anada.anio", valor: n.anada.anio },
     { clave: "anada.barrica_meses", valor: n.anada.meses_crianza, unidad: "meses" },
     { clave: "anada.grado", valor: n.anada.grado, unidad: "%" },
@@ -154,7 +155,9 @@ export class GuardadoVinopremier {
     this.resumidor = new Resumidor(db, generador);
   }
 
-  private denominacionDe(n: VinoNormalizadoVp): string {
+  /** Id de la D.O.; null si la tienda dice que no tiene (`denominacion` vacía: «Vino de España»). */
+  private denominacionDe(n: VinoNormalizadoVp): string | null {
+    if (n.denominacion === "") return null;
     const id = this.denominaciones.get(n.denominacion);
     if (!id) throw new Error(`denominación desconocida: ${n.denominacion}`);
     return id;

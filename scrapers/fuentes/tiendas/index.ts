@@ -1,4 +1,4 @@
-// Scraper de tienda parametrizado por plataforma (Magento, WooCommerce, PrestaShop y Vinatis):
+// Scraper de tienda parametrizado por plataforma (Magento, WooCommerce, PrestaShop, Vinatis y Vinissimus):
 // listados de las categorías de D.O. → fichas (o el JSON del listado) → normalizar → emparejar
 // (EAN primero, luego bodega + nombre) → guardar con el núcleo de Vinopremier y dejar la oferta.
 // Una tienda no crea bodegas: si la bodega no existe, la ficha va a la cola de revisión.
@@ -93,7 +93,7 @@ export function crearScraperTienda(config: ConfigTienda): Scraper {
       ctx,
       (db, fuenteId, log) =>
         new GuardadoVinopremier(db, fuenteId, log, new PlantillasEsEn(), {
-          denominaciones: DENOMINACIONES_FOCO,
+          denominaciones: [...new Set([...DENOMINACIONES_FOCO, ...(config.denominacionesExtra ?? [])])],
           atribucion: config.nombre,
         }),
     );

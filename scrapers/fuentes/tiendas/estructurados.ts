@@ -203,7 +203,21 @@ export function formatoTexto(texto: string | null): number | null {
 }
 
 /** Ficha de una tienda Magento/WooCommerce/PrestaShop a partir de su HTML. */
-export function parsearFichaEstructurada(html: string, url: string, config: Pick<ConfigTienda, "selectorBodega">): FichaTienda {
+/**
+ * Tipo de vino de la primera frase de la descripción («Protos Roble es un vino tinto de la D.O.…»
+ * → «tinto»). Solo se toma esa palabra; el texto nunca se guarda.
+ */
+export function tipoEnDescripcion(texto: string | null | undefined): string | null {
+  const frase = texto?.split(/(?<=\.)\s/)[0] ?? "";
+  const m = frase.match(/\bes\s+un\s+(?:gran\s+)?(?:vino\s+)?(tinto|blanco|rosado|espumoso|dulce|generoso|cava|champagne)\b/i);
+  return m ? m[1]!.toLowerCase() : null;
+}
+
+export function parsearFichaEstructurada(
+  html: string,
+  url: string,
+  config: Pick<ConfigTienda, "selectorBodega" | "tipoEnDescripcion">,
+): FichaTienda {
   const $ = cheerio.load(html);
   const ld = productoJsonLd($) ?? VACIO;
   const md = productoMicrodatos($) ?? VACIO;
@@ -235,7 +249,14 @@ export function parsearFichaEstructurada(html: string, url: string, config: Pick
     imagen: ld.imagen ?? md.imagen,
     bodega,
     grupo,
-    tipoTexto: atributo(attrs, "Tipo", "Tipo de vino", "Color"),
+    tipoTexto:
+      atributo(attrs, "Tipo", "Tipo de vino", "Color") ??
+      (config.tipoEnDescripcion
+        ? ($('meta[property="og:description"], meta[property="twitter:description"], meta[name="description"]')
+            .map((_, m) => tipoEnDescripcion($(m).attr("content")))
+            .get()
+            .find(Boolean) ?? null)
+        : null),
     denominacionTexto:
       atributo(attrs, "Denominación Origen", "Denominación de Origen", "Denominación", "D.O.", "DO") ??
       // «Origen: Ribera del Duero» (Vinorea): se marca para que una zona fuera del foco se descarte.

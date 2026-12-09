@@ -5,13 +5,14 @@ import type { ClienteHttp } from "../../lib/http.ts";
 import { Log } from "../../lib/log.ts";
 import { normalizarOferta } from "../../lib/ofertas.ts";
 import { ofertaVinopremier } from "../vinopremier/guardar.ts";
-import { VINATIS, VINOREA } from "./config.ts";
-import { atributosFicha, disponibilidadRotulada, formatoTexto, gtinValido, parsearFichaEstructurada } from "./estructurados.ts";
+import { IDEAVINOS, VINATIS, VINISSIMUS, VINOREA } from "./config.ts";
+import { atributosFicha, disponibilidadRotulada, formatoTexto, gtinValido, parsearFichaEstructurada, tipoEnDescripcion } from "./estructurados.ts";
 import { crearScraperTienda, SCRAPERS_TIENDAS } from "./index.ts";
 import { parsearListado, urlListado } from "./listados.ts";
 import { denominacionDesde, idExternoDe, nombreTienda, normalizarFichaTienda } from "./normalizar.ts";
 import type { CategoriaTienda, ConfigTienda } from "./tipos.ts";
 import { partesNombre, productoElastic } from "./vinatis.ts";
+import { DENOMINACIONES_VINISSIMUS, denominacionVinissimus, precioVinissimus } from "./vinissimus.ts";
 import * as cheerio from "cheerio";
 
 const fixture = (f: string) => readFileSync(new URL(`./fixtures/${f}`, import.meta.url), "utf8");
@@ -38,9 +39,9 @@ const MAGENTO: ConfigTienda = {
 };
 
 describe("configuración", () => {
-  it("solo Vinatis y Vinorea, con ritmo ≥ 10 s y tope por ejecución", () => {
-    expect(Object.keys(SCRAPERS_TIENDAS)).toEqual(["tienda-vinatis", "tienda-vinorea"]);
-    for (const t of [VINATIS, VINOREA]) {
+  it("Vinatis, Vinorea y Vinissimus, con ritmo ≥ 10 s y tope por ejecución", () => {
+    expect(Object.keys(SCRAPERS_TIENDAS)).toEqual(["tienda-vinatis", "tienda-vinorea", "tienda-vinissimus", "tienda-ideavinos"]);
+    for (const t of [VINATIS, VINOREA, VINISSIMUS, IDEAVINOS]) {
       expect(t.pausaMs.minMs).toBeGreaterThanOrEqual(10_000);
       expect(t.maxPeticiones).toBeLessThanOrEqual(700);
     }
@@ -56,6 +57,13 @@ describe("URLs de listado por plataforma", () => {
     expect(urlListado(PS16, PS16.categorias[0]!, 4)).toBe("https://www.vinorea.com/vino/espana/ribera-de-duero/?p=4");
     expect(urlListado(VINOREA, VINOREA.categorias[0]!, 2)).toBe("https://www.vinorea.com/do/ribera-del-duero/?page=2");
     expect(urlListado(VINATIS, VINATIS.categorias[1]!, 2)).toBe("https://www.vinatis.es/comprar-vino-rioja?page=2");
+  });
+
+  it("Vinissimus pagina por desplazamiento: ?cursor=36, 72…", () => {
+    const tintos = VINISSIMUS.categorias.find((c) => c.tipo === "Tinto")!;
+    expect(urlListado(VINISSIMUS, tintos, 1)).toBe("https://www.vinissimus.com/es/vinos/tinto/");
+    expect(urlListado(VINISSIMUS, tintos, 2)).toBe("https://www.vinissimus.com/es/vinos/tinto/?cursor=36");
+    expect(urlListado(VINISSIMUS, tintos, 4)).toBe("https://www.vinissimus.com/es/vinos/tinto/?cursor=108");
   });
 });
 
@@ -349,7 +357,107 @@ function contexto(http: unknown, limite: number | null = null): Contexto & { mot
   };
 }
 
+describe("Vinissimus", () => {
+  const tintos = VINISSIMUS.categorias.find((c) => c.tipo === "Tinto")!;
+  const listado = () => parsearListado(fixture("vinissimus-listado-ribera.html"), VINISSIMUS, tintos);
+
+  it("lee cada tarjeta del listado sin pedir fichas: precio rebajado, bodega, D.O. y uvas", () => {
+    const l = listado();
+    expect(l.total).toBe(259);
+    expect(l.maxPagina).toBe(8);
+    expect(l.fichas.map((f) => f.nombre)).toEqual(["Protos 27 2023", "Trus Crianza 2022", "Sembro 2024"]);
+    const [protos, trus] = l.fichas;
+    expect(protos).toMatchObject({
+      url: "https://www.vinissimus.com/es/vino/protos-27/",
+      sku: "protos-27",
+      // Rebajado de 26,90 a 24,21: cuenta el precio que se paga.
+      precio: 24.21,
+      bodega: "Bodegas Protos",
+      tipoTexto: "Tinto",
+      anio: 2023,
+      formatoMl: null,
+      disponibilidad: "InStock",
+      denominacion: { slug: "ribera-del-duero", nombre: "Ribera del Duero" },
+    });
+    expect(trus!.precio).toBe(15.9);
+    expect(l.tarjetas).toHaveLength(3);
+  });
+
+  it("normaliza con el tipo del listado y la D.O. de la tarjeta", () => {
+    const n = normalizarFichaTienda(listado().fichas[1]!, tintos);
+    expect(n.descarte).toBeNull();
+    expect(n.denominacion).toBe("ribera-del-duero");
+    expect(n.vino).toMatchObject({ nombre: "Trus Crianza", tipo: "tinto", crianza: "crianza" });
+    expect(n.anada.anio).toBe(2022);
+    expect(n.idExterno).toBe("es/vino/trus-crianza");
+  });
+
+  it("región de otro país o sin D.O. del catálogo: fuera", () => {
+    expect(denominacionVinissimus("Borgoña (Francia)")).toBe("fuera");
+    expect(denominacionVinissimus("Corpinnat (España)")).toBe("fuera");
+    // Español sin D.O.: se empareja, pero sin D.O.
+    expect(denominacionVinissimus("Sin indicación geográfica (España)")).toEqual({ slug: "", nombre: "Sin indicación geográfica" });
+    expect(denominacionVinissimus("Sin indicación geográfica (Italia)")).toBe("fuera");
+    expect(denominacionVinissimus("Jerez-Manzanilla (España)")).toEqual({ slug: "jerez-xeres-sherry", nombre: "Jerez-Manzanilla" });
+    expect(denominacionVinissimus("Cava (España)")).toEqual({ slug: "cava", nombre: "Cava" });
+    expect(denominacionVinissimus(null)).toBeNull();
+    const f = { ...listado().fichas[0]!, denominacionTexto: "Borgoña (Francia)", denominacion: denominacionVinissimus("Borgoña (Francia)") };
+    expect(normalizarFichaTienda(f, tintos).descarte).toMatch(/fuera de las D.O. del catálogo/);
+    const sinDo = { ...f, denominacion: denominacionVinissimus("Sin indicación geográfica (España)") };
+    const n = normalizarFichaTienda(sinDo, tintos);
+    expect(n.descarte).toBeNull();
+    expect(n.denominacion).toBe("");
+    const nada = { ...f, denominacionTexto: null, denominacion: null };
+    expect(normalizarFichaTienda(nada, tintos).descarte).toMatch(/sin D.O. reconocida/);
+  });
+
+  it("precios con miles y sin céntimos raros", () => {
+    expect(precioVinissimus("1.024,50 €")).toBe(1024.5);
+    expect(precioVinissimus("39,95 ")).toBe(39.95);
+    expect(precioVinissimus("")).toBeNull();
+  });
+
+  it("todas sus D.O. son slugs del catálogo (sin repetidos)", () => {
+    expect(new Set(DENOMINACIONES_VINISSIMUS).size).toBe(DENOMINACIONES_VINISSIMUS.length);
+    for (const s of DENOMINACIONES_VINISSIMUS) expect(s).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+  });
+});
+
+describe("Ideavinos (Magento sin tipo en los datos)", () => {
+  it("toma el tipo de la primera frase de la descripción", () => {
+    const f = parsearFichaEstructurada(fixture("ideavinos-ficha.html"), "https://www.ideavinos.com/protos-roble.html", IDEAVINOS);
+    expect(f).toMatchObject({ nombre: "Protos Roble 2025", precio: 9.5, bodega: "Protos", tipoTexto: "tinto", disponibilidad: "InStock" });
+    const n = normalizarFichaTienda(f, IDEAVINOS.categorias[0]!);
+    expect(n.descarte).toBeNull();
+    expect(n.vino).toMatchObject({ nombre: "Protos Roble", tipo: "tinto", crianza: "roble" });
+    expect(n.anada.anio).toBe(2025);
+    // Sin la opción, la misma ficha no tiene tipo.
+    expect(parsearFichaEstructurada(fixture("ideavinos-ficha.html"), "https://www.ideavinos.com/protos-roble.html", {}).tipoTexto).toBeNull();
+  });
+
+  it("solo la primera frase y solo la palabra del tipo", () => {
+    expect(tipoEnDescripcion("Pruno es un vino tinto de Ribera.")).toBe("tinto");
+    expect(tipoEnDescripcion("Leda es un gran vino blanco. Marida con vino tinto.")).toBe("blanco");
+    expect(tipoEnDescripcion("Un clásico. Es un vino tinto.")).toBeNull();
+    expect(tipoEnDescripcion(undefined)).toBeNull();
+  });
+});
+
 describe("scraper (dry-run con HTTP falso)", () => {
+  it("Vinissimus: solo listados, con ?cursor=N, y para al repetir productos", async () => {
+    const pagina = fixture("vinissimus-listado-ribera.html");
+    const tintos = VINISSIMUS.categorias.find((c) => c.tipo === "Tinto")!;
+    const config: ConfigTienda = { ...VINISSIMUS, categorias: [tintos] };
+    const { http, pedidas } = clienteFalso({
+      "https://www.vinissimus.com/es/vinos/tinto/": pagina,
+      "https://www.vinissimus.com/es/vinos/tinto/?cursor=36": pagina,
+    });
+    const ctx = contexto(http);
+    await crearScraperTienda(config)(ctx);
+    expect(pedidas).toEqual(["https://www.vinissimus.com/es/vinos/tinto/", "https://www.vinissimus.com/es/vinos/tinto/?cursor=36"]);
+    expect(ctx.salida).toHaveLength(3);
+  });
+
   it("Vinatis: solo pide listados y se para si ?page=N no pagina", async () => {
     const rioja = fixture("vinatis-listado-rioja.html");
     const config: ConfigTienda = { ...VINATIS, categorias: [VINATIS.categorias[1]!] };

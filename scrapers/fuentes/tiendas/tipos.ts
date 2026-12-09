@@ -4,15 +4,22 @@
  * Plataforma de la tienda: decide cómo se pagina y se lee el listado. La ficha se lee siempre
  * con el extractor de datos estructurados (JSON-LD + microdatos + tabla de atributos).
  * `vinatis`: PrestaShop a medida cuyo listado ya trae cada producto en JSON (sin pedir fichas).
+ * `vinissimus`: plataforma propia cuyas tarjetas de listado traen todos los datos (sin pedir fichas).
  */
 import type { PuntuacionCitada } from "../../lib/puntos-citados.ts";
 
-export type Plataforma = "magento" | "woocommerce" | "prestashop" | "vinatis";
+export type Plataforma = "magento" | "woocommerce" | "prestashop" | "vinatis" | "vinissimus";
 
-/** Categoría de D.O. que se recorre (slug = `denominaciones.slug` del catálogo). */
+/**
+ * Categoría que se recorre: una D.O. (slug = `denominaciones.slug` del catálogo) o, en tiendas
+ * cuyo listado es por color y la D.O. sale de cada producto (Vinissimus), un tipo de vino con
+ * `denominacion` vacía.
+ */
 export interface CategoriaTienda {
   denominacion: string;
   nombre: string;
+  /** Tipo de vino que da el listado («Tinto», «Espumoso») cuando el producto no lo dice. */
+  tipo?: string;
   /** Ruta del listado, relativa a `base`. */
   ruta: string;
 }
@@ -28,6 +35,18 @@ export interface ConfigTienda {
   categorias: CategoriaTienda[];
   /** Parámetro de paginación del listado (PrestaShop: `p` en 1.6, `page` en 1.7). */
   paramPagina?: string;
+  /**
+   * Paginación por desplazamiento: el parámetro lleva los productos ya vistos ((página − 1) ×
+   * `porPagina`) en vez del número de página (Vinissimus: `?cursor=36`).
+   */
+  porPagina?: number;
+  /** D.O. que puede traer la tienda además de las del foco (slugs de `denominaciones`). */
+  denominacionesExtra?: readonly string[];
+  /**
+   * La ficha no trae el tipo en sus datos: se toma la palabra del tipo de la primera frase de la
+   * descripción («… es un vino tinto de…», Ideavinos).
+   */
+  tipoEnDescripcion?: boolean;
   /** Selector CSS de la bodega en la ficha cuando los datos estructurados no la traen. */
   selectorBodega?: string;
   /** Tope de peticiones por ejecución (robots + listados + fichas). */
@@ -69,6 +88,11 @@ export interface FichaTienda {
   tipoTexto: string | null;
   /** «D.O. Ribera del Duero», «Rioja DOCa»… */
   denominacionTexto: string | null;
+  /**
+   * D.O. ya resuelta por el lector de la tienda (Vinissimus: por su región); `fuera` = de otro
+   * país o región sin D.O. del catálogo. Ausente: la resuelve `normalizarFichaTienda` del texto.
+   */
+  denominacion?: { slug: string; nombre: string } | "fuera" | null;
   /** «100% Tempranillo», «Tempranillo, Garnacha». */
   uvasTexto: string | null;
   anio: number | null;
