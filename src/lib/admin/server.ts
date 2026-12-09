@@ -65,6 +65,9 @@ type DbError = { code?: string; message?: string } | null;
 export function dbErrorKey(error: DbError): AdminErrorKey {
   if (!error) return "generic";
   if (error.message?.includes("ultimo_admin")) return "lastAdmin";
+  if (error.message?.includes("cuenta_protegida")) return "protectedAccount";
+  if (error.message?.includes("propia_cuenta")) return "ownAccount";
+  if (error.message?.includes("no_existe")) return "notFound";
   if (error.message?.includes("porcentaje_excedido")) return "grapesOver100";
   if (error.message?.includes("principal_invalida")) return "principalNotSelected";
   switch (error.code) {

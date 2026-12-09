@@ -25,7 +25,7 @@ const admin = {
     intro: "Gestiona quién entra y corrige el catálogo.",
     sections: {
       invitaciones: "Crea invitaciones y envía el correo con el enlace de registro.",
-      usuarios: "Consulta quién tiene cuenta y cambia roles.",
+      usuarios: "Consulta quién tiene cuenta, cambia roles y revoca cuentas.",
       bodegas: "Datos, contacto y denominaciones de cada bodega.",
       vinos: "Vinos, sus añadas y la composición de uvas.",
       denominaciones: "Denominaciones de origen.",
@@ -96,6 +96,8 @@ const admin = {
     pendingInvite: "Ese email ya tiene una invitación pendiente.",
     emailFailed: "La invitación está creada, pero no se ha podido enviar el correo. Copia el enlace y envíaselo tú, o prueba a reenviarlo.",
     lastAdmin: "Tiene que quedar al menos un admin.",
+    protectedAccount: "Esta cuenta es intocable: no se puede revocar ni quitarle el admin.",
+    ownAccount: "Tu propia cuenta no se revoca aquí: bórrala desde Ajustes.",
     notFound: "No existe o ya se borró.",
     checkFields: "Revisa los campos marcados.",
     sameEntity: "Origen y destino tienen que ser fichas distintas.",
@@ -242,6 +244,12 @@ const admin = {
     hacerAdmin: "Hacer admin",
     quitarAdmin: "Quitar admin",
     roleChanged: "Rol actualizado.",
+    protegida: "Intocable",
+    revocar: "Revocar cuenta",
+    revocarIntro:
+      "Borra la cuenta y todo lo suyo (favoritos, notas, vinoteca con fotos, catas). No se puede deshacer; para volver necesitará una invitación nueva.",
+    revocarConfirm: "Sí, borrar esta cuenta para siempre",
+    revocada: "Cuenta revocada.",
   },
   bodegas: {
     title: "Bodegas",

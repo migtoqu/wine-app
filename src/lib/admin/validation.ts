@@ -45,6 +45,8 @@ export type AdminErrorKey =
   | "pendingInvite"
   | "emailFailed"
   | "lastAdmin"
+  | "protectedAccount"
+  | "ownAccount"
   | "notFound"
   | "sameEntity"
   | "checkFields"

@@ -1302,6 +1302,7 @@ export type Database = {
           mayor_de_edad_confirmado: boolean
           nombre: string | null
           prefs_email: Json
+          protegida: boolean
           rol: Database["public"]["Enums"]["rol_usuario"]
           tema: Database["public"]["Enums"]["tema"]
           updated_at: string
@@ -1316,6 +1317,7 @@ export type Database = {
           mayor_de_edad_confirmado?: boolean
           nombre?: string | null
           prefs_email?: Json
+          protegida?: boolean
           rol?: Database["public"]["Enums"]["rol_usuario"]
           tema?: Database["public"]["Enums"]["tema"]
           updated_at?: string
@@ -1330,6 +1332,7 @@ export type Database = {
           mayor_de_edad_confirmado?: boolean
           nombre?: string | null
           prefs_email?: Json
+          protegida?: boolean
           rol?: Database["public"]["Enums"]["rol_usuario"]
           tema?: Database["public"]["Enums"]["tema"]
           updated_at?: string
@@ -2219,6 +2222,7 @@ export type Database = {
         Args: { p_anada_id: string; p_variedades: Json }
         Returns: undefined
       }
+      admin_revocar_cuenta: { Args: { p_id: string }; Returns: undefined }
       admin_listar_usuarios: {
         Args: never
         Returns: {
@@ -2227,6 +2231,7 @@ export type Database = {
           id: string
           last_sign_in_at: string
           nombre: string
+          protegida: boolean
           rol: Database["public"]["Enums"]["rol_usuario"]
         }[]
       }

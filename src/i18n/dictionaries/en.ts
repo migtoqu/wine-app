@@ -1096,6 +1096,7 @@ const en = {
       errors: {
         confirm: "Type DELETE, in capitals, to confirm.",
         lastAdmin: "You're the only admin: make someone else an admin in /admin/usuarios first.",
+        protegida: "This account is protected and can't be deleted.",
         generic: "We couldn't delete the account. Please try again.",
       },
     },
