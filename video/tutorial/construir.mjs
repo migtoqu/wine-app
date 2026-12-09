@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Construye el tutorial «El vino de papá» a partir de guion.json, todo en local y gratis
 // (mismo flujo que el vídeo de Equus Nova en horse-website-template):
-//   1. Locución frase a frase con Kokoro (tts.py), con caché por texto/voz/velocidad.
+//   1. Locución frase a frase, con caché por texto/voz/motor. Motor «localai» (por defecto): una voz de
+//      Voicebox, p. ej. la clonada del usuario, con `bin/localai speak` de local-ai-studio (ruta en
+//      LOCALAI_STUDIO). Motor «kokoro»: voz sintética de Kokoro con tts.py.
 //   2. Tiempos de cada escena y de sus eventos → assets/tiempos.{js,json}.
 //   3. Música procedural (musica.mjs) sobre esos tiempos.
 //   4. Mezcla con ffmpeg: voz tratada + música que se aparta cuando habla (sidechain), -14 LUFS.
@@ -38,7 +40,14 @@ const ejecutar = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: "
 const duracion = (f) => Number(ejecutar("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).trim());
 const r3 = (x) => Math.round(x * 1000) / 1000;
 
-if (!fs.existsSync(PY)) {
+const STUDIO = process.env.LOCALAI_STUDIO ?? path.join(os.homedir(), "Desktop", "Repositorios", "local-ai-studio");
+const guion0 = JSON.parse(fs.readFileSync(path.join(DIR, "guion.json"), "utf8"));
+const motor = guion0.voz.motor ?? "localai";
+if (motor === "localai" && !fs.existsSync(path.join(STUDIO, "bin", "localai"))) {
+  console.error(`✗ No encuentro local-ai-studio en ${STUDIO} (variable LOCALAI_STUDIO).`);
+  process.exit(1);
+}
+if (motor === "kokoro" && !fs.existsSync(PY)) {
   console.error("✗ Falta el entorno de voz (ver la cabecera de este archivo).");
   process.exit(1);
 }
@@ -51,11 +60,23 @@ fs.mkdirSync(path.join(AUDIO, "voz"), { recursive: true });
 const clips = [];
 for (const e of guion.escenas) {
   for (const [i, f] of trocear(e.voz).entries()) {
-    const hash = crypto.createHash("sha1").update(`${f.texto}|${voz.id}|${voz.velocidad}`).digest("hex").slice(0, 10);
+    const hash = crypto.createHash("sha1").update(`${motor}|${f.texto}|${voz.id}|${voz.velocidad}|${voz.semilla ?? ""}`).digest("hex").slice(0, 10);
     const wav = path.join(AUDIO, "voz", `${e.id}-${i}-${hash}.wav`);
     if (!fs.existsSync(wav)) {
       process.stdout.write(`  voz ${e.id}#${i}: «${f.texto}»… `);
-      ejecutar(PY, ["-I", path.join(DIR, "tts.py"), f.texto, voz.id, String(voz.velocidad), wav]);
+      if (motor === "kokoro") ejecutar(PY, ["-I", path.join(DIR, "tts.py"), f.texto, voz.id, String(voz.velocidad), wav]);
+      else {
+        const crudo = `${wav}.crudo.wav`;
+        const args = ["speak", f.texto, "--voice", voz.id, "--language", "es", "--out", crudo];
+        if (voz.semilla != null) args.push("--seed", String(voz.semilla));
+        ejecutar(path.join(STUDIO, "bin", "localai"), args);
+        // Silencios de los extremos fuera (deja ~30 ms) y, si se pide, un poco más de ritmo.
+        const tempo = voz.velocidad && voz.velocidad !== 1 ? `,atempo=${voz.velocidad}` : "";
+        ejecutar("ffmpeg", ["-y", "-v", "error", "-i", crudo, "-af",
+          `silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.03,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.03,areverse${tempo}`,
+          "-ar", "24000", "-ac", "1", wav]);
+        fs.rmSync(crudo);
+      }
       console.log("ok");
     }
     clips.push({ escena: e.id, i, texto: f.texto, wav, dur: duracion(wav), corta: f.corta });
