@@ -1,0 +1,3 @@
+# Se regeneran con construir.mjs (voz, música y mezcla; renders a tamaño completo).
+audio/
+renders/

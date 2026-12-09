@@ -1,0 +1,76 @@
+{
+  "$comentario": "Fuente única del tutorial «El vino de papá» (docs/tutorial/storytelling.md). La voz se genera frase a frase (se corta por '. ' y por '|', pausa corta). Cada escena dura lo que su locución + cola. Números con letras para que Kokoro los pronuncie bien. Eventos: segundos desde el inicio de la escena, o 'fN±x' = inicio de la frase N (desde 0) ± x segundos; los usan la animación (index.html) y los efectos de sonido.",
+  "voz": {
+    "id": "ef_dora",
+    "velocidad": 1.08,
+    "retardo": 0.15,
+    "pausaFrase": 0.22,
+    "pausaCorta": 0.08
+  },
+  "entrada": 0.25,
+  "escenas": [
+    {
+      "id": "gancho",
+      "capitulo": 0,
+      "voz": "Esto es todo lo que tengo.| Y cuatro días para encontrarlo.",
+      "cola": 0.35,
+      "eventos": { "chat": "f0+0.9", "sello": "f1" }
+    },
+    {
+      "id": "contexto",
+      "capitulo": 0,
+      "voz": "Mi padre cumple setenta. Y solo habla de un vino que probó en una boda. No sé ni cómo se llama.",
+      "cola": 0.3,
+      "eventos": { "chat": "f1", "nose": "f2" }
+    },
+    {
+      "id": "escaner",
+      "capitulo": 1,
+      "voz": "Así que abrí la app y le hice una foto a la foto. En dos segundos:| Carmelo Rodero Crianza.| Ribera del Duero.",
+      "cola": 0.45,
+      "eventos": { "toque": "f0+1.2", "camara": "f0+1.7", "disparo": "f1-0.6", "resultado": "f2-0.2" }
+    },
+    {
+      "id": "premios",
+      "capitulo": 2,
+      "voz": "Y resulta que mi padre tiene buen ojo:| once premios,| y hasta noventa y cinco puntos.",
+      "cola": 0.4,
+      "eventos": { "ficha": 0.1, "once": "f1", "puntos": "f2" }
+    },
+    {
+      "id": "precio",
+      "capitulo": 3,
+      "voz": "Yo lo había visto a cincuenta y seis euros. Aquí veo todas las tiendas a la vez:| la misma botella, desde veinticinco. Lo de cincuenta y seis era una mágnum. Fíjate siempre en el formato.",
+      "cola": 0.4,
+      "eventos": { "tabla": "f1", "barato": "f2", "magnum": "f3", "formato": "f4" }
+    },
+    {
+      "id": "bodega",
+      "capitulo": 4,
+      "voz": "Pero una botella me supo a poco para setenta años. Toqué en la bodega,| y se puede visitar:| una cata desde diez euros,| a un par de horas de casa.",
+      "cola": 0.5,
+      "eventos": { "toque": "f1-0.3", "ficha": "f1+0.2", "enoturismo": "f2", "cata": "f3", "mapa": "f4" }
+    },
+    {
+      "id": "lista",
+      "capitulo": 5,
+      "voz": "Se lo pasé a mi hermano en una lista. No necesita cuenta:| le llega un enlace y lo ve todo.",
+      "cola": 0.6,
+      "eventos": { "lista": 0.2, "compartir": "f1-0.4", "enlace": "f2", "javi": "f2+1.1" }
+    },
+    {
+      "id": "sabado",
+      "capitulo": 6,
+      "voz": "El sábado lo abrimos en la bodega. Lo apunté en mi diario de catas,| y las botellas que sobraron,| a mi vinoteca.",
+      "cola": 0.5,
+      "eventos": { "hoy": 0.1, "diario": "f1", "vinoteca": "f2" }
+    },
+    {
+      "id": "cierre",
+      "capitulo": 6,
+      "voz": "Tú pon la ocasión.| Del vino nos encargamos nosotros.",
+      "cola": 2.6,
+      "eventos": { "papa": 0.0, "marca": "f1+1.6" }
+    }
+  ]
+}
