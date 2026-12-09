@@ -28,7 +28,7 @@
     {
       "id": "escaner",
       "capitulo": 1,
-      "voz": "Así que abrí la app y le hice una foto a la foto. En dos segundos:| Carmelo Rodero Crianza.| Ribera del Duero.",
+      "voz": "Así que abrí la app y le hice una foto a la botella. En dos segundos:| Carmelo Rodero Crianza.| Ribera del Duero.",
       "cola": 0.45,
       "eventos": { "toque": "f0+1.2", "camara": "f0+1.7", "disparo": "f1-0.6", "resultado": "f2-0.2" }
     },
