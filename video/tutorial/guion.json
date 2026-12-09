@@ -1,70 +1,71 @@
 {
-  "$comentario": "Fuente única del tutorial «El vino de papá» (docs/tutorial/storytelling.md). La voz se genera frase a frase (se corta por '. ' y por '|', pausa corta). Cada escena dura lo que su locución + cola. Números con letras para que Kokoro los pronuncie bien. Eventos: segundos desde el inicio de la escena, o 'fN±x' = inicio de la frase N (desde 0) ± x segundos; los usan la animación (index.html) y los efectos de sonido.",
+  "$comentario": "Fuente única del tutorial «El vino de papá» v2 (docs/tutorial/storytelling.md): narra Miguel con su voz. La voz se genera frase a frase (se corta por '. ' y por '|', pausa corta). Frases completas siempre que se pueda: suenan más naturales que los fragmentos. Cada escena dura lo que su locución + cola. Números con letras. Sin fechas: el vídeo es atemporal. Eventos: segundos desde el inicio de la escena, o 'fN±x' = inicio de la frase N (desde 0) ± x segundos; los usan la animación (index.html) y los efectos. jcut: la voz de cada escena entra esos segundos antes del corte de imagen. efectos: sonido (assets/sfx) en un evento o al inicio de una escena; 'adelanto' lo coloca antes del impacto visual (golpes ~0,05 s; 'fin' = toda su duración, para que un whoosh acabe justo en el corte).",
   "voz": {
     "motor": "localai",
     "id": "Mi voz",
     "semilla": 7,
     "velocidad": 1.0,
     "retardo": 0.15,
-    "pausaFrase": 0.22,
-    "pausaCorta": 0.08
+    "jcut": 0.35,
+    "pausaFrase": 0.24,
+    "pausaCorta": 0.1
   },
   "entrada": 0.25,
   "escenas": [
     {
       "id": "gancho",
       "capitulo": 0,
-      "voz": "Esto es todo lo que tengo.| Y cuatro días para encontrarlo.",
-      "cola": 0.35,
+      "voz": "Esto es todo lo que tengo. Y cuatro días para encontrarlo.",
+      "cola": 0.45,
       "eventos": { "chat": "f0+0.9", "sello": "f1" }
     },
     {
       "id": "contexto",
       "capitulo": 0,
       "voz": "Mi padre cumple setenta. Y solo habla de un vino que probó en una boda. No sé ni cómo se llama.",
-      "cola": 0.3,
+      "cola": 0.5,
       "eventos": { "chat": "f1", "nose": "f2" }
     },
     {
       "id": "escaner",
       "capitulo": 1,
-      "voz": "Así que abrí la app y le hice una foto a la botella. En dos segundos:| Carmelo Rodero Crianza.| Ribera del Duero.",
-      "cola": 0.45,
-      "eventos": { "toque": "f0+1.2", "camara": "f0+1.7", "disparo": "f1-0.6", "resultado": "f2-0.2" }
+      "voz": "Así que abrí la app, y le hice una foto a la botella. En dos segundos: Carmelo Rodero Crianza. Ribera del Duero.",
+      "cola": 0.5,
+      "eventos": { "toque": "f0+0.5", "camara": "f0+0.9", "disparo": "f1-0.2", "resultado": "f1+0.9" }
     },
     {
       "id": "premios",
       "capitulo": 2,
-      "voz": "Y resulta que mi padre tiene buen ojo:| once premios,| y hasta noventa y cinco puntos.",
-      "cola": 0.4,
-      "eventos": { "ficha": 0.1, "once": "f1", "puntos": "f2" }
+      "voz": "Y resulta que mi padre tiene buen ojo:| once premios, y hasta noventa y cinco puntos.",
+      "cola": 0.5,
+      "eventos": { "ficha": 0.1, "once": "f1", "puntos": "f1+1.1" }
     },
     {
       "id": "precio",
       "capitulo": 3,
-      "voz": "Yo lo había visto a cincuenta y seis euros. Aquí veo todas las tiendas a la vez:| la misma botella, desde veinticinco. Lo de cincuenta y seis era una mágnum. Fíjate siempre en el formato.",
-      "cola": 0.4,
+      "voz": "Yo lo había visto a cincuenta y seis euros. Aquí veo todas las tiendas a la vez:| la misma botella, por veinticinco con setenta. Lo de cincuenta y seis… era una mágnum. Fíjate siempre en el formato.",
+      "cola": 0.5,
       "eventos": { "tabla": "f1", "barato": "f2", "magnum": "f3", "formato": "f4" }
     },
     {
       "id": "bodega",
       "capitulo": 4,
-      "voz": "Pero una botella me supo a poco para setenta años. Toqué en la bodega,| y se puede visitar:| una cata desde diez euros,| a un par de horas de casa.",
-      "cola": 0.5,
-      "eventos": { "toque": "f1-0.3", "ficha": "f1+0.2", "enoturismo": "f2", "cata": "f3", "mapa": "f4" }
+      "voz": "Pero una botella me supo a poco para setenta años. Toqué en la bodega, y se puede visitar:| una cata desde diez euros, a un par de horas de casa.",
+      "cola": 0.6,
+      "eventos": { "toque": "f1-0.3", "ficha": "f1+0.2", "enoturismo": "f1+1.0", "cata": "f2", "mapa": "f2+1.5" }
     },
     {
       "id": "lista",
       "capitulo": 5,
-      "voz": "Se lo pasé a mi hermano en una lista. No necesita cuenta:| le llega un enlace y lo ve todo.",
-      "cola": 0.6,
+      "voz": "Se lo pasé a mi hermano en una lista. No necesita cuenta:| le llega un enlace, y lo ve todo.",
+      "cola": 0.7,
       "eventos": { "lista": 0.2, "compartir": "f1-0.4", "enlace": "f2", "javi": "f2+1.1" }
     },
     {
       "id": "sabado",
       "capitulo": 6,
-      "voz": "El sábado lo abrimos en la bodega. Lo apunté en mi diario de catas,| y las botellas que sobraron,| a mi vinoteca.",
-      "cola": 0.5,
+      "voz": "El sábado hicimos la cata en la bodega. La apunté en mi diario de catas,| y las botellas para la cena, a mi vinoteca.",
+      "cola": 0.6,
       "eventos": { "hoy": 0.1, "diario": "f1", "vinoteca": "f2" }
     },
     {
@@ -74,5 +75,28 @@
       "cola": 2.6,
       "eventos": { "papa": 0.0, "marca": "f1+1.6" }
     }
+  ],
+  "efectos": [
+    { "sonido": "mensaje", "en": "gancho.chat", "vol": 0.5, "adelanto": 0.03 },
+    { "sonido": "sello", "en": "gancho.sello", "vol": 0.8, "adelanto": 0.05 },
+    { "sonido": "whoosh", "en": "contexto", "vol": 0.35, "adelanto": "fin" },
+    { "sonido": "mensaje", "en": "contexto.chat", "vol": 0.45, "adelanto": 0.03 },
+    { "sonido": "whoosh", "en": "escaner", "vol": 0.4, "adelanto": "fin" },
+    { "sonido": "toque", "en": "escaner.toque", "vol": 0.6, "adelanto": 0.04 },
+    { "sonido": "obturador", "en": "escaner.disparo", "vol": 0.6, "adelanto": 0.04 },
+    { "sonido": "exito", "en": "escaner.resultado", "vol": 0.35, "adelanto": 0.03 },
+    { "sonido": "deslizar", "en": "premios.ficha", "vol": 0.5, "adelanto": 0.05 },
+    { "sonido": "sello", "en": "premios.once", "vol": 0.35, "adelanto": 0.05 },
+    { "sonido": "sello", "en": "premios.puntos", "vol": 0.35, "adelanto": 0.05 },
+    { "sonido": "deslizar", "en": "precio.tabla", "vol": 0.45, "adelanto": 0.05 },
+    { "sonido": "toque", "en": "precio.magnum", "vol": 0.55, "adelanto": 0.04 },
+    { "sonido": "toque", "en": "bodega.toque", "vol": 0.55, "adelanto": 0.04 },
+    { "sonido": "whoosh", "en": "bodega.mapa", "vol": 0.35, "adelanto": "fin" },
+    { "sonido": "toque", "en": "lista.compartir", "vol": 0.55, "adelanto": 0.04 },
+    { "sonido": "whoosh", "en": "lista.enlace", "vol": 0.3, "adelanto": "fin" },
+    { "sonido": "mensaje", "en": "lista.javi", "vol": 0.45, "adelanto": 0.03 },
+    { "sonido": "sello", "en": "sabado.hoy", "vol": 0.55, "adelanto": 0.05 },
+    { "sonido": "mensaje", "en": "cierre.papa", "vol": 0.45, "adelanto": 0.03 },
+    { "sonido": "exito", "en": "cierre.marca", "vol": 0.4, "adelanto": 0.03 }
   ]
 }

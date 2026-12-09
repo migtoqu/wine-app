@@ -89,7 +89,9 @@ let t = 0;
 for (const [n, e] of guion.escenas.entries()) {
   const inicio = r3(t);
   const frases = [];
-  let v = n === 0 ? guion.entrada : inicio + voz.retardo;
+  // J-cut: la voz de la escena entra antes del corte de imagen, sin pisar la frase anterior.
+  const finAnterior = clips.filter((c) => c.t != null).reduce((m, c) => Math.max(m, c.t + c.dur), 0);
+  let v = n === 0 ? guion.entrada : Math.max(inicio + voz.retardo - (voz.jcut ?? 0), finAnterior + voz.pausaFrase);
   for (const c of clips.filter((c) => c.escena === e.id)) {
     frases.push({ inicio: r3(v - inicio), fin: r3(v - inicio + c.dur), texto: legible(c.texto) });
     c.t = v;
@@ -117,7 +119,7 @@ fs.writeFileSync(html, fs.readFileSync(html, "utf8").replace(/(id="root"[^>]*dat
 
 // ── 3. Música.
 const musica = path.join(AUDIO, "musica.wav");
-generar(tiempos, musica);
+generar(tiempos, musica, { efectos: !guion.efectos });
 console.log("✓ música procedural");
 
 // ── 4. Mezcla.
@@ -127,12 +129,42 @@ const retardos = clips.map((c, k) => `[${k}:a]aresample=48000,adelay=${Math.roun
 ejecutar("ffmpeg", ["-y", "-v", "error", ...entradas, "-filter_complex",
   `${retardos};${clips.map((_, k) => `[v${k}]`).join("")}amix=inputs=${clips.length}:normalize=0,apad=whole_dur=${total}[out]`,
   "-map", "[out]", "-ac", "1", "-t", String(total), pistaVoz]);
+// Efectos de sonido (assets/sfx, hechos con earshot vía local-ai-studio) en sus eventos. «adelanto»
+// los coloca antes del impacto visual; «fin» pone el pico del sonido justo en el corte.
+const pistaSfx = path.join(AUDIO, "sfx.wav");
+{
+  const E = Object.fromEntries(escenas.map((e) => [e.id, e]));
+  const pico = (f) => {
+    const raw = execFileSync("ffmpeg", ["-v", "error", "-i", f, "-ac", "1", "-f", "f32le", "-"], { maxBuffer: 1 << 26 });
+    const x = new Float32Array(raw.buffer, raw.byteOffset, raw.length / 4);
+    let k = 0;
+    for (let i = 1; i < x.length; i++) if (Math.abs(x[i]) > Math.abs(x[k])) k = i;
+    return k / 48000;
+  };
+  const cues = (guion.efectos ?? []).map((c) => {
+    const [id, evento] = c.en.split(".");
+    if (!E[id] || (evento && E[id].eventos[evento] == null)) throw new Error(`Efecto en «${c.en}» no válido`);
+    const t0 = E[id].inicio + (evento ? E[id].eventos[evento] : 0);
+    const f = path.join(DIR, "assets", "sfx", `${c.sonido}.wav`);
+    const adelanto = c.adelanto === "fin" ? pico(f) : c.adelanto ?? 0;
+    return { f, t: Math.max(0, t0 - adelanto), vol: c.vol ?? 0.5 };
+  });
+  if (cues.length) {
+    ejecutar("ffmpeg", ["-y", "-v", "error", ...cues.flatMap((c) => ["-i", c.f]), "-filter_complex",
+      `${cues.map((c, k) => `[${k}:a]aresample=48000,aformat=channel_layouts=stereo,volume=${c.vol},adelay=${Math.round(c.t * 1000)}:all=1[s${k}]`).join(";")};` +
+      `${cues.map((_, k) => `[s${k}]`).join("")}amix=inputs=${cues.length}:normalize=0,apad=whole_dur=${total}[out]`,
+      "-map", "[out]", "-t", String(total), pistaSfx]);
+  } else {
+    ejecutar("ffmpeg", ["-y", "-v", "error", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-t", String(total), pistaSfx]);
+  }
+  console.log(`✓ efectos (${cues.length})`);
+}
 const mezcla = path.join(AUDIO, "mezcla.wav");
-ejecutar("ffmpeg", ["-y", "-v", "error", "-i", pistaVoz, "-i", musica, "-filter_complex",
+ejecutar("ffmpeg", ["-y", "-v", "error", "-i", pistaVoz, "-i", musica, "-i", pistaSfx, "-filter_complex",
   "[0:a]volume=1.8,highpass=f=80,equalizer=f=3000:t=q:w=1.2:g=2.5,equalizer=f=250:t=q:w=1:g=-2,acompressor=threshold=0.1:ratio=3:attack=8:release=120:makeup=2," +
   "aecho=0.8:0.5:30:0.06,aformat=channel_layouts=stereo,asplit=2[voz][sc];" +
   "[1:a]aresample=48000,volume=0.5[mus];[mus][sc]sidechaincompress=threshold=0.015:ratio=8:attack=20:release=400[musd];" +
-  "[voz][musd]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9,aresample=48000[out]",
+  "[2:a]aresample=48000,volume=0.55[sfx];[voz][musd][sfx]amix=inputs=3:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9,aresample=48000[out]",
   "-map", "[out]", "-t", String(total), mezcla]);
 console.log("✓ mezcla (-14 LUFS)");
 escribirSubtitulos(guion, tiempos, path.join(PUBLICO, `${NOMBRE}.vtt`));

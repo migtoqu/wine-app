@@ -1,12 +1,12 @@
 {
-  "duracion": 56.127,
+  "duracion": 56.796,
   "escenas": [
     {
       "id": "gancho",
       "capitulo": 0,
       "inicio": 0,
-      "fin": 3.216,
-      "duracion": 3.216,
+      "fin": 3.476,
+      "duracion": 3.476,
       "frases": [
         {
           "inicio": 0.25,
@@ -14,274 +14,249 @@
           "texto": "Esto es todo lo que tengo."
         },
         {
-          "inicio": 1.39,
-          "fin": 2.866,
+          "inicio": 1.55,
+          "fin": 3.026,
           "texto": "Y 4 días para encontrarlo."
         }
       ],
       "eventos": {
         "chat": 1.15,
-        "sello": 1.39
+        "sello": 1.55
       }
     },
     {
       "id": "contexto",
       "capitulo": 0,
-      "inicio": 3.216,
-      "fin": 8.446,
-      "duracion": 5.23,
+      "inicio": 3.476,
+      "fin": 8.596,
+      "duracion": 5.12,
       "frases": [
         {
-          "inicio": 0.15,
-          "fin": 1.388,
+          "inicio": -0.2,
+          "fin": 1.038,
           "texto": "Mi padre cumple 70."
         },
         {
-          "inicio": 1.608,
-          "fin": 3.677,
+          "inicio": 1.278,
+          "fin": 3.347,
           "texto": "Y solo habla de un vino que probó en una boda."
         },
         {
-          "inicio": 3.897,
-          "fin": 4.93,
+          "inicio": 3.587,
+          "fin": 4.62,
           "texto": "No sé ni cómo se llama."
         }
       ],
       "eventos": {
-        "chat": 1.608,
-        "nose": 3.897
+        "chat": 1.278,
+        "nose": 3.587
       }
     },
     {
       "id": "escaner",
       "capitulo": 1,
-      "inicio": 8.446,
-      "fin": 14.427,
-      "duracion": 5.981,
+      "inicio": 8.596,
+      "fin": 15.712,
+      "duracion": 7.116,
       "frases": [
         {
-          "inicio": 0.15,
-          "fin": 1.864,
-          "texto": "Así que abrí la app y le hice una foto a la foto."
+          "inicio": -0.2,
+          "fin": 2.669,
+          "texto": "Así que abrí la app, y le hice una foto a la botella."
         },
         {
-          "inicio": 2.084,
-          "fin": 3.061,
-          "texto": "En dos segundos:"
+          "inicio": 2.909,
+          "fin": 5.326,
+          "texto": "En dos segundos: Carmelo Rodero Crianza."
         },
         {
-          "inicio": 3.141,
-          "fin": 4.449,
-          "texto": "Carmelo Rodero Crianza."
-        },
-        {
-          "inicio": 4.529,
-          "fin": 5.531,
+          "inicio": 5.566,
+          "fin": 6.616,
           "texto": "Ribera del Duero."
         }
       ],
       "eventos": {
-        "toque": 1.35,
-        "camara": 1.85,
-        "disparo": 1.484,
-        "resultado": 2.941
+        "toque": 0.3,
+        "camara": 0.7,
+        "disparo": 2.709,
+        "resultado": 3.809
       }
     },
     {
       "id": "premios",
       "capitulo": 2,
-      "inicio": 14.427,
-      "fin": 19.615,
-      "duracion": 5.188,
+      "inicio": 15.712,
+      "fin": 20.609,
+      "duracion": 4.897,
       "frases": [
         {
-          "inicio": 0.15,
-          "fin": 2.218,
+          "inicio": -0.2,
+          "fin": 1.868,
           "texto": "Y resulta que mi padre tiene buen ojo:"
         },
         {
-          "inicio": 2.298,
-          "fin": 3.194,
-          "texto": "11 premios,"
-        },
-        {
-          "inicio": 3.274,
-          "fin": 4.788,
-          "texto": "y hasta 95 puntos."
+          "inicio": 1.968,
+          "fin": 4.397,
+          "texto": "11 premios, y hasta 95 puntos."
         }
       ],
       "eventos": {
         "ficha": 0.1,
-        "once": 2.298,
-        "puntos": 3.274
+        "once": 1.968,
+        "puntos": 3.068
       }
     },
     {
       "id": "precio",
       "capitulo": 3,
-      "inicio": 19.615,
-      "fin": 30.327,
-      "duracion": 10.712,
+      "inicio": 20.609,
+      "fin": 32.108,
+      "duracion": 11.499,
       "frases": [
         {
-          "inicio": 0.15,
-          "fin": 2.082,
+          "inicio": -0.2,
+          "fin": 1.732,
           "texto": "Yo lo había visto a 56 €."
         },
         {
-          "inicio": 2.302,
-          "fin": 3.874,
+          "inicio": 1.972,
+          "fin": 3.544,
           "texto": "Aquí veo todas las tiendas a la vez:"
         },
         {
-          "inicio": 3.954,
-          "fin": 6.328,
-          "texto": "la misma botella, desde 25 €."
+          "inicio": 3.644,
+          "fin": 6.255,
+          "texto": "la misma botella, por veinticinco con setenta."
         },
         {
-          "inicio": 6.548,
-          "fin": 8.19,
-          "texto": "Lo de 56 € era una mágnum."
+          "inicio": 6.495,
+          "fin": 8.857,
+          "texto": "Lo de 56 €… era una mágnum."
         },
         {
-          "inicio": 8.41,
-          "fin": 10.312,
+          "inicio": 9.097,
+          "fin": 10.999,
           "texto": "Fíjate siempre en el formato."
         }
       ],
       "eventos": {
-        "tabla": 2.302,
-        "barato": 3.954,
-        "magnum": 6.548,
-        "formato": 8.41
+        "tabla": 1.972,
+        "barato": 3.644,
+        "magnum": 6.495,
+        "formato": 9.097
       }
     },
     {
       "id": "bodega",
       "capitulo": 4,
-      "inicio": 30.327,
-      "fin": 38.15,
-      "duracion": 7.823,
+      "inicio": 32.108,
+      "fin": 39.926,
+      "duracion": 7.818,
       "frases": [
         {
-          "inicio": 0.15,
-          "fin": 2.276,
+          "inicio": -0.2,
+          "fin": 1.926,
           "texto": "Pero una botella me supo a poco para 70 años."
         },
         {
-          "inicio": 2.496,
-          "fin": 3.363,
-          "texto": "Toqué en la bodega,"
+          "inicio": 2.166,
+          "fin": 3.834,
+          "texto": "Toqué en la bodega, y se puede visitar:"
         },
         {
-          "inicio": 3.443,
-          "fin": 4.398,
-          "texto": "y se puede visitar:"
-        },
-        {
-          "inicio": 4.478,
-          "fin": 6.113,
-          "texto": "una cata desde 10 €,"
-        },
-        {
-          "inicio": 6.193,
-          "fin": 7.323,
-          "texto": "a un par de horas de casa."
+          "inicio": 3.934,
+          "fin": 7.218,
+          "texto": "una cata desde 10 €, a un par de horas de casa."
         }
       ],
       "eventos": {
-        "toque": 2.196,
-        "ficha": 2.696,
-        "enoturismo": 3.443,
-        "cata": 4.478,
-        "mapa": 6.193
+        "toque": 1.866,
+        "ficha": 2.366,
+        "enoturismo": 3.166,
+        "cata": 3.934,
+        "mapa": 5.434
       }
     },
     {
       "id": "lista",
       "capitulo": 5,
-      "inicio": 38.15,
-      "fin": 43.538,
-      "duracion": 5.388,
+      "inicio": 39.926,
+      "fin": 45.325,
+      "duracion": 5.399,
       "frases": [
         {
-          "inicio": 0.15,
-          "fin": 1.881,
+          "inicio": -0.2,
+          "fin": 1.531,
           "texto": "Se lo pasé a mi hermano en una lista."
         },
         {
-          "inicio": 2.101,
-          "fin": 3.171,
+          "inicio": 1.771,
+          "fin": 2.841,
           "texto": "No necesita cuenta:"
         },
         {
-          "inicio": 3.251,
-          "fin": 4.788,
-          "texto": "le llega un enlace y lo ve todo."
+          "inicio": 2.941,
+          "fin": 4.699,
+          "texto": "le llega un enlace, y lo ve todo."
         }
       ],
       "eventos": {
         "lista": 0.2,
-        "compartir": 1.701,
-        "enlace": 3.251,
-        "javi": 4.351
+        "compartir": 1.371,
+        "enlace": 2.941,
+        "javi": 4.041
       }
     },
     {
       "id": "sabado",
       "capitulo": 6,
-      "inicio": 43.538,
-      "fin": 50.841,
-      "duracion": 7.303,
+      "inicio": 45.325,
+      "fin": 51.84,
+      "duracion": 6.515,
       "frases": [
         {
-          "inicio": 0.15,
-          "fin": 2.135,
-          "texto": "El sábado lo abrimos en la bodega."
+          "inicio": -0.2,
+          "fin": 2.052,
+          "texto": "El sábado hicimos la cata en la bodega."
         },
         {
-          "inicio": 2.355,
-          "fin": 4.054,
-          "texto": "Lo apunté en mi diario de catas,"
+          "inicio": 2.292,
+          "fin": 3.934,
+          "texto": "La apunté en mi diario de catas,"
         },
         {
-          "inicio": 4.134,
-          "fin": 5.744,
-          "texto": "y las botellas que sobraron,"
-        },
-        {
-          "inicio": 5.824,
-          "fin": 6.803,
-          "texto": "a mi vinoteca."
+          "inicio": 4.034,
+          "fin": 5.915,
+          "texto": "y las botellas para la cena, a mi vinoteca."
         }
       ],
       "eventos": {
         "hoy": 0.1,
-        "diario": 2.355,
-        "vinoteca": 4.134
+        "diario": 2.292,
+        "vinoteca": 4.034
       }
     },
     {
       "id": "cierre",
       "capitulo": 6,
-      "inicio": 50.841,
-      "fin": 56.127,
-      "duracion": 5.286,
+      "inicio": 51.84,
+      "fin": 56.796,
+      "duracion": 4.956,
       "frases": [
         {
-          "inicio": 0.15,
-          "fin": 0.979,
+          "inicio": -0.2,
+          "fin": 0.629,
           "texto": "Tú pon la ocasión."
         },
         {
-          "inicio": 1.059,
-          "fin": 2.686,
+          "inicio": 0.729,
+          "fin": 2.356,
           "texto": "Del vino nos encargamos nosotros."
         }
       ],
       "eventos": {
         "papa": 0,
-        "marca": 2.659
+        "marca": 2.329
       }
     }
   ]
