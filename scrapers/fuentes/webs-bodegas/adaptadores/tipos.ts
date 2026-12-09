@@ -85,6 +85,12 @@ export interface AdaptadorSitio {
   /** Dominio compartido por varias bodegas: cada vino va a la bodega de su marca o a revisión. */
   marcas?: Marca[];
   /**
+   * Web de un grupo compartida por varias bodegas del catálogo: la que se queda con la historia, el
+   * enoturismo y los vinos sin otra dueña. Con él, cada vino cuya marca o ficha nombra otra bodega
+   * del catálogo (nombre exacto, una sola coincidencia) va a esa bodega en lugar de a revisión.
+   */
+  bodegaSitio?: string;
+  /**
    * Solo si lo declarativo no basta: campos que corrigen lo que saca el genérico de la ficha.
    * `bodega`: dueña del vino según la ficha (migas, categoría) en tiendas que venden vinos de
    * otras bodegas del grupo; se trata como una marca (la del sitio se asigna, el resto a revisión).

@@ -24,7 +24,8 @@ import { sinError, type ClienteDb } from "../../lib/db.ts";
 import { RegistroOfertas, type EntradaOferta } from "../../lib/ofertas.ts";
 import { igualesJson } from "../../lib/json.ts";
 import type { Log } from "../../lib/log.ts";
-import { claveTexto, slugify } from "../../lib/texto.ts";
+import { claveNombreBodega, claveTexto, slugify } from "../../lib/texto.ts";
+import { adaptadorPara } from "./adaptadores/index.ts";
 import type { Database, Json } from "../../../src/lib/supabase/database.types.ts";
 import { coherenciaTipoDo, decidirDenominacion, ResolutorDenominaciones, type Denominacion } from "./denominacion.ts";
 import { candidataPorEmail, type BodegaConWeb } from "./entrada.ts";
@@ -395,6 +396,9 @@ export class GuardadoWebs {
     const decision = decisionAdmin(previo);
     let bodegaId: string | null = bodegasIds.length === 1 ? bodegasIds[0]! : null;
     if (decision?.tipo === "asociar" && decision.entidad === "bodega") bodegaId = decision.id;
+    // Web de un grupo (varias bodegas en el dominio): el adaptador dice cuál es la del sitio.
+    const grupo = bodegasIds.length > 1 ? adaptadorPara(r.entrada.dominio)?.bodegaSitio ?? null : null;
+    if (!bodegaId && grupo) bodegaId = r.entrada.bodegas.find((b) => b.id && claveNombreBodega(b.nombre) === claveNombreBodega(grupo))?.id ?? null;
 
     if (!r.puerta.apta || decision?.tipo === "suprimido" || decision?.tipo === "descartar") {
       await this.guardarRegistro({
@@ -466,7 +470,10 @@ export class GuardadoWebs {
     if (multimarca) this.log.info(`${r.entrada.dominio}: tienda multimarca (vende vinos de otras D.O.); los vinos sin pista no heredan la D.O. de la bodega`);
     for (const v of r.vinos) {
       try {
-        const res = await this.guardarVino(v, fuente.id, bodegaId, r.vinos.filter((x) => x.url === v.url).length > 1, ofertas, multimarca);
+        const del = grupo ? this.bodegaDelGrupo(v) : null;
+        const res = del
+          ? await this.guardarVino({ ...v, bodega_marca: { estado: "propia", bodega: del.nombre } }, fuente.id, del.id, r.vinos.filter((x) => x.url === v.url).length > 1, del.id === bodegaId ? ofertas : null, false)
+          : await this.guardarVino(v, fuente.id, bodegaId, r.vinos.filter((x) => x.url === v.url).length > 1, ofertas, multimarca);
         out[res === "nuevo" ? "nuevos" : res === "actualizado" ? "actualizados" : res === "revision" ? "revision" : "sinCambios"]++;
       } catch (e) {
         out.errores++;
@@ -582,6 +589,15 @@ export class GuardadoWebs {
 
   private idVariedad(nombre: string): string | null {
     return this.variedades.get(claveTexto(nombre)) ?? null;
+  }
+
+  /** Bodega del catálogo que nombra la ficha de un vino en la web de un grupo (una sola, nombre exacto). */
+  private bodegaDelGrupo(v: VinoSitio): { id: string; nombre: string } | null {
+    const nombre = v.bodega_marca?.bodega;
+    if (!nombre) return null;
+    const k = claveNombreBodega(nombre);
+    const hay = [...this.bodegas, ...this.sinWeb].filter((b) => claveNombreBodega(b.nombre) === k);
+    return hay.length === 1 ? { id: hay[0]!.id, nombre: hay[0]!.nombre } : null;
   }
 
   /**
