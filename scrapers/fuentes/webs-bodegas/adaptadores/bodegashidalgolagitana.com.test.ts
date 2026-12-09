@@ -18,6 +18,8 @@ describe("adaptador bodegashidalgolagitana.com", () => {
     expect(Object.keys(porNombre).sort()).toEqual(["Amontillado Napoleón", "Wellington VOS 20"]);
     expect(porNombre["Amontillado Napoleón"]!.denominacion?.denominacion?.slug).toBe("jerez-xeres-sherry");
     expect(porNombre["Wellington VOS 20"]).toMatchObject({ tipo: "generoso" });
+    // Sin D.O. en la ficha: un VOS solo puede ser de Jerez (la bodega también tiene Manzanilla).
+    expect(porNombre["Wellington VOS 20"]!.denominacion?.denominacion?.slug).toBe("jerez-xeres-sherry");
   });
 
   it("brandis, estuches y packs quedan fuera", () => {

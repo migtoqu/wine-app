@@ -306,6 +306,13 @@ describe("extracción: enoturismo", () => {
       expect(noEsServicio(t), t).toBe(true);
     }
     expect(noEsServicio("Bodegas Carmelo Rodero", "https://bodegasrodero.com/politica-de-cancelacion-de-visitas/")).toBe(true);
+    // CVNE: sorteos, boletines, avisos y catas en hipermercados no son visitas a la bodega.
+    for (const [t, u] of [["Sorteo Bela – Visita la bodega", "https://cvne.com/sorteo-bela/"], ["Newsletter Visitas", "https://cvne.com/newsletter-visitas/"],
+      ["Gracias por avisarnos", "https://cvne.com/cata-vaguada-2026-cancelados/"], ["Cata Alcampo Pio XII", "https://cvne.com/cata-alcampo-pio-xii/"],
+      ["Visitas mantenimiento", "https://cvne.com/visitas-mantenimiento/"]]) {
+      expect(noEsServicio(t!, u), t).toBe(true);
+    }
+    expect(noEsServicio("Visitas CVNE", "https://cvne.com/visitas-cvne/")).toBe(false);
     for (const t of ["Sabor y Tradición", "Viaje Enológico", "Visita y cata de tres vinos", "Sentidos", "Visitas para Grupos: Consulta Disponibilidad"]) {
       expect(noEsServicio(t, "https://enoturismo.x.es/reserva/visitas"), t).toBe(false);
     }
