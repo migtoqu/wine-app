@@ -1,0 +1,391 @@
+<!doctype html>
+<!--
+  Tutorial «El vino de papá» (9:16). Historia: docs/tutorial/storytelling.md. Guion, voz y tiempos:
+  guion.json → construir.mjs. Capturas reales de la app: capturar.js → assets/capturas/.
+
+  Reglas para tocarlo:
+  - Los tiempos salen de assets/tiempos.js (window.TIEMPOS): nunca segundos absolutos aquí.
+    Cada escena usa ev("<id>", "<evento>").
+  - Todo se dibuja en dibujar(t), que depende SOLO de t: HyperFrames salta a cada fotograma.
+  - Las posiciones de lo que se resalta en las capturas salen de assets/capturas/posiciones.js
+    (píxeles CSS de la captura, 390 de ancho).
+  - Estilo Maison: marfil y tinta, burdeos para la acción, champán para el detalle, esquinas rectas.
+-->
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="assets/gsap.min.js"></script>
+    <script src="assets/tiempos.js"></script>
+    <script src="assets/capturas/posiciones.js"></script>
+    <style>
+      @font-face { font-family: "Display"; src: url("assets/fuentes/cormorant.woff2") format("woff2"); font-weight: 300 700; font-style: normal; }
+      @font-face { font-family: "Display"; src: url("assets/fuentes/cormorant-italic.woff2") format("woff2"); font-weight: 300 700; font-style: italic; }
+      @font-face { font-family: "Texto"; src: url("assets/fuentes/jost.woff2") format("woff2"); font-weight: 100 900; }
+      :root {
+        --marfil: #f7f3ec;
+        --papel: #fffdf9;
+        --tinta: #1d1714;
+        --noche: #14100e;
+        --burdeos: #6e1426;
+        --burdeos-vivo: #8f2238;
+        --champan: #d8c39a;
+        --oro: #b08d57;
+        --gris: #5e544b;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--noche); }
+      #root { position: relative; width: 100%; height: 100%; overflow: hidden; font-family: "Texto", sans-serif; color: var(--marfil); background: var(--noche); }
+      .capa { position: absolute; inset: 0; opacity: 0; }
+      .foto { position: absolute; inset: -4%; width: 108%; height: 108%; object-fit: cover; }
+      .velo { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(20 16 14 / 0.55) 0%, rgb(20 16 14 / 0.15) 40%, rgb(20 16 14 / 0.85) 100%); }
+      .display { font-family: "Display", serif; font-weight: 500; letter-spacing: -0.01em; line-height: 1.02; }
+      .eyebrow { font-family: "Texto", sans-serif; font-weight: 500; text-transform: uppercase; letter-spacing: 0.28em; font-size: 26px; }
+
+      /* Gancho: la foto borrosa. */
+      #gancho { background: #0d0a09; }
+      #gancho .borrosa { position: absolute; left: 50%; top: 46%; width: 1500px; height: 2000px; margin: -1000px 0 0 -750px; object-fit: cover; object-position: 70% 30%; filter: blur(14px) brightness(0.62) contrast(1.15) sepia(0.3); }
+      #gancho .titulo { position: absolute; left: 80px; right: 80px; top: 300px; font-size: 118px; color: var(--marfil); text-shadow: 0 6px 40px rgb(0 0 0 / 0.6); }
+      .sello { position: absolute; left: 50%; top: 1170px; width: 900px; margin-left: -450px; white-space: nowrap; padding: 34px 40px 38px; border: 4px solid var(--champan); color: var(--champan); text-align: center; background: rgb(20 16 14 / 0.55); }
+      .sello .eyebrow { font-size: 30px; color: var(--champan); }
+      .sello .grande { font-family: "Display", serif; font-size: 104px; font-weight: 600; letter-spacing: 0.02em; line-height: 1; margin-top: 14px; color: var(--marfil); }
+
+      /* Burbujas de chat genéricas. */
+      .chat { position: absolute; left: 90px; max-width: 760px; padding: 28px 36px 30px; background: var(--papel); color: var(--tinta); font-size: 44px; line-height: 1.25; border-left: 8px solid var(--burdeos); box-shadow: 0 18px 60px rgb(0 0 0 / 0.35); }
+      .chat b { display: block; font-size: 24px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: var(--burdeos); margin-bottom: 10px; }
+      .chat.derecha { left: auto; right: 90px; border-left: 0; border-right: 8px solid var(--oro); }
+
+      #contexto .frase { position: absolute; left: 80px; right: 80px; bottom: 420px; font-size: 96px; color: var(--marfil); }
+
+      /* Móvil con las capturas. */
+      #movil { position: absolute; left: 196px; top: 196px; width: 688px; height: 1456px; border-radius: 64px; background: #0b0908; padding: 14px; box-shadow: 0 40px 120px rgb(0 0 0 / 0.55), 0 0 0 2px rgb(216 195 154 / 0.35); opacity: 0; }
+      #pantalla { position: relative; width: 660px; height: 1428px; overflow: hidden; border-radius: 52px; background: var(--marfil); }
+      #pantalla img.cap { position: absolute; left: 0; top: 0; width: 660px; opacity: 0; will-change: transform, opacity; }
+      #barra { position: absolute; left: 0; bottom: 0; width: 660px; opacity: 0; }
+      #pantalla .oscuro { position: absolute; inset: 0; background: rgb(20 16 14 / 0.62); opacity: 0; }
+      .foco { position: absolute; border: 5px solid var(--burdeos); box-shadow: 0 0 0 4000px rgb(20 16 14 / 0.45); opacity: 0; }
+      .toque { position: absolute; width: 140px; height: 140px; margin: -70px 0 0 -70px; border-radius: 50%; border: 6px solid var(--champan); background: rgb(216 195 154 / 0.25); opacity: 0; }
+      #visor { position: absolute; inset: 0; background: #0d0a09; opacity: 0; }
+      #visor img { position: absolute; left: 50%; top: 46%; width: 720px; margin: -480px 0 0 -360px; filter: blur(2px) brightness(0.8); }
+      #visor .marco { position: absolute; left: 90px; right: 90px; top: 300px; height: 760px; border: 5px solid var(--champan); }
+      #visor .txt { position: absolute; left: 0; right: 0; top: 1110px; text-align: center; color: var(--marfil); font-size: 34px; }
+      #flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+
+      /* Insignias que salen del móvil. */
+      .insignia { position: absolute; padding: 26px 34px; background: var(--burdeos); color: var(--marfil); box-shadow: 0 20px 60px rgb(0 0 0 / 0.4); opacity: 0; }
+      .insignia .n { font-family: "Display", serif; font-size: 120px; font-weight: 600; line-height: 0.9; }
+      .insignia .eyebrow { font-size: 24px; color: var(--champan); margin-top: 8px; display: block; }
+      .insignia.clara { background: var(--papel); color: var(--tinta); border-top: 8px solid var(--burdeos); }
+      .insignia.clara .eyebrow { color: var(--burdeos); }
+
+      #movil2 { position: absolute; left: 520px; top: 640px; width: 470px; height: 1010px; border-radius: 48px; background: #0b0908; padding: 10px; box-shadow: 0 40px 120px rgb(0 0 0 / 0.6); opacity: 0; }
+      #movil2 .p2 { width: 450px; height: 990px; overflow: hidden; border-radius: 40px; }
+      #movil2 img { width: 450px; }
+
+      /* Rótulo de la función, barra de capítulos, cuenta atrás y subtítulos. */
+      #rotulo { position: absolute; left: 60px; top: 92px; opacity: 0; }
+      #rotulo span { display: inline-block; padding: 14px 30px; background: var(--burdeos); color: var(--marfil); font-size: 24px; }
+      #capitulos { position: absolute; left: 60px; right: 60px; top: 48px; display: flex; gap: 10px; opacity: 0; }
+      #capitulos i { flex: 1; height: 6px; background: rgb(247 243 236 / 0.22); position: relative; overflow: hidden; }
+      #capitulos i b { position: absolute; inset: 0; width: 0; background: var(--champan); }
+      #cuenta { position: absolute; right: 60px; top: 92px; padding: 10px 18px; border: 3px solid var(--champan); color: var(--champan); font-size: 22px; opacity: 0; background: rgb(20 16 14 / 0.6); }
+      #sub { position: absolute; left: 70px; right: 70px; top: 1690px; text-align: center; font-size: 50px; font-weight: 500; line-height: 1.22; color: var(--marfil); text-shadow: 0 3px 18px rgb(0 0 0 / 0.85); }
+      #sub em { font-style: normal; color: var(--champan); }
+
+      #rotuloMapa { position: absolute; left: 90px; right: 90px; top: 1250px; opacity: 0; }
+
+      /* Cierre. */
+      #marca { background: var(--marfil); color: var(--tinta); text-align: center; }
+      #marca .copa { position: absolute; left: 50%; top: 560px; width: 120px; margin-left: -60px; }
+      #marca .nombre { position: absolute; left: 0; right: 0; top: 760px; font-family: "Display", serif; font-size: 112px; letter-spacing: 0.32em; padding-left: 0.32em; font-weight: 500; }
+      #marca .nombre i { font-style: normal; color: var(--oro); }
+      #marca .linea { position: absolute; left: 50%; top: 930px; width: 140px; height: 3px; margin-left: -70px; background: var(--oro); }
+      #marca .lema { position: absolute; left: 120px; right: 120px; top: 990px; font-family: "Display", serif; font-style: italic; font-size: 74px; line-height: 1.1; color: var(--burdeos); }
+      #marca .pie { position: absolute; left: 0; right: 0; top: 1300px; color: var(--gris); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="tutorial" data-start="0" data-duration="62.862" data-width="1080" data-height="1920">
+      <!-- 1 · Gancho -->
+      <div id="gancho" class="capa">
+        <img class="borrosa" src="assets/capturas/etiqueta.jpg" alt="" />
+        <div class="titulo display">Esto es todo<br />lo que tengo.</div>
+        <div class="chat" id="chatGancho" style="top: 760px"><b>Papá</b>¿Te acuerdas del vino de la boda? 🍷</div>
+        <div class="sello" id="sello"><span class="eyebrow">Sábado · 70 años</span><div class="grande">FALTAN 4 DÍAS</div></div>
+      </div>
+
+      <!-- 2 · Contexto -->
+      <div id="contexto" class="capa">
+        <img class="foto" src="assets/img/mesa.jpg" alt="" />
+        <div class="velo"></div>
+        <div class="chat derecha" id="chatContexto" style="top: 300px"><b>Papá</b>El de la etiqueta con el escudo, hija.</div>
+        <div class="frase display" id="noSe">No sé ni cómo<br />se llama.</div>
+      </div>
+
+      <!-- Fondos de las escenas con móvil -->
+      <div id="fondoApp" class="capa" style="background: radial-gradient(120% 70% at 50% 35%, #2a201b 0%, #14100e 70%)"></div>
+      <div id="fondoVinedo" class="capa"><img class="foto" src="assets/img/vinedo.jpg" alt="" /><div class="velo"></div></div>
+      <div id="fondoBrindis" class="capa"><img class="foto" src="assets/img/brindis.jpg" alt="" /><div class="velo"></div></div>
+
+      <div id="movil">
+        <div id="pantalla">
+          <img class="cap" data-cap="inicio" src="assets/capturas/inicio.jpg" alt="" />
+          <img class="cap" data-cap="escaner" src="assets/capturas/escaner.jpg" alt="" />
+          <img class="cap" data-cap="resultados" src="assets/capturas/resultados.jpg" alt="" />
+          <img class="cap" data-cap="vino" src="assets/capturas/vino.jpg" alt="" />
+          <img class="cap" data-cap="vino-magnum" src="assets/capturas/vino-magnum.jpg" alt="" />
+          <img class="cap" data-cap="bodega" src="assets/capturas/bodega.jpg" alt="" />
+          <img class="cap" data-cap="mapa" src="assets/capturas/mapa.jpg" alt="" />
+          <img class="cap" data-cap="lista" src="assets/capturas/lista.jpg" alt="" />
+          <img class="cap" data-cap="cata" src="assets/capturas/cata.jpg" alt="" />
+          <img class="cap" data-cap="vinoteca" src="assets/capturas/vinoteca.jpg" alt="" />
+          <img id="barra" src="assets/capturas/barra.jpg" alt="" />
+          <div id="visor"><img src="assets/capturas/etiqueta.jpg" alt="" /><div class="marco"></div><div class="txt">Encuadra la etiqueta</div></div>
+          <div class="foco" id="foco"></div>
+          <div class="toque" id="toque"></div>
+          <div id="flash"></div>
+        </div>
+      </div>
+      <div id="movil2"><div class="p2"><img src="assets/capturas/lista-publica.jpg" alt="" /></div></div>
+
+      <div class="insignia" id="insPremios" style="left: 40px; top: 980px"><div class="n">11</div><span class="eyebrow">premios</span></div>
+      <div class="insignia clara" id="insPuntos" style="right: 40px; top: 1180px"><div class="n">95</div><span class="eyebrow">puntos</span></div>
+      <div class="insignia clara" id="insFormato" style="left: 40px; top: 1300px"><div class="n" style="font-size: 72px">75 cl ≠ 1,5 l</div><span class="eyebrow">mira el formato</span></div>
+      <div class="chat derecha" id="chatJavi" style="top: 420px; right: 60px"><b>Javi</b>Vale. Vamos los tres 🙌</div>
+      <div class="chat" id="chatPapa" style="top: 520px"><b>Papá</b>El mejor cumpleaños 🍷</div>
+      <div class="insignia" id="rotuloMapa"><span class="eyebrow">Pedrosa de Duero · Ribera del Duero</span><div class="n" style="font-size: 84px; margin-top: 10px">A un par de horas de casa</div></div>
+
+      <!-- Cierre -->
+      <div id="marca" class="capa">
+        <svg class="copa" viewBox="0 0 24 32" fill="none"><path d="M5 2h14v7a7 7 0 0 1-14 0V2Z" fill="#6e1426" /><path d="M5 6h14" stroke="#f7f3ec" stroke-width="1" opacity=".5" /><path d="M12 16v11M7 29h10" stroke="#6e1426" stroke-width="2.2" stroke-linecap="square" /></svg>
+        <div class="nombre">WINE<i>·</i>APP</div>
+        <div class="linea"></div>
+        <div class="lema">Tú pon la ocasión.<br />Del vino nos encargamos nosotros.</div>
+        <div class="pie eyebrow">Escanea · Compara · Visita · Guarda</div>
+      </div>
+
+      <div id="capitulos"></div>
+      <div id="rotulo"><span class="eyebrow" id="rotuloTxt"></span></div>
+      <div id="cuenta" class="eyebrow"></div>
+      <div id="sub"></div>
+    </div>
+
+    <script>
+      const T = window.TIEMPOS;
+      const P = window.POSICIONES;
+      const E = Object.fromEntries(T.escenas.map((e) => [e.id, e]));
+      const $ = (s, r = document) => r.querySelector(s);
+      const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+      const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+      const eo = (x) => 1 - (1 - clamp(x)) ** 3;
+      const eio = (x) => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2; };
+      const ent = (t, a, d) => clamp((t - a) / d);
+      const ev = (id, k) => E[id].inicio + E[id].eventos[k];
+      const ini = (id) => E[id].inicio;
+      const fin = (id) => E[id].fin;
+      // Visible entre a y b con fundidos de d segundos.
+      const ventana = (t, a, b, d = 0.35) => Math.min(ent(t, a, d), 1 - ent(t, b - d, d));
+
+      // Geometría del móvil: 390 px CSS de la captura → 660 px de vídeo.
+      const S = 660 / 390;
+      const MOVIL = { x: 196 + 14, y: 196 + 14 };
+      const caps = Object.fromEntries($$("#pantalla img.cap").map((el) => [el.dataset.cap, el]));
+      const altoCap = (n) => (P[n]?.alto ?? 844);
+      const scrollPara = (n, yCss, margen = 200) => clamp(yCss - margen, 0, Math.max(0, altoCap(n) - 844));
+
+      const CAPITULOS = ["Escanear", "Premios", "Precios", "Visita", "Lista", "Diario"];
+      $("#capitulos").innerHTML = CAPITULOS.map(() => "<i><b></b></i>").join("");
+      const barras = $$("#capitulos i b");
+
+      const ROTULOS = [
+        ["escaner", "Escáner de etiqueta"], ["premios", "Premios y puntuaciones"], ["precio", "Dónde comprar"],
+        ["bodega", "Enoturismo"], ["lista", "Listas compartidas"], ["sabado", "Diario · Mi vinoteca"],
+      ];
+
+      function estilo(el, o) { for (const k in o) el.style[k] = o[k]; }
+      function capa(id, op, extra = {}) { estilo($(id), { opacity: op, visibility: op > 0.001 ? "visible" : "hidden", ...extra }); }
+
+      // Pantalla: qué captura se ve, con qué opacidad y con qué desplazamiento (px CSS).
+      function pantalla(t) {
+        const plan = [];
+        const e3 = ini("escaner");
+        plan.push(["inicio", e3, ev("escaner", "camara"), 0]);
+        plan.push(["resultados", ev("escaner", "resultado") - 0.15, fin("escaner"), 0]);
+        // Ficha del vino: premios y luego dónde comprar.
+        const yPrem = P.vino?.premios?.y ?? 900, yDonde = P.vino?.dondeComprar?.y ?? 1600, yBod = P.vino?.bodega?.y ?? 200;
+        const sVino = (tt) => {
+          if (tt < ev("premios", "once") - 0.8) return 0;
+          if (tt < ev("precio", "tabla") - 0.6) return scrollPara("vino", yPrem, 160) * eio(ent(tt, ev("premios", "once") - 0.8, 0.9));
+          if (tt < ini("bodega") + 0.2) {
+            const a = scrollPara("vino", yPrem, 160), b = scrollPara("vino", yDonde, 120);
+            return a + (b - a) * eio(ent(tt, ev("precio", "tabla") - 0.6, 1.0));
+          }
+          const a = scrollPara("vino", yDonde, 120), b = scrollPara("vino", yBod, 300);
+          return a + (b - a) * eio(ent(tt, ini("bodega") + 0.2, 1.2));
+        };
+        plan.push(["vino", ini("premios"), ev("precio", "magnum"), sVino(t)]);
+        plan.push(["vino-magnum", ev("precio", "magnum") - 0.05, ev("bodega", "ficha"), sVino(t)]);
+        const yEno = P.bodega?.enoturismo?.y ?? 1500;
+        const sBod = scrollPara("bodega", yEno, 140) * eio(ent(t, ev("bodega", "enoturismo") - 0.5, 1.0));
+        plan.push(["bodega", ev("bodega", "ficha"), ev("bodega", "mapa"), sBod]);
+        plan.push(["mapa", ev("bodega", "mapa"), fin("bodega"), scrollPara("mapa", P.mapa?.mapa?.y ?? 700, 150)]);
+        plan.push(["lista", ini("lista"), fin("lista"), 0]);
+        plan.push(["cata", ev("sabado", "diario") - 0.6, ev("sabado", "vinoteca"), 0]);
+        plan.push(["vinoteca", ev("sabado", "vinoteca"), fin("sabado"), 0]);
+        const vistos = {};
+        for (const [n, a, b, s] of plan) {
+          const op = Math.min(ent(t, a, 0.3), 1 - ent(t, b - 0.05, 0.3));
+          if (op > (vistos[n]?.op ?? 0)) vistos[n] = { op, s };
+        }
+        for (const n in caps) {
+          const v = vistos[n];
+          estilo(caps[n], { opacity: v ? v.op : 0, transform: `translateY(${-(v ? v.s : 0) * S}px)` });
+        }
+        const completas = ["vino", "vino-magnum", "bodega", "mapa", "cata"];
+        estilo($("#barra"), { opacity: Math.max(0, ...completas.map((n) => vistos[n]?.op ?? 0)) });
+        return vistos;
+      }
+
+      // Rectángulo de una captura (px CSS) → coordenadas dentro de #pantalla.
+      const enPantalla = (r, scroll) => ({ x: r.x * S, y: (r.y - scroll) * S, w: r.w * S, h: r.h * S });
+      function foco(t, r, a, b, pad = 14) {
+        const el = $("#foco");
+        const op = r ? ventana(t, a, b, 0.25) : 0;
+        if (!r || op <= 0) return 0;
+        estilo(el, { left: `${r.x - pad}px`, top: `${r.y - pad}px`, width: `${r.w + pad * 2}px`, height: `${r.h + pad * 2}px` });
+        return op;
+      }
+      function toque(t, r, a) {
+        const el = $("#toque");
+        const k = ent(t, a - 0.25, 0.7);
+        if (!r || k <= 0 || k >= 1) return false;
+        const s = 0.5 + eo(k) * 0.9;
+        estilo(el, { left: `${r.x + r.w / 2}px`, top: `${r.y + r.h / 2}px`, opacity: (1 - k) * 1.2, transform: `scale(${s})` });
+        return true;
+      }
+
+      function dibujar(t) {
+        // ── Gancho.
+        const fG = fin("gancho");
+        capa("#gancho", 1 - ent(t, fG - 0.25, 0.3));
+        estilo($("#gancho .borrosa"), { transform: `scale(${1.05 + t * 0.035}) rotate(${-2 + t * 0.4}deg)` });
+        estilo($("#gancho .titulo"), { opacity: ent(t, 0.05, 0.25), transform: `translateY(${(1 - eo(ent(t, 0.05, 0.5))) * 40}px)` });
+        const kc = eo(ent(t, ev("gancho", "chat"), 0.35));
+        estilo($("#chatGancho"), { opacity: kc, transform: `translateY(${(1 - kc) * 60}px)` });
+        const ks = ent(t, ev("gancho", "sello"), 0.28);
+        estilo($("#sello"), { opacity: ks > 0 ? 1 : 0, transform: `scale(${1.9 - 0.9 * eo(ks)}) rotate(${-6 + 3 * eo(ks)}deg)` });
+
+        // ── Contexto.
+        capa("#contexto", ventana(t, ini("contexto") - 0.2, fin("contexto") + 0.2, 0.4));
+        estilo($("#contexto .foto"), { transform: `scale(${1 + (t - ini("contexto")) * 0.012})` });
+        const kc2 = eo(ent(t, ev("contexto", "chat"), 0.35));
+        estilo($("#chatContexto"), { opacity: kc2, transform: `translateY(${(1 - kc2) * 50}px)` });
+        estilo($("#noSe"), { opacity: ent(t, ev("contexto", "nose"), 0.3) });
+
+        // ── Fondos.
+        capa("#fondoApp", ventana(t, ini("escaner") - 0.1, fin("lista") + 0.3, 0.4));
+        capa("#fondoVinedo", ventana(t, ev("bodega", "mapa") - 0.3, fin("bodega") + 0.1, 0.5));
+        estilo($("#fondoVinedo .foto"), { transform: `scale(${1 + (t - ev("bodega", "mapa")) * 0.015})` });
+        capa("#fondoBrindis", ventana(t, ini("sabado") - 0.2, ini("cierre") + 0.3 + E.cierre.eventos.marca, 0.5));
+        estilo($("#fondoBrindis .foto"), { transform: `scale(${1 + (t - ini("sabado")) * 0.01})`, filter: `blur(${t > ini("cierre") ? 10 * ent(t, ini("cierre"), 0.6) : 0}px)` });
+
+        // ── Móvil.
+        const kMov = Math.min(eo(ent(t, ini("escaner") - 0.1, 0.6)), 1 - ent(t, fin("lista") - 0.3, 0.4));
+        const kMov2 = Math.min(eo(ent(t, ev("sabado", "diario") - 0.6, 0.6)), 1 - ent(t, fin("sabado") - 0.3, 0.4));
+        const km = Math.max(kMov, kMov2);
+        // En el mapa el móvil se hace a un lado para dejar ver el viñedo.
+        const kLado = ventana(t, ev("bodega", "mapa") - 0.2, fin("bodega"), 0.5);
+        const kJavi = eo(ent(t, ev("lista", "enlace") - 0.2, 0.6)) * (1 - ent(t, fin("lista") - 0.3, 0.4));
+        estilo($("#movil"), {
+          opacity: km,
+          transform: `translate(${-kLado * 120 - kJavi * 150}px, ${(1 - km) * 220 - kLado * 120}px) scale(${1 - kLado * 0.2 - kJavi * 0.1})`,
+        });
+        const vistos = pantalla(t);
+
+        // Visor de cámara y disparo.
+        const kVisor = ventana(t, ev("escaner", "camara"), ev("escaner", "resultado"), 0.2);
+        estilo($("#visor"), { opacity: kVisor });
+        estilo($("#visor img"), { transform: `scale(${1 + ent(t, ev("escaner", "camara"), 1.5) * 0.08}) rotate(${-3 + ent(t, ev("escaner", "camara"), 1.5) * 2}deg)` });
+        estilo($("#flash"), { opacity: (1 - ent(t, ev("escaner", "disparo"), 0.35)) * (t >= ev("escaner", "disparo") ? 0.9 : 0) });
+
+        // Toques.
+        const rIni = P.inicio?.escaner ? enPantalla(P.inicio.escaner, 0) : { x: 300, y: 1340, w: 60, h: 60 };
+        const sV = vistos.vino?.s ?? vistos["vino-magnum"]?.s ?? 0;
+        const rBod = P.vino?.bodega ? enPantalla(P.vino.bodega, sV) : null;
+        const rComp = P.lista?.compartir ? enPantalla(P.lista.compartir, 0) : null;
+        if (!(toque(t, rIni, ev("escaner", "toque")) || toque(t, rBod, ev("bodega", "toque")) || toque(t, rComp, ev("lista", "compartir")))) estilo($("#toque"), { opacity: 0 });
+
+        // Focos (uno a la vez).
+        const rRes = P.resultados?.vino ? enPantalla(P.resultados.vino, 0) : null;
+        const rBarato = P.vino?.barato ? enPantalla(P.vino.barato, sV) : null;
+        const rMagnum = P["vino-magnum"]?.barato ? enPantalla(P["vino-magnum"].barato, vistos["vino-magnum"]?.s ?? sV) : null;
+        const rCata = P.bodega?.cata ? enPantalla(P.bodega.cata, vistos.bodega?.s ?? 0) : null;
+        const rCava = P.vinoteca?.vino ? enPantalla(P.vinoteca.vino, 0) : null;
+        const fila = (r) => (r ? { x: 24, y: r.y - 26, w: 612, h: r.h + 52 } : null);
+        const bloquePrecio = (r) => (r ? { x: r.x - 10, y: r.y - 16, w: r.w + 20, h: 150 * S } : null);
+        const op =
+          foco(t, rRes && { x: 24, y: rRes.y - 40, w: 612, h: rRes.h + 80 }, ev("escaner", "resultado") + 0.2, fin("escaner")) ||
+          foco(t, bloquePrecio(rBarato), ev("precio", "barato"), ev("precio", "magnum") - 0.1) ||
+          foco(t, bloquePrecio(rMagnum), ev("precio", "magnum") + 0.15, fin("precio")) ||
+          foco(t, rCata && { x: 24, y: rCata.y - 30, w: 612, h: rCata.h + 160 }, ev("bodega", "cata"), ev("bodega", "mapa") - 0.1) ||
+          foco(t, fila(rCava), ev("sabado", "vinoteca") + 0.3, fin("sabado"));
+        estilo($("#foco"), { opacity: op });
+
+        // Insignias.
+        const ins = (id, a, b) => { const k = ventana(t, a, b, 0.3); estilo($(id), { opacity: k, transform: `translateY(${(1 - eo(k)) * 40}px) scale(${0.9 + 0.1 * eo(k)})` }); };
+        ins("#insPremios", ev("premios", "once"), fin("premios") + 0.6);
+        ins("#insPuntos", ev("premios", "puntos"), fin("premios") + 0.6);
+        ins("#insFormato", ev("precio", "formato") - 0.2, fin("precio"));
+        ins("#chatJavi", ev("lista", "javi"), fin("lista"));
+        ins("#rotuloMapa", ev("bodega", "mapa") + 0.3, fin("bodega"));
+        ins("#chatPapa", ini("cierre") + 0.1, ini("cierre") + E.cierre.eventos.marca);
+        const k2 = ventana(t, ev("lista", "enlace") - 0.1, fin("lista"), 0.4);
+        estilo($("#movil2"), { opacity: k2, transform: `translate(${(1 - eo(k2)) * 300}px, 0) rotate(${4 - 2 * eo(k2)}deg)` });
+
+        // Cierre.
+        const kM = ent(t, ini("cierre") + E.cierre.eventos.marca - 0.4, 0.6);
+        capa("#marca", kM);
+        estilo($("#marca .copa"), { transform: `translateY(${(1 - eo(ent(t, ini("cierre") + E.cierre.eventos.marca - 0.2, 0.8))) * 30}px)` });
+        estilo($("#marca .linea"), { transform: `scaleX(${eo(ent(t, ini("cierre") + E.cierre.eventos.marca + 0.2, 0.8))})` });
+        estilo($("#marca .lema"), { opacity: ent(t, ini("cierre") + E.cierre.eventos.marca + 0.4, 0.6) });
+        estilo($("#marca .pie"), { opacity: ent(t, ini("cierre") + E.cierre.eventos.marca + 0.9, 0.6) });
+
+        // Rótulo de la función.
+        let rot = null;
+        for (const [id, txt] of ROTULOS) if (t >= ini(id) + 0.3 && t < fin(id) - 0.15) rot = txt;
+        if (rot) $("#rotuloTxt").textContent = rot;
+        estilo($("#rotulo"), { opacity: rot ? 1 : 0 });
+
+        // Barra de capítulos y cuenta atrás.
+        const enApp = t >= ini("escaner") && t < ini("cierre");
+        estilo($("#capitulos"), { opacity: enApp ? 1 : 0 });
+        barras.forEach((b, k) => {
+          const esc = T.escenas.filter((e) => e.capitulo === k + 1);
+          if (!esc.length) return;
+          const a = esc[0].inicio, z = esc.at(-1).fin;
+          b.style.width = `${clamp((t - a) / (z - a)) * 100}%`;
+        });
+        const cuenta = t < ini("precio") ? "Faltan 4 días" : t < ini("bodega") ? "Faltan 3 días" : t < ini("lista") ? "Faltan 2 días" : t < ini("sabado") ? "Falta 1 día" : "Hoy · 70 años";
+        $("#cuenta").textContent = cuenta;
+        estilo($("#cuenta"), { opacity: t >= ini("escaner") && t < ini("cierre") ? 1 : 0 });
+
+        // Subtítulos: el fragmento que suena (se mantiene hasta el siguiente).
+        let sub = "";
+        for (const e of T.escenas) e.frases.forEach((f, k) => {
+          const a = e.inicio + f.inicio, b = Math.min(e.inicio + f.fin + 0.5, e.frases[k + 1] ? e.inicio + e.frases[k + 1].inicio : e.fin);
+          if (t >= a - 0.05 && t < b) sub = f.texto;
+        });
+        const enMarca = t >= ini("cierre") + E.cierre.eventos.marca - 0.4;
+        $("#sub").textContent = enMarca ? "" : sub;
+        estilo($("#sub"), { color: "var(--marfil)" });
+      }
+
+      const reloj = { t: 0 };
+      const tl = gsap.timeline({ paused: true });
+      tl.to(reloj, { t: T.duracion, duration: T.duracion, ease: "none", modifiers: { t: (v) => (dibujar(Number(v)), v) } }, 0);
+      dibujar(0);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["tutorial"] = tl;
+    </script>
+  </body>
+</html>

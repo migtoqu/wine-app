@@ -1,0 +1,288 @@
+{
+  "duracion": 62.862,
+  "escenas": [
+    {
+      "id": "gancho",
+      "capitulo": 0,
+      "inicio": 0,
+      "fin": 3.831,
+      "duracion": 3.831,
+      "frases": [
+        {
+          "inicio": 0.25,
+          "fin": 1.644,
+          "texto": "Esto es todo lo que tengo."
+        },
+        {
+          "inicio": 1.724,
+          "fin": 3.481,
+          "texto": "Y 4 días para encontrarlo."
+        }
+      ],
+      "eventos": {
+        "chat": 1.15,
+        "sello": 1.724
+      }
+    },
+    {
+      "id": "contexto",
+      "capitulo": 0,
+      "inicio": 3.831,
+      "fin": 9.978,
+      "duracion": 6.147,
+      "frases": [
+        {
+          "inicio": 0.15,
+          "fin": 1.67,
+          "texto": "Mi padre cumple 70."
+        },
+        {
+          "inicio": 1.89,
+          "fin": 4.197,
+          "texto": "Y solo habla de un vino que probó en una boda."
+        },
+        {
+          "inicio": 4.417,
+          "fin": 5.847,
+          "texto": "No sé ni cómo se llama."
+        }
+      ],
+      "eventos": {
+        "chat": 1.89,
+        "nose": 4.417
+      }
+    },
+    {
+      "id": "escaner",
+      "capitulo": 1,
+      "inicio": 9.978,
+      "fin": 17.018,
+      "duracion": 7.04,
+      "frases": [
+        {
+          "inicio": 0.15,
+          "fin": 2.771,
+          "texto": "Así que abrí la app y le hice una foto a la foto."
+        },
+        {
+          "inicio": 2.991,
+          "fin": 3.963,
+          "texto": "En dos segundos:"
+        },
+        {
+          "inicio": 4.043,
+          "fin": 5.516,
+          "texto": "Carmelo Rodero Crianza."
+        },
+        {
+          "inicio": 5.596,
+          "fin": 6.59,
+          "texto": "Ribera del Duero."
+        }
+      ],
+      "eventos": {
+        "toque": 1.35,
+        "camara": 1.85,
+        "disparo": 2.391,
+        "resultado": 3.843
+      }
+    },
+    {
+      "id": "premios",
+      "capitulo": 2,
+      "inicio": 17.018,
+      "fin": 22.615,
+      "duracion": 5.597,
+      "frases": [
+        {
+          "inicio": 0.15,
+          "fin": 2.321,
+          "texto": "Y resulta que mi padre tiene buen ojo:"
+        },
+        {
+          "inicio": 2.401,
+          "fin": 3.322,
+          "texto": "11 premios,"
+        },
+        {
+          "inicio": 3.402,
+          "fin": 5.197,
+          "texto": "y hasta 95 puntos."
+        }
+      ],
+      "eventos": {
+        "ficha": 0.1,
+        "once": 2.401,
+        "puntos": 3.402
+      }
+    },
+    {
+      "id": "precio",
+      "capitulo": 3,
+      "inicio": 22.615,
+      "fin": 34.12,
+      "duracion": 11.505,
+      "frases": [
+        {
+          "inicio": 0.15,
+          "fin": 2.49,
+          "texto": "Yo lo había visto a 56 €."
+        },
+        {
+          "inicio": 2.71,
+          "fin": 4.66,
+          "texto": "Aquí veo todas las tiendas a la vez:"
+        },
+        {
+          "inicio": 4.74,
+          "fin": 6.817,
+          "texto": "la misma botella, desde 25 €."
+        },
+        {
+          "inicio": 7.037,
+          "fin": 9.209,
+          "texto": "Lo de 56 € era una mágnum."
+        },
+        {
+          "inicio": 9.429,
+          "fin": 11.105,
+          "texto": "Fíjate siempre en el formato."
+        }
+      ],
+      "eventos": {
+        "tabla": 2.71,
+        "barato": 4.74,
+        "magnum": 7.037,
+        "formato": 9.429
+      }
+    },
+    {
+      "id": "bodega",
+      "capitulo": 4,
+      "inicio": 34.12,
+      "fin": 43.264,
+      "duracion": 9.144,
+      "frases": [
+        {
+          "inicio": 0.15,
+          "fin": 2.894,
+          "texto": "Pero una botella me supo a poco para 70 años."
+        },
+        {
+          "inicio": 3.114,
+          "fin": 4.207,
+          "texto": "Toqué en la bodega,"
+        },
+        {
+          "inicio": 4.287,
+          "fin": 5.432,
+          "texto": "y se puede visitar:"
+        },
+        {
+          "inicio": 5.512,
+          "fin": 7.075,
+          "texto": "una cata desde 10 €,"
+        },
+        {
+          "inicio": 7.155,
+          "fin": 8.644,
+          "texto": "a un par de horas de casa."
+        }
+      ],
+      "eventos": {
+        "toque": 2.814,
+        "ficha": 3.314,
+        "enoturismo": 4.287,
+        "cata": 5.512,
+        "mapa": 7.155
+      }
+    },
+    {
+      "id": "lista",
+      "capitulo": 5,
+      "inicio": 43.264,
+      "fin": 49.484,
+      "duracion": 6.22,
+      "frases": [
+        {
+          "inicio": 0.15,
+          "fin": 2.176,
+          "texto": "Se lo pasé a mi hermano en una lista."
+        },
+        {
+          "inicio": 2.396,
+          "fin": 3.691,
+          "texto": "No necesita cuenta:"
+        },
+        {
+          "inicio": 3.771,
+          "fin": 5.62,
+          "texto": "le llega un enlace y lo ve todo."
+        }
+      ],
+      "eventos": {
+        "lista": 0.2,
+        "compartir": 1.996,
+        "enlace": 3.771,
+        "javi": 4.871
+      }
+    },
+    {
+      "id": "sabado",
+      "capitulo": 6,
+      "inicio": 49.484,
+      "fin": 56.822,
+      "duracion": 7.338,
+      "frases": [
+        {
+          "inicio": 0.15,
+          "fin": 2.025,
+          "texto": "El sábado lo abrimos en la bodega."
+        },
+        {
+          "inicio": 2.245,
+          "fin": 4.077,
+          "texto": "Lo apunté en mi diario de catas,"
+        },
+        {
+          "inicio": 4.157,
+          "fin": 5.802,
+          "texto": "y las botellas que sobraron,"
+        },
+        {
+          "inicio": 5.882,
+          "fin": 6.838,
+          "texto": "a mi vinoteca."
+        }
+      ],
+      "eventos": {
+        "hoy": 0.1,
+        "diario": 2.245,
+        "vinoteca": 4.157
+      }
+    },
+    {
+      "id": "cierre",
+      "capitulo": 6,
+      "inicio": 56.822,
+      "fin": 62.862,
+      "duracion": 6.04,
+      "frases": [
+        {
+          "inicio": 0.15,
+          "fin": 1.294,
+          "texto": "Tú pon la ocasión."
+        },
+        {
+          "inicio": 1.374,
+          "fin": 3.44,
+          "texto": "Del vino nos encargamos nosotros."
+        }
+      ],
+      "eventos": {
+        "papa": 0,
+        "marca": 2.974
+      }
+    }
+  ]
+}
