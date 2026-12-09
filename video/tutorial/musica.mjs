@@ -15,7 +15,7 @@ const ACORDES = [
 const INTENSIDAD = { gancho: 1, contexto: 1, escaner: 2, premios: 3, precio: 3, bodega: 4, lista: 3, sabado: 4, cierre: 5 };
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
 
-export function generar(tiempos, salida) {
+export function generar(tiempos, salida, { efectos = true } = {}) {
   const n = Math.ceil(tiempos.duracion * SR);
   const L = new Float32Array(n);
   const R = new Float32Array(n);
@@ -99,6 +99,7 @@ export function generar(tiempos, salida) {
     }
   };
 
+  if (efectos) {
   campana(ev("gancho", "chat"), 88);
   campana(ev("gancho", "chat") + 0.09, 93);
   golpe(ev("gancho", "sello"));
@@ -119,6 +120,7 @@ export function generar(tiempos, salida) {
   golpe(ev("sabado", "hoy"));
   campana(ev("cierre", "papa"), 88);
   campana(ev("cierre", "papa") + 0.09, 93);
+  }
   // Acorde final.
   for (const m of [57, 64, 69, 72, 76]) nota(ev("cierre", "marca"), m, 0.05, 3);
 

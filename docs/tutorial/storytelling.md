@@ -2,9 +2,9 @@
 
 > **v2 · 2026-12-09.** Cuenta la historia **Miguel**, con su propia voz (la voz clonada «Mi voz» de Voicebox).
 > La v1 (2026-12-08) tenía como protagonista a Marta, un personaje inventado. El vídeo publicado hoy en la portada
-> ([#165](https://github.com/migtoqu/wine-app/pull/165), [#167](https://github.com/migtoqu/wine-app/pull/167)) aún
-> sigue el guion de la v1, ya con la voz de Miguel. Lo que cambia en esta versión y lo que falta para regenerarlo
-> está en [§12](#12-incoherencias-mejoras-y-cambios-que-proponemos).
+> ([#165](https://github.com/migtoqu/wine-app/pull/165), [#167](https://github.com/migtoqu/wine-app/pull/167))
+> ya sigue esta v2 (regenerado el 2026-12-09). Lo que cambió respecto a la v1 y lo que queda como idea está en
+> [§12](#12-incoherencias-mejoras-y-cambios-que-proponemos).
 >
 > Todos los datos de la app que salen aquí son **reales del catálogo** (consulta en [§8](#8-datos-reales-que-usa-la-historia)).
 > El padre y el hermano son **personajes ficticios**.
@@ -33,7 +33,7 @@ Los textos en pantalla evitan las formas que marcan el género de quien narra (e
 
 ## 3. El arco (7 actos)
 
-Calendario: el martes 8 de diciembre de 2026 faltan 4 días; el cumpleaños es el **sábado 12**.
+Sin fechas: el vídeo solo habla de «cuatro días» y «el sábado», y las capturas se hacen sin las fechas que pinta la app, para que no caduque con el calendario.
 
 | # | Acto | Problema de Miguel | Lo resuelve en la app | Pantalla real |
 |---|---|---|---|---|
@@ -41,7 +41,7 @@ Calendario: el martes 8 de diciembre de 2026 faltan 4 días; el cumpleaños es e
 | 2 | **¿Qué vino es?** | No sabe ni el nombre | **Escáner de etiqueta** | `/identificar` |
 | 3 | **¿Es bueno de verdad?** | Teme regalar «cualquier cosa» | **Premios y puntuaciones** en la ficha | `/vino/carmelo-rodero-crianza` |
 | 4 | **¿Dónde, y a cuánto?** | Lo ha visto a 56 € | **Dónde comprar**: la misma botella por 25,70 €, y ojo al formato (los 56 € eran la mágnum) | ficha del vino, «Dónde comprar» con 75 cl / 1,5 l |
-| 5 | **El giro** | Una botella le parece poco para 70 años | **Ficha de la bodega → enoturismo**: cata desde 10 €, a un par de horas de Madrid; **mapa** | `/bodega/bodegas-rodero`, `/mapa` |
+| 5 | **El giro** | Una botella le parece poco para 70 años | **Ficha de la bodega → enoturismo**: cata desde 10 €, a un par de horas de casa; **mapa** | `/bodega/bodegas-rodero`, `/mapa` |
 | 6 | **Ponerse de acuerdo** | Javi quiere opinar | **Lista compartida** «Los 70 de papá» por enlace, sin que Javi tenga cuenta | `/yo/listas/[id]`, `/lista/[token]` |
 | 7 | **El sábado** | Que no se le olvide nada | **Diario de catas** de la visita y **Mi vinoteca** con las botellas para la cena | `/yo/catas/[id]`, `/yo/cava` |
 
@@ -92,7 +92,7 @@ pausas cortas y sirven para sincronizar eventos.
 | 3 · Escáner | «Así que abrí la app y le hice una foto a la botella. En dos segundos: Carmelo Rodero Crianza. Ribera del Duero.» | Toque en «Escanear» de la barra inferior → visor con el recuadro y **la botella** dentro → disparo (flash) → resultados. **Foco** en «Más probable: Carmelo Rodero Crianza». | FALTAN 4 DÍAS |
 | 4 · Premios | «Y resulta que mi padre tiene buen ojo: once premios, y hasta noventa y cinco puntos.» | Ficha del vino, scroll a «Premios». Insignias **11 premios** y **95 puntos**. | FALTAN 4 DÍAS |
 | 5 · Dónde comprar | «Yo lo había visto a cincuenta y seis euros. Aquí veo todas las tiendas a la vez: la misma botella, por veinticinco con setenta. Lo de cincuenta y seis era una mágnum. Fíjate siempre en el formato.» | «Dónde comprar» en 75 cl: foco en «Mejor precio ahora 25,70 €». Cambio a **1,5 l**: foco en 56,00 €. Insignia **75 cl ≠ 1,5 l**. | FALTAN 3 DÍAS |
-| 6 · El giro | «Pero una botella me supo a poco para setenta años. Toqué en la bodega, y se puede visitar: una cata desde diez euros, a un par de horas de Madrid.» | Toque en «Bodegas Rodero» → ficha de la bodega → «Enoturismo», foco en la cata «Sabor y Tradición». El móvil se aparta: mapa filtrado por Ribera del Duero con enoturismo sobre la foto del viñedo; rótulo «Pedrosa de Duero · Ribera del Duero». | FALTAN 2 DÍAS |
+| 6 · El giro | «Pero una botella me supo a poco para setenta años. Toqué en la bodega, y se puede visitar: una cata desde diez euros, a un par de horas de casa.» | Toque en «Bodegas Rodero» → ficha de la bodega → «Enoturismo», foco en la cata «Sabor y Tradición». El móvil se aparta: mapa filtrado por Ribera del Duero con enoturismo sobre la foto del viñedo; rótulo «Pedrosa de Duero · Ribera del Duero». | FALTAN 2 DÍAS |
 | 7 · Lista | «Se lo pasé a mi hermano en una lista. No necesita cuenta: le llega un enlace y lo ve todo.» | Lista «Los 70 de papá» → toque en «Compartir» → entra un segundo móvil con la lista pública. Chat de Javi: «Vale. Vamos los tres 🙌». | FALTA 1 DÍA |
 | 8 · Sábado | «El sábado hicimos la cata en la bodega. La apunté en mi diario de catas, y las botellas para la cena, a mi vinoteca.» | Foto de ambiente del brindis (manos y copas, sin caras). Diario: cata «Los 70 de papá», 5 estrellas. Mi vinoteca: foco en Carmelo Rodero Crianza, 2 botellas. | HOY · 70 AÑOS |
 | 9 · Cierre | «Tú pon la ocasión. Del vino nos encargamos nosotros.» | Chat de Papá: «El mejor cumpleaños 🍷». Fundido a la marca sobre marfil: WINE·APP, lema y «Escanea · Compara · Visita · Guarda». | — |
@@ -183,8 +183,8 @@ Todo local y gratis. Código en `video/tutorial/` y salida en `public/video/tuto
 
 ## 12. Incoherencias, mejoras y cambios que proponemos
 
-Revisión del vídeo publicado (v1 con la voz de Miguel) frente a esta v2. Cada punto dice qué pasa, qué proponemos y
-dónde se cambia. **Nada de esto está aplicado aún al vídeo ni a `guion.json`** (salvo «una foto a la botella», #168).
+Revisión del vídeo v1 (con la voz de Miguel) frente a esta v2. **Aplicado el 2026-12-09**: I1–I5, I7 e I12 (botella analógica, sin «hija», 25,70 €, cata en la bodega, flash del escáner, capturas sin fechas), M1 (frases completas), J-cut de 0,35 s y efectos de sonido de earshot según la skill `video-enganche` de local-ai-studio. Cada punto dice qué pasa, qué proponemos y
+dónde se cambia. 
 
 ### 12.1 Incoherencias
 
@@ -195,11 +195,12 @@ dónde se cambia. **Nada de esto está aplicado aún al vídeo ni a `guion.json`
 | I3 | **¿Foto o botella?** El gancho enseña una foto borrosa («esto es todo lo que tengo») y la voz dice «le hice una foto a la botella» | Lo que tiene es **la botella vacía que Papá guardó de la boda**, con la etiqueta medio arrancada. Así el gancho y el escáner cuentan lo mismo | Imagen del gancho y del visor: foto de la botella generada con local-ai-studio en lugar de `etiqueta.jpg` |
 | I4 | **«La misma botella, desde 25»**: 25,00 € es el mínimo histórico (añada 2022, agotada); hoy se compra por **25,70 €**, que es lo recuadrado | Voz: «la misma botella, por veinticinco con setenta» | `guion.json` (escena precio) |
 | I5 | **«El sábado lo abrimos en la bodega»**: en una cata de bodega no se descorcha una botella comprada en otra tienda | «El sábado hicimos la cata en la bodega», y las botellas compradas van a la cena (Mi vinoteca). Así el diario y la vinoteca tienen sentido | `guion.json` (escena sábado) |
-| I6 | **«A un par de horas de casa»**: no se dice dónde está casa | «A un par de horas de Madrid» (unas 2 h en coche a Pedrosa de Duero) | `guion.json` (escena bodega) |
+| I6 | **«A un par de horas de casa»**: no se dice dónde está casa | Se queda así: la app es global y no todo el mundo vive en Madrid (decidido el 2026-12-09) | — |
 | I7 | **El flash del escáner sale antes que el visor**: con la voz nueva, el evento `disparo` (`f1-0.6`) cae antes que `camara` (`f0+1.7`) | `camara: "f0+1.0"` y `disparo: "f1-0.15"` | `guion.json` (escena escaner) |
 | I8 | **Gancho B**: decía «treinta y un euros de diferencia»; hoy son 30,30 € | «Lo vi a 56 €. Era una mágnum. La botella, por 25,70.» | §12.3 |
 | I9 | **El documento no coincidía con el vídeo**: decía 90 s y frases que no están en `guion.json` («La enfoco en el recuadro…», «Oros», «dos botellas de más») | La tabla de §5 es ya el texto que llevará el guion; dura ≈ 60 s | `storytelling.md` (hecho) |
 | I10 | **Cuenta atrás**: el documento decía 4 → 3 → 1 → HOY; el vídeo hace 4 → 3 → 2 → 1 → HOY | Documento al día con el vídeo | `storytelling.md` (hecho) |
+| I12 | **Fechas en pantalla** («Comprobado el 3 dic 2026», la fecha de la cata, «Comprado el…») harían caducar el vídeo | Capturas sin fechas (`capturar.js` las quita) y voz sin calendario | `capturar.js` |
 | I11 | **Portada en inglés**: muestra el vídeo en español (con aviso) | Aceptable de momento; versión en inglés como variante | §7 |
 
 ### 12.2 Mejoras

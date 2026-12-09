@@ -6,9 +6,9 @@
 async (page) => {
   const DIR = "/Users/migueltoquerobaron/Desktop/Repositorios/wine-app/.claude/worktrees/interactive-tutorial-storytelling-f8cb39/video/tutorial/assets/capturas";
   const BASE = "http://localhost:3210";
-  const LISTA = "b41f2b65-071a-4f8a-b8a4-0b157161e28c";
-  const TOKEN = "6b56a7bf7d2733b41d0a8a6111c730ff";
-  const CATA = "b973520f-184c-4fb1-ad98-64622c49f1b1";
+  const LISTA = "4275953b-d68c-418c-a767-574ef327a3b8";
+  const TOKEN = "aec84b514908fa39c0ab6e270c5d6410";
+  const CATA = "e6db9692-dadd-477d-8c67-03d0849948c3";
   const soloPublico = page.url().includes("/login");
 
   const navegador = page.context().browser();
@@ -20,7 +20,32 @@ async (page) => {
   const posiciones = {};
   const log = [];
 
+  // Vídeo atemporal: fuera las fechas que pinta la app («Comprobado el 3 dic 2026», «Sábado, 12 de
+  // diciembre de 2026», «desde el 11 nov 2026»…), para no tener que regenerarlo por el calendario.
+  const sinFechas = (p) => p.evaluate(() => {
+    const MES = "(?:ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)[a-záéíóú]*\\.?";
+    const DIA = "(?:(?:lunes|martes|miércoles|jueves|viernes|sábado|domingo),?\\s+)?";
+    const FECHA = new RegExp(`\\s*(?:[·,]\\s*)?(?:comprobado|comprado|actualizad[ao]|desde|añadid[ao])?\\s*(?:el\\s+)?${DIA}\\d{1,2}(?:\\s+de)?\\s+${MES}(?:\\s+de)?\\s+\\d{4}`, "gi");
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const nodos = [];
+    while (w.nextNode()) nodos.push(w.currentNode);
+    for (const n of nodos) {
+      if (!FECHA.test(n.nodeValue)) continue;
+      FECHA.lastIndex = 0;
+      n.nodeValue = n.nodeValue.replace(FECHA, "").replace(/^\s*[·,]\s*/, "");
+      const el = n.parentElement;
+      if (el && !el.textContent.trim()) el.style.visibility = "hidden";
+      // Si la fecha iba al principio («12 dic · Bodegas…»), el separador queda en otro nodo: fuera.
+      const bloque = el?.closest("p, div, li, span");
+      const primero = bloque && [...bloque.childNodes].flatMap((c) => (c.nodeType === 3 ? [c] : [...c.childNodes].filter((x) => x.nodeType === 3))).find((x) => x.nodeValue.trim());
+      if (primero) primero.nodeValue = primero.nodeValue.replace(/^\s*[·,]\s*/, "");
+    }
+    // «Actualizada» suelta (sin fecha detrás) tras «1 vino ·».
+    for (const n of nodos) if (/^\s*·?\s*actualizad[ao]\s*$/i.test(n.nodeValue)) n.nodeValue = "";
+    for (const n of nodos) n.nodeValue = n.nodeValue.replace(/\s*·\s*actualizad[ao]\s*$/i, "");
+  });
   const preparar = async (p) => {
+    await sinFechas(p).catch(() => {});
     await p.addStyleTag({ content: "nextjs-portal, [data-nextjs-toast], [data-next-badge-root] { display: none !important; } *, *::before, *::after { caret-color: transparent !important; }" }).catch(() => {});
     await p.waitForTimeout(600);
   };
@@ -111,6 +136,7 @@ async (page) => {
   // La mágnum: la misma ficha con el formato 1,5 l elegido en «Dónde comprar».
   await p.getByText(/^\s*1,5\s?l\s*$/i).first().click().catch(() => log.push("sin botón 1,5 l"));
   await p.waitForTimeout(1200);
+  await sinFechas(p);
   await p.evaluate(() => { window.scrollTo(0, 0); for (const el of document.querySelectorAll("body *")) { const cs = getComputedStyle(el); if (cs.position === "fixed" && parseFloat(cs.bottom) <= 1) el.style.display = "none"; else if (cs.position === "sticky" || cs.position === "fixed") el.style.position = "relative"; } });
   await p.screenshot({ path: `${DIR}/vino-magnum.jpg`, type: "jpeg", quality: 88, fullPage: true });
   posiciones["vino-magnum"] = { alto: await p.evaluate(() => document.documentElement.scrollHeight), barato: await caja(p, "Mejor precio ahora") };

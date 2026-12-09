@@ -33,7 +33,7 @@ Decisiones: privada pero preparada para abrir, todo tras login, gratis hasta que
 ### P1 — lo que nos hace preferibles a Vivino
 
 - [x] **Tutorial en vídeo «El vino de papá»** (2026-12-09): 63 s en 9:16, hecho con código en `video/tutorial/` (`node video/tutorial/construir.mjs`; capturas con `capturar.js` sobre la cuenta de pruebas). Publicado en la portada, visible sin sesión.
-  - [ ] **Regenerar el vídeo con la v2 de la historia** (pedido el 2026-12-09, aún sin hacer): narra Miguel con su voz; incoherencias, mejoras y pasos en [storytelling.md §12](./tutorial/storytelling.md#12-incoherencias-mejoras-y-cambios-que-proponemos) (botella vacía en vez de foto, «hija» fuera del chat, 25,70 €, la cata en la bodega, flash del escáner adelantado).
+  - [x] **Vídeo regenerado con la v2** (2026-12-09): narra Miguel con su voz, botella analógica, sin fechas, J-cut y efectos de earshot. Quedan como ideas las mejoras de [storytelling.md §12.2](./tutorial/storytelling.md#122-mejoras) (zoom al toque, subtítulos palabra a palabra, versiones 1:1 y 16:9…).
 - [ ] **Planificador de enoturismo**: mapa + filtros (fecha, idioma, precio, tipo de experiencia) y «reservar» con el enlace de la bodega; el enoturismo, visible en la portada.
 - [ ] **Ruta visita → compra**: desde una experiencia, los vinos de la bodega con su mejor precio; desde un vino, «visita la bodega».
 - [ ] **Escáner por código de barras (EAN)** en el navegador, junto al de etiqueta.

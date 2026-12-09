@@ -44,7 +44,7 @@
 
       /* Gancho: la foto borrosa. */
       #gancho { background: #0d0a09; }
-      #gancho .borrosa { position: absolute; left: 50%; top: 46%; width: 1500px; height: 2000px; margin: -1000px 0 0 -750px; object-fit: cover; object-position: 70% 30%; filter: blur(14px) brightness(0.62) contrast(1.15) sepia(0.3); }
+      #gancho .borrosa { position: absolute; left: 50%; top: 46%; width: 1500px; height: 2000px; margin: -1000px 0 0 -750px; object-fit: cover; object-position: 50% 45%; }
       #gancho .titulo { position: absolute; left: 80px; right: 80px; top: 300px; font-size: 118px; color: var(--marfil); text-shadow: 0 6px 40px rgb(0 0 0 / 0.6); }
       .sello { position: absolute; left: 50%; top: 1170px; width: 900px; margin-left: -450px; white-space: nowrap; padding: 34px 40px 38px; border: 4px solid var(--champan); color: var(--champan); text-align: center; background: rgb(20 16 14 / 0.55); }
       .sello .eyebrow { font-size: 30px; color: var(--champan); }
@@ -105,10 +105,10 @@
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="tutorial" data-start="0" data-duration="56.127" data-width="1080" data-height="1920">
+    <div id="root" data-composition-id="tutorial" data-start="0" data-duration="56.796" data-width="1080" data-height="1920">
       <!-- 1 · Gancho -->
       <div id="gancho" class="capa">
-        <img class="borrosa" src="assets/capturas/etiqueta.jpg" alt="" />
+        <img class="borrosa" src="assets/img/botella.jpg" alt="" />
         <div class="titulo display">Esto es todo<br />lo que tengo.</div>
         <div class="chat" id="chatGancho" style="top: 760px"><b>Papá</b>¿Te acuerdas del vino de la boda? 🍷</div>
         <div class="sello" id="sello"><span class="eyebrow">Sábado · 70 años</span><div class="grande">FALTAN 4 DÍAS</div></div>
@@ -118,7 +118,7 @@
       <div id="contexto" class="capa">
         <img class="foto" src="assets/img/mesa.jpg" alt="" />
         <div class="velo"></div>
-        <div class="chat derecha" id="chatContexto" style="top: 300px"><b>Papá</b>El de la etiqueta con el escudo, hija.</div>
+        <div class="chat derecha" id="chatContexto" style="top: 300px"><b>Papá</b>El de la etiqueta con el escudo.</div>
         <div class="frase display" id="noSe">No sé ni cómo<br />se llama.</div>
       </div>
 
@@ -140,7 +140,7 @@
           <img class="cap" data-cap="cata" src="assets/capturas/cata.jpg" alt="" />
           <img class="cap" data-cap="vinoteca" src="assets/capturas/vinoteca.jpg" alt="" />
           <img id="barra" src="assets/capturas/barra.jpg" alt="" />
-          <div id="visor"><img src="assets/capturas/etiqueta.jpg" alt="" /><div class="marco"></div><div class="txt">Encuadra la etiqueta</div></div>
+          <div id="visor"><img src="assets/img/botella.jpg" alt="" /><div class="marco"></div><div class="txt">Encuadra la etiqueta</div></div>
           <div class="foco" id="foco"></div>
           <div class="toque" id="toque"></div>
           <div id="flash"></div>
@@ -268,7 +268,9 @@
         // ── Gancho.
         const fG = fin("gancho");
         capa("#gancho", 1 - ent(t, fG - 0.25, 0.3));
-        estilo($("#gancho .borrosa"), { transform: `scale(${1.05 + t * 0.035}) rotate(${-2 + t * 0.4}deg)` });
+        // La foto analógica de la botella: el desenfoque se va abriendo mientras suena el gancho.
+        const kB = eio(ent(t, 0, fG));
+        estilo($("#gancho .borrosa"), { transform: `scale(${1.12 - kB * 0.06}) rotate(${-1.5 + kB}deg)`, filter: `blur(${9 - kB * 6}px) brightness(${0.62 + kB * 0.1}) contrast(1.1)` });
         estilo($("#gancho .titulo"), { opacity: ent(t, 0.05, 0.25), transform: `translateY(${(1 - eo(ent(t, 0.05, 0.5))) * 40}px)` });
         const kc = eo(ent(t, ev("gancho", "chat"), 0.35));
         estilo($("#chatGancho"), { opacity: kc, transform: `translateY(${(1 - kc) * 60}px)` });
