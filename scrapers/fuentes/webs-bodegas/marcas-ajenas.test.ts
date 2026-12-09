@@ -81,7 +81,7 @@ describe("páginas y productos que no son vinos", () => {
   ])("«%s» no es un vino", (n) => {
     expect(esNombreDeVino(n)).toBe(false);
   });
-  it.each(["Coupage Tinto Roble Perdiz", "Baigorri B70", "Granbazán Etiqueta Verde", "Brut Nature (+36m) – Etiqueta Negra", "Valdubón 9 Meses"])("«%s» sí", (n) => {
+  it.each(["Coupage Tinto Roble Perdiz", "Baigorri B70", "Granbazán Etiqueta Verde", "Brut Nature (+36m) – Etiqueta Negra", "Valdubón 9 Meses", "9 Meses", "14 Meses"])("«%s» sí", (n) => {
     expect(esNombreDeVino(n)).toBe(true);
   });
 });

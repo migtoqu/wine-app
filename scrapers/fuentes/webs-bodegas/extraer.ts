@@ -250,7 +250,7 @@ export function esTitularEditorial(titulo: string): boolean {
  * («La elaboración del vino», «Coupages», «Tintos Españoles», «18 Meses de Barrica», «16.40€»,
  * «B O D E G A …»). El nombre entero tiene que ser eso: «Coupage Tinto Roble Perdiz» sí es un vino.
  */
-const PAGINA_NO_VINO = /^(?:(?:la\s+)?elaboraci[oó]n(?:\s+(?:del?|vino)\b.*)?|(?:el\s+)?origen\s+del\s+vino|ruta\s+del\s+vino\b.*|marcas\s+de\s+vinos?\b.*|(?:tintos|blancos|rosados|vinos)\s+espa[ñn]oles|tinto\s+de\s+calidad|coupages|varietales|econ[oó]micos|brut|frizzante|los\s+vinos|nuestros\s+vinos|productos(?:\s+presentados)?|proyectos(?:\s+destacados)?|ediciones\s+limitadas|largos\s+envejecimientos|selecci[oó]n\s+top\s+ventas|gran\s+vino\s+de\s+rueda|blancos\s+con\s+car[aá]cter|sobremesa\s+en\s+tinto|a[ñn]adas?\s+antiguas?\b.*|a[ñn]adas\s+excepcionales\b.*|tres\s+denominaciones\b.*|\d+\s+meses(?:\s+de\s+barrica)?|\d+(?:[.,]\d+)?\s*€|(?:\p{L}\s){3,}\p{L})$/iu;
+const PAGINA_NO_VINO = /^(?:(?:la\s+)?elaboraci[oó]n(?:\s+(?:del?|vino)\b.*)?|(?:el\s+)?origen\s+del\s+vino|ruta\s+del\s+vino\b.*|marcas\s+de\s+vinos?\b.*|(?:tintos|blancos|rosados|vinos)\s+espa[ñn]oles|tinto\s+de\s+calidad|coupages|varietales|econ[oó]micos|brut|frizzante|los\s+vinos|nuestros\s+vinos|productos(?:\s+presentados)?|proyectos(?:\s+destacados)?|ediciones\s+limitadas|largos\s+envejecimientos|selecci[oó]n\s+top\s+ventas|gran\s+vino\s+de\s+rueda|blancos\s+con\s+car[aá]cter|sobremesa\s+en\s+tinto|a[ñn]adas?\s+antiguas?\b.*|a[ñn]adas\s+excepcionales\b.*|tres\s+denominaciones\b.*|\d+\s+meses\s+de\s+barrica|\d+(?:[.,]\d+)?\s*€|(?:\p{L}\s){3,}\p{L})$/iu;
 
 export function esNombreDeVino(nombre: string): boolean {
   if (EXTRANJERO.test(nombre) || EXTRANJERO_DO.test(nombre)) return false;
