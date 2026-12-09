@@ -54,13 +54,15 @@ const adaptador: AdaptadorSitio = {
   dominios: ["cvne.com"],
   version: 1,
   modo: "completa",
-  notas: "Cobertura 2026-12-09. Dominio compartido por Cvne y Viña Real (y el resto del grupo): sin adaptador todo el sitio quedaba en revisión.",
+  notas: "Cobertura 2026-12-09. Dominio compartido por Cvne y Viña Real (y el resto del grupo): sin adaptador todo el sitio quedaba en revisión. Con `bodegaSitio`, cada vino va a la bodega del grupo que dice su ficha.",
   rutas: {
     sitemaps: ["/vinos-sitemap.xml"],
     patronFicha: /^https:\/\/cvne\.com\/vinos\/[a-z0-9-]+\/?$/,
   },
   selectores: { nombre: "h1" },
   evidenciasMin: 0,
+  bodegaSitio: "Cvne",
+  // Sin bodega en la ficha (ni Valdeorras): «dudosa», a revisión.
   marcas: [],
   extraerVino: (f) => {
     // Sin ficha técnica no es la ficha de un vino («Joven», «Crianza», «Orgánicos» cuelgan de /vinos/).
