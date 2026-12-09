@@ -1,8 +1,10 @@
 {
   "$comentario": "Fuente única del tutorial «El vino de papá» (docs/tutorial/storytelling.md). La voz se genera frase a frase (se corta por '. ' y por '|', pausa corta). Cada escena dura lo que su locución + cola. Números con letras para que Kokoro los pronuncie bien. Eventos: segundos desde el inicio de la escena, o 'fN±x' = inicio de la frase N (desde 0) ± x segundos; los usan la animación (index.html) y los efectos de sonido.",
   "voz": {
-    "id": "ef_dora",
-    "velocidad": 1.08,
+    "motor": "localai",
+    "id": "Mi voz",
+    "semilla": 7,
+    "velocidad": 1.0,
     "retardo": 0.15,
     "pausaFrase": 0.22,
     "pausaCorta": 0.08
