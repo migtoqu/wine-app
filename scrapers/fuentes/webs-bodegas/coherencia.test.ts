@@ -12,7 +12,10 @@ describe("tipo según el nombre", () => {
     ["Amontillado Viejo", "generoso"],
     ["Pedro Ximénez Triana", "dulce"],
     ["La Mirona Rosado", "rosado"],
-    ["Canforrales Nature Tempranillo-Syrah", null],
+    // «Nature» no es espumoso; las uvas del nombre dicen el color.
+    ["Canforrales Nature Tempranillo-Syrah", "tinto"],
+    ["Anayón Garnacha Blanca", "blanco"],
+    ["El Circo. Zancudo. Chardonnay", "blanco"],
   ])("«%s» → %s", (n, t) => expect(delNombre(n)).toBe(t));
 });
 

@@ -398,6 +398,11 @@ export function tipoDe(nombre: string, texto: string, variedades: VariedadWeb[])
   if (/\b(blanco|white|albillo|verdejo)\b/.test(n)) return "blanco";
   if (/\b(dulce)\b/.test(n)) return "dulce";
   if (/\b(tinto|red)\b/.test(n)) return "tinto";
+  // Una uva en el nombre («Anayón Garnacha Blanca», «Zancudo Chardonnay») dice el color mejor que el
+  // texto de la página, que habla de otros vinos de la casa.
+  const delNombre = new Set(extraerVariedades(nombre).map((v) => FORMAS_VARIEDAD.find((f) => f.variedad.nombre === v.nombre)?.variedad.color));
+  if (delNombre.size === 1 && delNombre.has("blanca")) return "blanco";
+  if (delNombre.size === 1 && delNombre.has("tinta")) return "tinto";
   const p = plano(texto);
   const etiqueta = p.match(/\btipo(?: de vino)?\s*:\s*([a-z ]{3,30})/);
   if (etiqueta) {

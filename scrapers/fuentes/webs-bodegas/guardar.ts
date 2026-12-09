@@ -639,7 +639,7 @@ export class GuardadoWebs {
       v.denominacion?.denominacion ? { ...v.denominacion, denominacion: this.resolutorDo.porSlugDe(v.denominacion.denominacion.slug) } : v.denominacion,
       this.dosDe.get(bodegaId) ?? [],
       { vino: v.nombre, bodega: this.bodegas.find((b) => b.id === bodegaId)?.nombre ?? "" },
-      { multimarca },
+      { multimarca, tipo: v.tipo },
     );
     // D.O. de un solo estilo (Cava, Jerez…) en un vino de otro tipo: se corrige el tipo si el nombre
     // lo dice; si no, la D.O. no se publica (revisión).

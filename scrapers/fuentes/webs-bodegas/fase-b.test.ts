@@ -70,6 +70,10 @@ describe("denominación por vino", () => {
     expect(decidirDenominacion(rueda, [ribera])).toMatchObject({ estado: "asignada", denominacion: { slug: "rueda" } });
     expect(decidirDenominacion(null, [ribera])).toMatchObject({ estado: "asignada", denominacion: { slug: "ribera-del-duero" }, deteccion: { origen: "bodega" } });
     expect(decidirDenominacion(null, [ribera, rioja])).toMatchObject({ estado: "revision", motivo: "do_ambigua" });
+    // Bodega de Cariñena y Cava: un tinto sin D.O. en la ficha solo puede ser de Cariñena.
+    const cava = { ...rioja, slug: "cava", nombre: "Cava" };
+    expect(decidirDenominacion(null, [ribera, cava], undefined, { tipo: "tinto" })).toMatchObject({ estado: "asignada", denominacion: { slug: "ribera-del-duero" } });
+    expect(decidirDenominacion(null, [ribera, cava], undefined, { tipo: "espumoso" })).toMatchObject({ estado: "revision", motivo: "do_ambigua" });
     const inventada = detectarDenominacion({ titulo: "X", texto: "D.O. Inventada", url: "https://x.es/x" }, resolutor);
     expect(decidirDenominacion(inventada, [ribera])).toMatchObject({ estado: "revision", motivo: "do_desconocida" });
     // Otra D.O. sin la marca de la bodega en el nombre: posible reventa → revisión; con la marca, se asigna.
