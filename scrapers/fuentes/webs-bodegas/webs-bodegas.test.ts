@@ -1,3 +1,4 @@
+import { RUTA_ARCHIVO } from "./sitio.ts";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { ClienteHttp } from "../../lib/http.ts";
@@ -561,3 +562,11 @@ describe("RastreadorSitio", () => {
   });
 });
 
+
+describe("archivos de tienda", () => {
+  it("las páginas de etiqueta o categoría no son fichas", () => {
+    expect(RUTA_ARCHIVO.test("https://tienda.bodegasochoa.com/etiqueta-de-producto/gastronomia/")).toBe(true);
+    expect(RUTA_ARCHIVO.test("https://x.es/product-category/tintos/")).toBe(true);
+    expect(RUTA_ARCHIVO.test("https://tienda.bodegasochoa.com/producto/labrit-blanco/")).toBe(false);
+  });
+});
