@@ -108,8 +108,42 @@ const REGIONES: Record<string, string> = {
   yecla: "yecla",
 };
 
+/**
+ * Otras D.O. e IGP del catálogo que traen las tiendas con la D.O. en cada producto (Vinatis: «DO
+ * Valle de la Orotava»). La clave es el slug con espacios.
+ */
+const OTRAS = [
+  "abona", "barbanza-e-iria", "betanzos", "castello", "chozas-carrascal", "cordoba", "costa-de-cantabria",
+  "dehesa-del-carrizal", "el-hierro", "finca-elez", "gran-canaria", "granada", "guijoso", "ibiza",
+  "illes-balears", "la-gomera", "la-palma", "lanzarote", "liebana", "los-balagueses",
+  "manzanilla-sanlucar-de-barrameda", "mondejar", "pago-de-arinzano", "pago-de-otazu", "prado-de-irache",
+  "ribeiras-do-morrazo", "ribera-del-gallego-cinco-villas", "ribera-del-queiles", "serra-de-tramuntana-costa-nord",
+  "tacoronte-acentejo", "ucles", "valle-de-guimar", "valle-de-la-orotava", "valle-del-cinca",
+  "valle-del-mino-ourense", "valles-de-benavente", "valtiendas", "ycoden-daute-isora",
+];
+for (const slug of OTRAS) REGIONES[slug.replace(/-/g, " ")] ??= slug;
+
 /** Slugs de `denominaciones` que puede traer Vinissimus (todos deben existir en el catálogo). */
 export const DENOMINACIONES_VINISSIMUS: readonly string[] = [...new Set(Object.values(REGIONES))];
+
+/**
+ * «DO Ribera del Duero», «DOCa Rioja», «Vino de la Tierra de Castilla y León» → D.O. del
+ * catálogo; `fuera` si nombra una que no está («DO Corpinnat», «AOC Bordeaux»); null si no dice
+ * nada. Para tiendas que dan la D.O. de cada producto en un listado general (Vinatis «España»).
+ */
+export function denominacionPorNombre(texto: string | null): { slug: string; nombre: string } | "fuera" | null {
+  if (!texto) return null;
+  const clave = claveTexto(texto);
+  if (!clave) return null;
+  // «DO Vino de la Tierra de Castilla y León» (Vinatis): puede haber más de un prefijo.
+  let sin = clave;
+  for (let antes = ""; antes !== sin; ) {
+    antes = sin;
+    sin = sin.replace(/^(?:d ?o ?ca|d ?o ?q|d ?o ?p|d ?o|v ?t|i ?g ?p|vdt|v ?p|vino de la tierra(?: de)?|vino de pago)\s+/, "");
+  }
+  const slug = REGIONES[clave] ?? REGIONES[sin];
+  return slug ? { slug, nombre: texto.trim() } : "fuera";
+}
 
 /**
  * «Ribera del Duero (España)» → D.O. del catálogo; slug vacío si es un vino español sin D.O.

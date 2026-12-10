@@ -45,7 +45,9 @@ const ENLACES: Record<Exclude<ConfigTienda["plataforma"], "vinatis" | "vinissimu
   // PrestaShop 1.6 (`ul.product_list`), 1.7 (`.product-title a`) y 8 con Hummingbird (`a.product-miniature__title`).
   prestashop:
     "ul.product_list a.product-name, #js-product-list article.product-miniature .product-title a, .products article.product-miniature .product-title a, " +
-    "#js-product-list article.product-miniature a.product-miniature__title",
+    "#js-product-list article.product-miniature a.product-miniature__title, " +
+    // Tema propio de QuieroVinos: el título es un `p` dentro del enlace.
+    "#js-product-list article.product-miniature a:has(> p.product-miniature__title)",
 };
 
 /** Mayor página enlazada en el paginador de esta misma categoría. */

@@ -47,6 +47,11 @@ export interface ConfigTienda {
    * descripción («… es un vino tinto de…», Ideavinos).
    */
   tipoEnDescripcion?: boolean;
+  /**
+   * Más fichas que presupuesto: cada ejecución pide primero las nunca vistas y luego las vistas
+   * hace más tiempo (QuieroVinos).
+   */
+  rotarFichas?: boolean;
   /** Selector CSS de la bodega en la ficha cuando los datos estructurados no la traen. */
   selectorBodega?: string;
   /** Tope de peticiones por ejecución (robots + listados + fichas). */

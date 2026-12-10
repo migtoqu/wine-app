@@ -12,6 +12,7 @@ import {
 } from "../vinopremier/normalizar.ts";
 import { crianzaDesde, esPack, nombreVino, temperaturaDesde, tipoDesde, variedadesDesde } from "../vinoseleccion/normalizar.ts";
 import type { CategoriaTienda, FichaTienda } from "./tipos.ts";
+import { denominacionPorNombre } from "./vinissimus.ts";
 
 /** D.O. del foco por nombre (claveTexto), para reconocer la que dice la ficha. */
 const DENOMINACIONES: { slug: string; nombre: string; patron: RegExp }[] = [
@@ -40,6 +41,16 @@ export function denominacionDesde(texto: string | null): { slug: string; nombre:
   return /^origen\b|\b(d ?o|d ?o ?ca|d ?o ?p|denominacion|i ?g ?p|v ?t|vino de la tierra|vdt|vino de espana)\b/.test(t) ? "fuera" : null;
 }
 
+/** ¿El texto de D.O. de la ficha nombra la D.O. de la categoría («D.O. Montsant» en Montsant)? */
+export function nombraCategoria(texto: string | null, categoria: CategoriaTienda): boolean {
+  if (!texto || !categoria.denominacion) return false;
+  const t = ` ${claveTexto(texto)} `;
+  return [categoria.nombre, categoria.denominacion.replace(/-/g, " ")].some((n) => {
+    const c = claveTexto(n);
+    return c.length >= 3 && t.includes(` ${c} `);
+  });
+}
+
 /** «ARZUAGA Crianza» se queda igual; «Vino Tinto X» → «X». Quita añada y formato. */
 export function nombreTienda(nombre: string): string {
   const limpio = nombreVino(nombre);
@@ -54,7 +65,15 @@ export function idExternoDe(url: string): string {
 
 export function normalizarFichaTienda(f: FichaTienda, categoria: CategoriaTienda): VinoNormalizadoVp {
   const tipo = tipoDesde(f.tipoTexto, f.nombre);
-  const den = f.denominacion !== undefined ? f.denominacion : denominacionDesde(f.denominacionTexto);
+  // Listado general sin D.O. (Vinatis «España»): la D.O. sale del producto, entre todas las del catálogo.
+  let den =
+    f.denominacion !== undefined
+      ? f.denominacion
+      : categoria.denominacion
+        ? denominacionDesde(f.denominacionTexto)
+        : denominacionPorNombre(f.denominacionTexto);
+  // «D.O. Montsant» en el listado de Montsant: fuera del foco, pero es la D.O. de la categoría.
+  if (den === "fuera" && nombraCategoria(f.denominacionTexto, categoria)) den = null;
   const denominacion = den && den !== "fuera" ? den : { slug: categoria.denominacion, nombre: categoria.nombre };
 
   let descarte: string | null = null;
