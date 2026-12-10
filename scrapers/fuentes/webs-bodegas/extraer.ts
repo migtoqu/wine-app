@@ -313,7 +313,8 @@ export function limpiarTituloSeo(titulo: string): string {
     .replace(/^vinos?-(?=\p{L}{3})/iu, "")
     .replace(/^\d{1,2}\s*x\s+/i, "")
     .replace(/\s*[•·|–-]?\s*precio\s*:?\s*\d+(?:[.,]\d{1,2})?\s*€.*$/i, "")
-    .replace(/\s*\(\s*\d{1,2}\s*(?:b|bot\.?|botellas?|uds?\.?|unidades)\b\.?\)?\s*$/i, "")
+    // «(6 bot.)», «(Caja 6 Bots.)», «(Caja Madera 2 bots.)»: la caja es la oferta, no el vino.
+    .replace(/\s*\(\s*(?:(?:caja|estuche)(?:\s+(?:de\s+)?madera)?\s+(?:de\s+)?)?\d{1,2}\s*(?:b|bots?\.?|botellas?|uds?\.?|unidades)(?=[\s.)]|$)\.?\)?\s*$/i, "")
     .replace(/\s*[.|–-]\s*(?:los\s+)?vinos?\s+de\s+(?:bodegas?|celler)\s+.*$/i, "")
     .replace(/\s*[|]\s*(?:bodegas?|celler|viñedos|vinos?)\b.*$/i, "")
     .replace(/\s*\.\s*(?:bodegas?|celler)\s+\p{Lu}.*$/u, "")

@@ -41,6 +41,8 @@ export interface EntradaOferta {
   precio: number | null;
   moneda?: string | null;
   formatoMl?: number | null;
+  /** Botellas por unidad de venta (caja de 6 → 6). Por defecto 1. */
+  unidades?: number;
   /** null = se desconoce (la oferta se lista: se da por disponible). */
   disponible?: boolean | null;
   ean?: string | null;
@@ -56,6 +58,7 @@ export interface FilaOferta {
   precio: number;
   moneda: string;
   formato_ml: number;
+  unidades: number;
   disponible: boolean;
   ean: string | null;
   registro_id: string | null;
@@ -69,6 +72,7 @@ export interface OfertaPrevia {
   url: string;
   precio: number;
   formato_ml: number;
+  unidades: number;
   disponible: boolean;
   ean: string | null;
   ejecuciones_sin_ver: number;
@@ -132,6 +136,8 @@ export function normalizarOferta(e: EntradaOferta): { fila: FilaOferta } | { mot
   if (moneda !== "EUR") return { motivo: `moneda ${moneda}` };
   const formato = formatoGrandeDeLaUrl(e.url, e.formatoMl) ?? e.formatoMl ?? FORMATO_POR_DEFECTO;
   if (!Number.isInteger(formato) || formato < 50 || formato > 30_000) return { motivo: `formato ${formato}` };
+  const unidades = e.unidades ?? 1;
+  if (!Number.isInteger(unidades) || unidades < 1 || unidades > 48) return { motivo: `unidades ${unidades}` };
   const ean = e.ean?.trim();
   return {
     fila: {
@@ -142,6 +148,7 @@ export function normalizarOferta(e: EntradaOferta): { fila: FilaOferta } | { mot
       precio: Math.round(e.precio * 100) / 100,
       moneda,
       formato_ml: formato,
+      unidades,
       disponible: e.disponible ?? true,
       ean: ean && EAN.test(ean) ? ean : null,
       registro_id: e.registroId ?? null,
@@ -158,6 +165,7 @@ export function compararOferta(previa: OfertaPrevia | null, fila: FilaOferta): E
     previa.anada_id === fila.anada_id &&
     previa.url === fila.url &&
     previa.formato_ml === fila.formato_ml &&
+    (previa.unidades ?? 1) === fila.unidades &&
     previa.disponible === fila.disponible &&
     previa.ean === fila.ean &&
     previa.ejecuciones_sin_ver === 0;
@@ -227,7 +235,7 @@ export class RegistroOfertas {
       const filas = sinError(
         await this.db
           .from("ofertas")
-          .select("id_externo, vino_id, anada_id, url, precio, formato_ml, disponible, ean, ejecuciones_sin_ver")
+          .select("id_externo, vino_id, anada_id, url, precio, formato_ml, unidades, disponible, ean, ejecuciones_sin_ver")
           .eq("tienda_id", tienda.id)
           .order("id")
           .range(desde, desde + 999),

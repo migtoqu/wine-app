@@ -221,7 +221,7 @@ export async function getOfertasVino(slug: string): Promise<Oferta[]> {
   const { data, error } = await createPublicClient()
     .from("ofertas")
     .select(
-      `id, url, precio, formato_ml, disponible, visto_por_ultima_vez, anada_id,
+      `id, url, precio, formato_ml, unidades, disponible, visto_por_ultima_vez, anada_id,
        anada:anadas(anio),
        tienda:tiendas!inner(slug, nombre, web, logo_url, info_envio, afiliacion_plantilla, activa),
        historial_precios(precio, desde, hasta),
@@ -238,6 +238,7 @@ export async function getOfertasVino(slug: string): Promise<Oferta[]> {
     url: o.url,
     precio: Number(o.precio),
     formato_ml: o.formato_ml,
+    unidades: o.unidades,
     disponible: o.disponible,
     visto_por_ultima_vez: o.visto_por_ultima_vez,
     anio: o.anada?.anio ?? null,

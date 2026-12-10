@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  esBotellaSuelta,
   formatosDisponibles,
+  ofertasPorCaja,
+  precioPorBotella,
   mejorPrecioHoy,
   ofertasDelFormato,
   pickFormato,
@@ -18,6 +21,7 @@ function oferta(o: Partial<Omit<Oferta, "tienda">> & { tienda?: Partial<Oferta["
     url: `https://t.example/${n}`,
     precio: 20,
     formato_ml: 750,
+    unidades: 1,
     disponible: true,
     visto_por_ultima_vez: "2026-11-01T00:00:00Z",
     anio: 2020,
@@ -162,5 +166,21 @@ describe("mejorPrecioHoy", () => {
     ]);
     expect(r?.formato).toBe(375);
     expect(r?.oferta.precio).toBe(11);
+  });
+});
+
+describe("cajas", () => {
+  it("no entran en el comparador ni en el mejor precio; van aparte por precio por botella", () => {
+    const botella = oferta({ precio: 18 });
+    const caja6 = oferta({ precio: 89.4, unidades: 6 });
+    const caja2 = oferta({ precio: 54.8, unidades: 2 });
+    const todas = [botella, caja6, caja2];
+    expect(formatosDisponibles([caja6])).toEqual([]);
+    expect(ofertasDelFormato(todas, 750).map((o) => o.id)).toEqual([botella.id]);
+    expect(mejorPrecioHoy([caja6])).toBeNull();
+    expect(mejorPrecioHoy(todas)?.oferta.id).toBe(botella.id);
+    expect(ofertasPorCaja(todas).map((o) => o.id)).toEqual([caja6.id, caja2.id]);
+    expect(precioPorBotella(caja6)).toBe(14.9);
+    expect(esBotellaSuelta({})).toBe(true);
   });
 });

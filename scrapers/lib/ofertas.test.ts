@@ -49,6 +49,7 @@ describe("normalizarOferta", () => {
         precio: 19.9,
         moneda: "EUR",
         formato_ml: 750,
+        unidades: 1,
         disponible: true,
         ean: "8410000000011",
         registro_id: null,
@@ -60,6 +61,7 @@ describe("normalizarOferta", () => {
     expect(normalizarOferta(entrada({ precio: 0 }))).toEqual({ motivo: "sin precio" });
     expect(normalizarOferta(entrada({ moneda: "usd" }))).toEqual({ motivo: "moneda USD" });
     expect(normalizarOferta(entrada({ formatoMl: 10 }))).toEqual({ motivo: "formato 10" });
+    expect(normalizarOferta(entrada({ unidades: 0 }))).toEqual({ motivo: "unidades 0" });
     expect(normalizarOferta(entrada({ url: "/relativa" }))).toEqual({ motivo: "URL no válida" });
   });
   it("ignora EAN mal formados y respeta la disponibilidad conocida", () => {

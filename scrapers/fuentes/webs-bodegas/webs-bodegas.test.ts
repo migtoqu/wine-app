@@ -570,3 +570,12 @@ describe("archivos de tienda", () => {
     expect(RUTA_ARCHIVO.test("https://tienda.bodegasochoa.com/producto/labrit-blanco/")).toBe(false);
   });
 });
+
+describe("cajas en el nombre del producto", () => {
+  it("«(Caja 6 Bots.)» sale del nombre del vino", async () => {
+    const { limpiarTituloSeo } = await import("./extraer.ts");
+    expect(limpiarTituloSeo("Vino Tinto Reserva Rioja (Caja 6 Bots.)")).not.toMatch(/caja/i);
+    expect(limpiarTituloSeo("Vendimia Seleccionada (Caja Madera 2 bots.)")).toBe("Vendimia Seleccionada");
+    expect(limpiarTituloSeo("Crianza (6 bot.)")).toBe("Crianza");
+  });
+});
