@@ -249,6 +249,8 @@ const TITULO_NO_VINO = /^(?:d\.?\s?o\.?\s|denominaci[óo]n|gama\b|l[íi]nea\b|co
 const CATEGORIA_NO_VINO = /gourmet|alimentaci[oó]n|delicatessen|merchandising|regalos?|packs?|lotes?|accesorios|aceites?|conservas|queso|otras bodegas|vinos de otras|otros vinos|importaci[oó]n|internacional|del mundo|champagne|oporto|porto|destilados|licores/i;
 const RUTA_NOTICIA = /\/(noticias?\d*|news|blogs?|magazine|revista|historias|articulos?|actualidad|prensa|press|tag|category|categoria|author|[\w-]*en-los-medios|medios|premios-y-[\w-]+|wine-culture|cultura-del-vino)(?:[\/._?-]|$)|\/(19|20)\d\d\/\d\d\/|[?&](add-to-cart|orderby|filter_|share|replytocom|add_to_wishlist)=|\/page\/\d+\/?$/i;
 const RUTA_NO_VINO = /\/(destilados?|licores|aguardientes|aceites?|gourmet|merchandising|visitas?|visitar[\w-]*|enoturismo|experiencias?|[\w-]*newsletter[\w-]*|[\w-]*sorteo[\w-]*)(?:[\/._?-]|$)/i;
+/** Archivos de etiqueta o categoría de una tienda: agrupan vinos, no son la ficha de uno. */
+export const RUTA_ARCHIVO = /\/(?:etiquetas?-de-producto|etiqueta-producto|product-tag|product_tag|categoria-de-producto|categoria-producto|product-category|product_cat)\//i;
 const RUTA_PRIVADA = /\/(wp-login|wp-admin|login|mi-cuenta|my-account|cuenta|account|carrito|cart|checkout|finalizar-compra)(?:[\/.?]|$)/i;
 const PROTEGIDA = /class=["'][^"']*post-password-form|<title>[^<]*(protegid[oa] con contraseña|password protected)/i;
 const LISTADO = /^(?:nuestros?\s+)?(?:vinos|wines|productos|gama|nuestra gama|tienda|shop|elaboraci[óo]n)$/i;
@@ -614,7 +616,7 @@ export class RastreadorSitio {
     const meter = (v: VinoSitio) => {
       if (!v.nombre || v.nombre.length < 2 || v.nombre.length > 80 || !esNombreDeVino(v.nombre) || TITULO_NO_VINO.test(v.nombre)) return;
       // Noticias, blog, destilados y visitas nunca son la ficha de un vino, las descubra quien las descubra.
-      if (RUTA_NOTICIA.test(v.url) || RUTA_NO_VINO.test(v.url)) return;
+      if (RUTA_NOTICIA.test(v.url) || RUTA_NO_VINO.test(v.url) || RUTA_ARCHIVO.test(v.url)) return;
       const k = `${claveTexto(v.nombre)}|${v.anio ?? ""}`;
       const previo = out.get(k);
       // Mismo vino en otro formato (mágnum, caja) o en dos fichas: se queda la ficha con más datos y
