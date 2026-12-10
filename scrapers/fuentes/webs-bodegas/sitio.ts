@@ -956,7 +956,9 @@ async function wpRest(ctx: ContextoDescubrimiento, contenidos: Contenido[], conW
       const bs = bloquesDeFragmento(html);
       const tituloItem = decodificarEntidades(e.item.title?.rendered ?? "");
       // Constructores que no exponen el contenido por la API (o tipos sin editor): HTML de la página.
-      if (textoDe(bs).length < 200) {
+      // También las fichas de un adaptador que lo pide, para que pasen por sus selectores y `extraerVino`.
+      const fichaHtml = !!ctx.adaptador?.fichaHtmlWp && esFichaAdaptador(ctx.adaptador, e.item.link);
+      if (textoDe(bs).length < 200 || fichaHtml) {
         const c = await paginaHtml(ctx, e.item.link, e.clase, tituloItem);
         if (c) contenidos.push({ ...c, modificada: e.modificada });
         continue;

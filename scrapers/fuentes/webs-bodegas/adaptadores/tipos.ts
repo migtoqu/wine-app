@@ -82,6 +82,11 @@ export interface AdaptadorSitio {
   evidenciasMin?: number;
   /** WooCommerce: lee también el HTML de la ficha (la Store API trae una descripción pobre). */
   fichaHtmlWoo?: boolean;
+  /**
+   * API REST de WordPress: lee las fichas (`patronFicha`) en su HTML, como `fichaHtmlWoo`. Sin él, una
+   * ficha con texto en la API no pasa por `selectores` ni por `extraerVino`.
+   */
+  fichaHtmlWp?: boolean;
   /** Dominio compartido por varias bodegas: cada vino va a la bodega de su marca o a revisión. */
   marcas?: Marca[];
   /**

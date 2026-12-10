@@ -189,18 +189,23 @@ export class ClienteHttp {
 }
 
 const UTF8 = new TextDecoder("utf-8", { fatal: true });
+const UTF8_LAXO = new TextDecoder("utf-8");
 const WIN1252 = new TextDecoder("windows-1252");
 
 /**
  * Cuerpo → texto. UTF-8 si es válido (lo mismo que `res.text()`); si no, Windows-1252, que cubre
  * Latin-1: hay servidores que anuncian UTF-8 y sirven Latin-1 (el CSV de la D.O. Penedès), y
- * `res.text()` cambiaría cada tilde por «�» sin avisar.
+ * `res.text()` cambiaría cada tilde por «�» sin avisar. Una página UTF-8 con algún byte suelto (una
+ * «í» cortada en un menú de bsi.es) sigue siendo UTF-8: solo ese byte se pierde, no todas las tildes.
  */
 export function decodificarCuerpo(buf: ArrayBuffer | Uint8Array): string {
   const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
   try {
     return UTF8.decode(bytes);
   } catch {
-    return WIN1252.decode(bytes);
+    const laxo = UTF8_LAXO.decode(bytes);
+    const malos = (laxo.match(/\uFFFD/g) ?? []).length;
+    const buenos = (laxo.match(/[^\x00-\x7F\uFFFD]/g) ?? []).length;
+    return buenos > 2 * malos ? laxo : WIN1252.decode(bytes);
   }
 }

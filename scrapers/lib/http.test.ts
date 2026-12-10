@@ -237,4 +237,10 @@ describe("decodificarCuerpo", () => {
     expect(decodificarCuerpo(latin1)).toBe("Llorenç del Penedès");
     expect(decodificarCuerpo(new Uint8Array([0xef, 0xbb, 0xbf, 0x61]))).toBe("a");
   });
+  it("UTF-8 con un byte suelto sigue siendo UTF-8 (no se estropean todas las tildes)", () => {
+    const texto = "Gémina Cuvée Selección, Monastrell de Jumilla, vinificación, crianza en barrica de roble francés";
+    const utf8 = new TextEncoder().encode(texto);
+    const roto = new Uint8Array([...utf8, 0x20, 0x56, 0xad, 0x64]);
+    expect(decodificarCuerpo(roto)).toBe(`${texto} V\uFFFDd`);
+  });
 });
