@@ -5,14 +5,14 @@ import type { ClienteHttp } from "../../lib/http.ts";
 import { Log } from "../../lib/log.ts";
 import { normalizarOferta } from "../../lib/ofertas.ts";
 import { ofertaVinopremier } from "../vinopremier/guardar.ts";
-import { IDEAVINOS, VINATIS, VINISSIMUS, VINOREA } from "./config.ts";
+import { IDEAVINOS, QUIEROVINOS, VINATIS, VINISSIMUS, VINOREA } from "./config.ts";
 import { atributosFicha, disponibilidadRotulada, formatoTexto, gtinValido, parsearFichaEstructurada, tipoEnDescripcion } from "./estructurados.ts";
-import { crearScraperTienda, SCRAPERS_TIENDAS } from "./index.ts";
+import { crearScraperTienda, ordenarPorAntiguedad, SCRAPERS_TIENDAS } from "./index.ts";
 import { parsearListado, urlListado } from "./listados.ts";
-import { denominacionDesde, idExternoDe, nombreTienda, normalizarFichaTienda } from "./normalizar.ts";
+import { denominacionDesde, idExternoDe, nombraCategoria, nombreTienda, normalizarFichaTienda } from "./normalizar.ts";
 import type { CategoriaTienda, ConfigTienda } from "./tipos.ts";
 import { partesNombre, productoElastic } from "./vinatis.ts";
-import { DENOMINACIONES_VINISSIMUS, denominacionVinissimus, precioVinissimus } from "./vinissimus.ts";
+import { DENOMINACIONES_VINISSIMUS, denominacionPorNombre, denominacionVinissimus, precioVinissimus } from "./vinissimus.ts";
 import * as cheerio from "cheerio";
 
 const fixture = (f: string) => readFileSync(new URL(`./fixtures/${f}`, import.meta.url), "utf8");
@@ -39,14 +39,14 @@ const MAGENTO: ConfigTienda = {
 };
 
 describe("configuración", () => {
-  it("Vinatis, Vinorea, Vinissimus e Ideavinos, con ritmo ≥ 10 s y tope por ejecución", () => {
-    expect(Object.keys(SCRAPERS_TIENDAS)).toEqual(["tienda-vinatis", "tienda-vinorea", "tienda-vinissimus", "tienda-ideavinos"]);
-    for (const t of [VINATIS, VINOREA, VINISSIMUS, IDEAVINOS]) {
+  it("Vinatis, Vinorea, Vinissimus, Ideavinos y QuieroVinos, con ritmo ≥ 10 s y tope por ejecución", () => {
+    expect(Object.keys(SCRAPERS_TIENDAS)).toEqual(["tienda-vinatis", "tienda-vinorea", "tienda-vinissimus", "tienda-ideavinos", "tienda-quierovinos"]);
+    for (const t of [VINATIS, VINOREA, VINISSIMUS, IDEAVINOS, QUIEROVINOS]) {
       expect(t.pausaMs.minMs).toBeGreaterThanOrEqual(10_000);
       // Tope que cabe en el timeout del workflow (Ideavinos: 1000 × ~12 s ≈ 3,3 h de 4 h).
       expect(t.maxPeticiones).toBeLessThanOrEqual(1000);
     }
-    expect(VINATIS.maxPeticiones).toBe(60);
+    expect(VINATIS.maxPeticiones).toBe(150);
   });
 });
 
@@ -507,5 +507,70 @@ describe("scraper (dry-run con HTTP falso)", () => {
     expect(ctx.salida).toEqual([]);
     expect(ctx.inesperados).toHaveLength(2);
     expect(ctx.inesperados[0]).toMatch(/página 1 de Ribera del Duero no tiene productos/);
+  });
+});
+
+describe("QuieroVinos (PrestaShop 8, tema propio)", () => {
+  const rioja = QUIEROVINOS.categorias.find((c) => c.ruta.endsWith("/do/rioja"))!;
+
+  it("lee las tarjetas por el título (no por el enlace de la imagen) y el paginador", () => {
+    const l = parsearListado(fixture("quierovinos-listado-rioja.html"), QUIEROVINOS, rioja);
+    expect(l.tarjetas).toEqual([
+      { url: "https://www.quierovinos.com/es/comprar-vinos-online/tinto/lan-d-12-crianza-magnum.html", nombre: "Lan D-12 Crianza Magnum 2023" },
+      { url: "https://www.quierovinos.com/es/comprar-vinos-online/tinto/cune-crianza.html", nombre: "Cune Crianza 2020" },
+    ]);
+    expect(l.maxPagina).toBe(42);
+  });
+
+  it("lee la ficha técnica en mosaico (`li.detail`): tipo, D.O., productor, capacidad y añada", () => {
+    const url = "https://www.quierovinos.com/es/comprar-vinos-online/tinto/abel-mendoza-graciano-grano-a-grano.html";
+    const f = parsearFichaEstructurada(fixture("quierovinos-ficha.html"), url, QUIEROVINOS);
+    expect(f).toMatchObject({ bodega: "Abel Mendoza", precio: 51.45, tipoTexto: "Vino Tinto", denominacionTexto: "D.O. Rioja", anio: 2023, formatoMl: 750, grado: 13 });
+    const n = normalizarFichaTienda(f, rioja);
+    expect(n.descarte).toBeNull();
+    expect(n.vino).toMatchObject({ nombre: "Abel Mendoza Graciano Grano a Grano", tipo: "tinto" });
+    expect(n.denominacion).toBe("rioja");
+  });
+
+  it("todas sus D.O. existen entre las que guarda la tienda", () => {
+    for (const c of QUIEROVINOS.categorias) {
+      expect([...(QUIEROVINOS.denominacionesExtra ?? []), "ribera-del-duero", "rioja", "rueda", "toro", "bierzo", "priorat", "navarra", "cigales"]).toContain(c.denominacion);
+    }
+  });
+});
+
+describe("D.O. de la ficha frente a la categoría", () => {
+  const montsant: CategoriaTienda = { denominacion: "montsant", nombre: "Montsant", ruta: "/do/montsant" };
+
+  it("«D.O. Montsant» en el listado de Montsant es la D.O. de la categoría, no «fuera del foco»", () => {
+    expect(nombraCategoria("D.O. Montsant", montsant)).toBe(true);
+    expect(nombraCategoria("D.O. Priorat", montsant)).toBe(false);
+    expect(nombraCategoria("D.O. Jerez-Xérès-Sherry", { denominacion: "jerez-xeres-sherry", nombre: "Jerez", ruta: "/" })).toBe(true);
+    const f = parsearFichaEstructurada(fixture("quierovinos-ficha.html"), "https://www.quierovinos.com/es/x.html", QUIEROVINOS);
+    expect(normalizarFichaTienda({ ...f, denominacionTexto: "D.O. Montsant" }, montsant)).toMatchObject({ descarte: null, denominacion: "montsant" });
+    expect(normalizarFichaTienda({ ...f, denominacionTexto: "D.O. Terra Alta" }, montsant).descarte).toMatch(/fuera/);
+  });
+
+  it("en un listado general (Vinatis «España») la D.O. sale del producto, entre todas las del catálogo", () => {
+    expect(denominacionPorNombre("DO Valle de la Orotava")).toEqual({ slug: "valle-de-la-orotava", nombre: "DO Valle de la Orotava" });
+    expect(denominacionPorNombre("DOCa Rioja")).toMatchObject({ slug: "rioja" });
+    expect(denominacionPorNombre("DO Vino de la Tierra de Castilla y León")).toMatchObject({ slug: "castilla-y-leon" });
+    expect(denominacionPorNombre("IGP Mallorca")).toMatchObject({ slug: "mallorca" });
+    expect(denominacionPorNombre("DO Corpinnat")).toBe("fuera");
+    expect(denominacionPorNombre(null)).toBeNull();
+    const espana = VINATIS.categorias.find((c) => c.nombre === "España")!;
+    const f = parsearFichaEstructurada(fixture("quierovinos-ficha.html"), "https://www.vinatis.es/x", {});
+    expect(normalizarFichaTienda({ ...f, denominacionTexto: "DO Manchuela" }, espana)).toMatchObject({ descarte: null, denominacion: "manchuela" });
+    expect(normalizarFichaTienda({ ...f, denominacionTexto: "DO Corpinnat" }, espana).descarte).toMatch(/fuera/);
+  });
+});
+
+describe("rotación de fichas", () => {
+  it("primero las nunca vistas (en su orden), después las vistas hace más tiempo", () => {
+    const e = (p: string) => ({ url: `https://t.example/${p}.html` });
+    const vistos = new Map([["b", "2026-12-01T00:00:00Z"], ["c", "2026-11-01T00:00:00Z"]]);
+    expect(ordenarPorAntiguedad([e("b"), e("a"), e("c"), e("d")], vistos).map((x) => x.url)).toEqual(
+      ["a", "d", "c", "b"].map((p) => `https://t.example/${p}.html`),
+    );
   });
 });

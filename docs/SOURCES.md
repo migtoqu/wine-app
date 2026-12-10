@@ -434,6 +434,26 @@ Condiciones de las dos: solo hechos (precio, formato, disponibilidad, nombre, bo
 
 ---
 
+### 4.8 Más tiendas y más D.O. por tienda (auditadas el 2026-12-10)
+
+Mismo método que la §4.7 (UA del proyecto, ≥ 13 s entre peticiones al mismo host, 2–6 peticiones por sitio, sin escribir en la BD).
+
+| Tienda | `robots.txt` (para `*`) | Con nuestro UA | Términos | Veredicto |
+| --- | --- | --- | --- | --- |
+| **QuieroVinos** (`www.quierovinos.com`) | PrestaShop por defecto (orden, búsqueda, carrito, cuenta) | 200, sin desafío | `/es/info/aviso-legal` y `/es/info/condiciones-generales` leídos: sin cláusula contra robots, extracción ni enlaces | **Apta** |
+| Eroski (`supermercado.eroski.es`) | Permisivo para `*` | 200 | `eroski.es/terminos-y-condiciones-de-uso` §9: **prohíbe enlazar** sin consentimiento previo y expreso y crear «productos o servicios derivados de la información obtenida» | **No apta** |
+| Caprabo (`capraboacasa.com`, grupo Eroski) | Permisivo | 200 | `caprabo.com/es/home/aviso-legal`: las mismas dos prohibiciones | **No apta** |
+| Tienda CVNE (`tienda.cvne.com`) | PrestaShop por defecto | 200 | Aviso legal: enlazar requiere autorización expresa de CVNE | **No apta** (sus vinos llegan por su web, §3) |
+| La Europea, Bigcrafters, Vintae | — | 200 | — | Sin auditar a fondo: La Europea es sobre todo distribución; Bigcrafters es Shopify (sin lector de tienda) y Vintae vende solo lo suyo (va por webs de bodega) |
+
+**QuieroVinos: cómo se lee.** PrestaShop 8 con tema propio. Listados `/es/clasificacion-vinos/do/<d.o.>?page=N` (12 por página; Rioja 42 páginas), ~75 categorías españolas con su D.O. del catálogo (vinos de la tierra incluidos); unas 4.000 fichas de vino en el sitemap. La tarjeta se lee por el enlace que envuelve `p.product-miniature__title` (el otro enlace es la imagen con la insignia «1,5 L MAGNUM»). Ficha: JSON-LD `Product` (nombre con añada, SKU, precio, stock, `brand` = bodega) y ficha técnica en mosaico `li.detail` (`.detail__title` → `.detail__value`: Categoría «Vino Tinto», Productor, D.O., Capacidad «75 cl.», Añada, Graduación, Uvas). Sin EAN. Más fichas que presupuesto: **rotación** (`rotarFichas`): cada ejecución pide primero las nunca vistas y luego las vistas hace más tiempo; tope 1000 peticiones (~3,5 h), lunes y miércoles 00:43 UTC.
+
+**Más D.O. en tiendas ya aptas.** Vinatis: además de Ribera, Rioja y Bierzo, el listado `/comprar-vino-espana` (35 por página, todo en el JSON del listado); la D.O. sale de `appellation` de cada producto entre todas las del catálogo (`denominacionPorNombre`: «DO Vino de la Tierra de Castilla y León» → Castilla y León; Corpinnat y las ajenas se descartan); tope 150 peticiones. Vinorea: Cava, Rías Baixas, Jumilla, Alicante, Montilla-Moriles y Castilla y León (`/do/<d.o.>/`). Ideavinos: rotación de fichas.
+
+**Arreglo común.** Una ficha que nombra una D.O. fuera del foco («D.O. Montsant») en el listado de esa misma D.O. se descartaba como «fuera del foco»; ahora vale la D.O. de la categoría (`nombraCategoria`).
+
+---
+
 ## 5. Consejos reguladores
 
 ### 5.1 C.R. DOCa Rioja (`riojawine.com`) — apta con condiciones

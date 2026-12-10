@@ -2,7 +2,7 @@
 // listados de las categorías de D.O. → fichas (o el JSON del listado) → normalizar → emparejar
 // (EAN primero, luego bodega + nombre) → guardar con el núcleo de Vinopremier y dejar la oferta.
 // Una tienda no crea bodegas: si la bodega no existe, la ficha va a la cola de revisión.
-import { registrosConocidos } from "../../lib/db.ts";
+import { registrosConocidos, vistosPorIdExterno } from "../../lib/db.ts";
 import type { Contexto, Scraper } from "../../lib/ejecucion.ts";
 import { ClienteHttp, ParadaFuente } from "../../lib/http.ts";
 import { LimitadorPorHost } from "../../lib/rate-limit.ts";
@@ -14,7 +14,7 @@ import { prepararCatalogo, procesarVino } from "../vinopremier/procesar.ts";
 import { TIENDAS } from "./config.ts";
 import { parsearFichaEstructurada } from "./estructurados.ts";
 import { parsearListado, urlListado } from "./listados.ts";
-import { DENOMINACIONES_FOCO, normalizarFichaTienda } from "./normalizar.ts";
+import { DENOMINACIONES_FOCO, idExternoDe, normalizarFichaTienda } from "./normalizar.ts";
 import type { CategoriaTienda, ConfigTienda, FichaTienda, TarjetaTienda } from "./tipos.ts";
 import { paginaVinatis } from "./vinatis.ts";
 
@@ -24,6 +24,18 @@ interface Entrada extends TarjetaTienda {
   categoria: CategoriaTienda;
   /** Ficha ya completa desde el listado (Vinatis). */
   ficha: FichaTienda | null;
+}
+
+/**
+ * Rotación de fichas (tiendas con más fichas que presupuesto): primero las nunca vistas, en el
+ * orden del listado; después las vistas hace más tiempo. Así varias ejecuciones parciales
+ * acaban recorriendo toda la tienda.
+ */
+export function ordenarPorAntiguedad<T extends { url: string }>(entradas: T[], vistos: Map<string, string>): T[] {
+  return entradas
+    .map((e, i) => ({ e, i, visto: vistos.get(idExternoDe(e.url)) ?? "" }))
+    .sort((a, b) => (a.visto === b.visto ? a.i - b.i : a.visto < b.visto ? -1 : 1))
+    .map((x) => x.e);
 }
 
 /** ¿Queda presupuesto de peticiones? Si no, marca la ejecución como parcial. */
@@ -103,7 +115,8 @@ export function crearScraperTienda(config: ConfigTienda): Scraper {
     await citas?.preparar();
     let citasLeidas = 0;
 
-    const entradas = await listar(ctx, config);
+    let entradas = await listar(ctx, config);
+    if (ctx.db && config.rotarFichas) entradas = ordenarPorAntiguedad(entradas, await vistosPorIdExterno(ctx.db, ctx.fuenteId!));
 
     if (ctx.db && ctx.limite == null) {
       const conocidos = await registrosConocidos(ctx.db, ctx.fuenteId!);

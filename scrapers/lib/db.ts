@@ -31,6 +31,22 @@ export function sinError<R extends { data: unknown; error: { message: string } |
 }
 
 /** Nº de registros (no descartados) de una fuente: base para detectar volúmenes anómalos. */
+/** Última vez que se vio cada ficha de una fuente (id_externo → ISO), para rotar las fichas. */
+export async function vistosPorIdExterno(db: ClienteDb, fuenteId: string): Promise<Map<string, string>> {
+  const vistos = new Map<string, string>();
+  for (let desde = 0; ; desde += 1000) {
+    const r = await db
+      .from("registros_fuente")
+      .select("id_externo, visto_por_ultima_vez")
+      .eq("fuente_id", fuenteId)
+      .order("id")
+      .range(desde, desde + 999);
+    if (r.error) throw new Error(`leer fichas vistas: ${r.error.message}`);
+    for (const f of r.data ?? []) if (f.visto_por_ultima_vez) vistos.set(f.id_externo, f.visto_por_ultima_vez);
+    if ((r.data ?? []).length < 1000) return vistos;
+  }
+}
+
 export async function registrosConocidos(db: ClienteDb, fuenteId: string): Promise<number> {
   const r = await db
     .from("registros_fuente")

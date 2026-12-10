@@ -180,6 +180,8 @@ export function atributosFicha($: cheerio.CheerioAPI): Map<string, string> {
   });
   // `dl` de ficha técnica (PrestaShop 1.7+, temas propios como `dl.vnr-sheet`, con o sin `div` por par).
   $("dl dt").each((_, dt) => poner($(dt).text(), $(dt).nextAll("dd").first().text()));
+  // Fichas en mosaico (PrestaShop 8 con tema propio, QuieroVinos): `li.detail` con valor y título.
+  $("li.detail").each((_, li) => poner($(li).find(".detail__title").first().text(), $(li).find(".detail__value").first().text()));
   return pares;
 }
 
@@ -250,7 +252,7 @@ export function parsearFichaEstructurada(
     bodega,
     grupo,
     tipoTexto:
-      atributo(attrs, "Tipo", "Tipo de vino", "Color") ??
+      atributo(attrs, "Tipo", "Tipo de vino", "Color", "Categoría") ??
       (config.tipoEnDescripcion
         ? ($('meta[property="og:description"], meta[property="twitter:description"], meta[name="description"]')
             .map((_, m) => tipoEnDescripcion($(m).attr("content")))

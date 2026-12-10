@@ -1,0 +1,59 @@
+name: Scraper tienda QuieroVinos
+
+# Dos veces por semana (lunes y miércoles 00:43 UTC) y lanzamiento manual: listados de D.O. + fichas con rotación (tope 1000, ~3,5 h).
+# Scraper de tienda parametrizado por plataforma (scrapers/fuentes/tiendas/); ver docs/SOURCES.md §4.8.
+# Nunca se ejecuta en pull requests: solo cron y lanzamiento manual.
+on:
+  schedule:
+    - cron: "43 0 * * 1,3"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry-run: no toca la BD y sube el JSON normalizado como artefacto"
+        type: boolean
+        default: false
+      limit:
+        description: "Máximo de fichas a procesar (vacío = todas)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scrape-tienda-quierovinos
+  cancel-in-progress: false
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 280
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+
+      - name: Ejecutar scraper
+        env:
+          # Solo se pasan en ejecuciones reales; en dry-run no hacen falta.
+          SUPABASE_URL: ${{ !inputs.dry_run && secrets.SUPABASE_URL || '' }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ !inputs.dry_run && secrets.SUPABASE_SERVICE_ROLE_KEY || '' }}
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+          LIMIT: ${{ inputs.limit }}
+        run: |
+          args=(tienda-quierovinos)
+          if [ -n "$DRY_RUN" ]; then args+=(--dry-run --out scrapers/out/tienda-quierovinos.json); fi
+          if [ -n "$LIMIT" ]; then args+=(--limit "$LIMIT"); fi
+          node scrapers/cli.ts "${args[@]}"
+
+      - name: Subir resultado del dry-run
+        if: ${{ always() && inputs.dry_run }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: tienda-quierovinos-dry-run
+          path: scrapers/out/tienda-quierovinos.json
+          if-no-files-found: ignore
+          retention-days: 14
