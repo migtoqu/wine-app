@@ -11,7 +11,7 @@ import { RegistroOfertas } from "../../lib/ofertas.ts";
 import { claveNombreBodega } from "../../lib/texto.ts";
 import { decisionAdmin } from "../../lib/consolidacion/supresiones.ts";
 import { bodegasDesdeDryRun } from "../vinoseleccion/index.ts";
-import { GuardadoVinopremier, PREFIJO_SUPRIMIDA } from "./guardar.ts";
+import { GuardadoVinopremier, PREFIJO_SUPRIMIDA, vinoConocido } from "./guardar.ts";
 import type { VinoNormalizadoVp } from "./normalizar.ts";
 
 /** Instantánea del catálogo para --dry-run (nunca se lee la BD en dry-run). */
@@ -43,13 +43,33 @@ export function resolverBodega(
   n: VinoNormalizadoVp,
   emparejador: Emparejador,
   vinoPorEan: (ean: string | null) => { vinoId: string; bodegaId: string } | null,
+  vinoEnBodega?: (bodegaId: string) => boolean,
 ): ResultadoEmparejamiento {
   const emp = emparejador.emparejar(n.senales);
   const porEan = vinoPorEan(n.ean);
   if (porEan && emp.estado === "revision") {
     return { ...emp, estado: "emparejado", bodegaId: porEan.bodegaId, confianza: 1 };
   }
-  return emp;
+  return emp.estado === "revision" && vinoEnBodega ? desempatarPorVino(emp, vinoEnBodega) : emp;
+}
+
+/** Puntuación mínima de una candidata para que su vino conocido decida («Cía de Vinos Telmo Rodríguez»). */
+export const UMBRAL_DESEMPATE = 0.45;
+
+/**
+ * Bodega dudosa (dos homónimas, o el nombre de la tienda es una variante): si el vino ya existe
+ * en una sola de las candidatas razonables, es esa. Con el vino en varias, o en ninguna, sigue en
+ * revisión. Solo cuenta un vino conocido por nombre exacto o canónico, nunca uno «parecido».
+ */
+export function desempatarPorVino(
+  emp: ResultadoEmparejamiento,
+  vinoEnBodega: (bodegaId: string) => boolean,
+): ResultadoEmparejamiento {
+  const conVino = emp.candidatos.filter(
+    (c) => c.puntuacion >= UMBRAL_DESEMPATE && !c.id.startsWith(PREFIJO_SUPRIMIDA) && vinoEnBodega(c.id),
+  );
+  if (conVino.length !== 1) return emp;
+  return { ...emp, estado: "emparejado", bodegaId: conVino[0]!.id, confianza: conVino[0]!.puntuacion };
 }
 
 /** Lo necesario para emparejar y guardar las fichas de una ejecución. */
@@ -61,6 +81,8 @@ export interface Catalogo {
   /** Emparejador de vinos de la instantánea (solo --dry-run). */
   vinosDry: EmparejadorVinos;
   vinoPorEan(ean: string | null): { vinoId: string; bodegaId: string } | null;
+  /** ¿Ya existe en esa bodega el vino de la ficha? (desempate de bodegas dudosas). */
+  vinoEnBodega(bodegaId: string, n: VinoNormalizadoVp): boolean;
 }
 
 /**
@@ -91,8 +113,11 @@ export async function prepararCatalogo(
   const emparejador = new Emparejador(bodegas);
   ctx.log.info(`${emparejador.total} bodegas candidatas para emparejar`);
   const vinoPorEan = (ean: string | null) => (guardado ? guardado.vinoPorEan(ean) : ean ? (eansDry.get(ean) ?? null) : null);
-  return { guardado, ofertas: guardado?.ofertas ?? null, emparejador, vinosDry, vinoPorEan };
+  const vinoEnBodega = (bodegaId: string, n: VinoNormalizadoVp) =>
+    guardado ? guardado.vinoEnBodega(bodegaId, n) : vinoConocido(vinosDry, bodegaId, n);
+  return { guardado, ofertas: guardado?.ofertas ?? null, emparejador, vinosDry, vinoPorEan, vinoEnBodega };
 }
+
 
 /** Empareja y guarda (o, en --dry-run, deja en la salida) una ficha normalizada. */
 /** Vino y registro de una ficha que quedó emparejada y guardada. */
@@ -102,7 +127,7 @@ export interface Vinculo {
 }
 
 export async function procesarVino(ctx: Contexto, cat: Catalogo, n: VinoNormalizadoVp): Promise<Vinculo | null> {
-  const { guardado, emparejador, vinosDry, vinoPorEan } = cat;
+  const { guardado, emparejador, vinosDry, vinoPorEan, vinoEnBodega } = cat;
   if (n.descarte) {
     ctx.contadores.descartados++;
     await guardado?.guardarRegistro(n, "descartado", null, { motivo: n.descarte });
@@ -146,7 +171,7 @@ export async function procesarVino(ctx: Contexto, cat: Catalogo, n: VinoNormaliz
 
   const emp = bodegaForzada
     ? { estado: "emparejado" as const, bodegaId: bodegaForzada, confianza: 1, candidatos: [] }
-    : resolverBodega(n, emparejador, vinoPorEan);
+    : resolverBodega(n, emparejador, vinoPorEan, (b) => vinoEnBodega(b, n));
   if (emp.estado === "revision" || !n.vino.tipo) {
     ctx.contadores.revision++;
     const motivo = !n.vino.tipo ? { ...emp, estado: "revision" as const, motivo: "tipo de vino desconocido" } : emp;
