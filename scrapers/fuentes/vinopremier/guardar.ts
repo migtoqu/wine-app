@@ -168,6 +168,11 @@ export class GuardadoVinopremier {
     return ean ? (this.porEan.get(ean) ?? null) : null;
   }
 
+  /** ¿Ya existe en la bodega el vino de la ficha? (desempate de bodegas dudosas). */
+  vinoEnBodega(bodegaId: string, n: VinoNormalizadoVp): boolean {
+    return vinoConocido(this.vinos, bodegaId, n);
+  }
+
   /** Bodega de un vino (para decisiones del admin que asocian a un vino). */
   bodegaDelVino(vinoId: string): string | null {
     return this.bodegaDeVino.get(vinoId) ?? null;
@@ -514,4 +519,14 @@ export class GuardadoVinopremier {
     );
     return true;
   }
+}
+
+/** El vino de la ficha está en la bodega por nombre exacto o canónico (sin EAN ni parecidos). */
+export function vinoConocido(vinos: EmparejadorVinos, bodegaId: string, n: VinoNormalizadoVp): boolean {
+  if (!n.vino.nombre || claveTexto(n.vino.nombre).length < 4) return false;
+  const r = vinos.emparejar(
+    { bodegaId, nombre: n.vino.nombre, tipo: n.vino.tipo, crianza: n.vino.crianza, ean: null },
+    { sinParecidos: true },
+  );
+  return r.estado === "vinculado";
 }

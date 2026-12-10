@@ -10,7 +10,11 @@ import {
   temperaturaServicio,
   uvasDesdeTexto,
 } from "./normalizar.ts";
-import { hechosVinopremier, ofertaVinopremier } from "./guardar.ts";
+import { hechosVinopremier, ofertaVinopremier, vinoConocido } from "./guardar.ts";
+import { desempatarPorVino } from "./procesar.ts";
+import type { VinoNormalizadoVp } from "./normalizar.ts";
+import type { ResultadoEmparejamiento } from "../../emparejamiento/bodegas.ts";
+import { EmparejadorVinos } from "../../emparejamiento/vinos.ts";
 import { normalizarOferta } from "../../lib/ofertas.ts";
 import { CATEGORIAS, parsearFicha, parsearListado, rutaProducto, urlListado } from "./parsear.ts";
 
@@ -196,5 +200,42 @@ describe("puntos de guías de la ficha", () => {
 
   it("sin bloque de puntuaciones no inventa citas", () => {
     expect(ficha("ficha-aalto.html", "vino-tinto-aalto").puntuaciones).toEqual([]);
+  });
+});
+
+describe("desempate de bodega por vino conocido", () => {
+  const emp = (candidatos: { id: string; puntuacion: number }[]): ResultadoEmparejamiento => ({
+    estado: "revision",
+    bodegaId: null,
+    confianza: candidatos[0]?.puntuacion ?? 0,
+    candidatos: candidatos.map((c) => ({ ...c, nombre: c.id, motivo: "bodega_similar" as const })),
+  });
+
+  it("dos homónimas: gana la que ya tiene el vino", () => {
+    const r = desempatarPorVino(emp([{ id: "a", puntuacion: 1 }, { id: "b", puntuacion: 1 }]), (b) => b === "b");
+    expect(r).toMatchObject({ estado: "emparejado", bodegaId: "b", confianza: 1 });
+  });
+
+  it("variante de nombre con su vino → emparejada", () => {
+    const r = desempatarPorVino(emp([{ id: "telmo", puntuacion: 0.667 }]), () => true);
+    expect(r.bodegaId).toBe("telmo");
+  });
+
+  it("vino en varias candidatas, en ninguna o candidata floja → sigue en revisión", () => {
+    expect(desempatarPorVino(emp([{ id: "a", puntuacion: 1 }, { id: "b", puntuacion: 1 }]), () => true).estado).toBe("revision");
+    expect(desempatarPorVino(emp([{ id: "a", puntuacion: 1 }]), () => false).estado).toBe("revision");
+    expect(desempatarPorVino(emp([{ id: "a", puntuacion: 0.4 }]), () => true).estado).toBe("revision");
+  });
+
+  it("vinoConocido: nombre exacto sí, parecido o muy corto no", () => {
+    const vinos = new EmparejadorVinos([
+      { id: "v1", bodegaId: "b", nombre: "Murmurón", tipo: "tinto", crianza: null },
+      { id: "v2", bodegaId: "b", nombre: "Roble", tipo: "tinto", crianza: "roble" },
+    ]);
+    const n = (nombre: string, crianza: string | null = null) =>
+      ({ vino: { nombre, tipo: "tinto", crianza } }) as unknown as VinoNormalizadoVp;
+    expect(vinoConocido(vinos, "b", n("Murmurón"))).toBe(true);
+    expect(vinoConocido(vinos, "otra", n("Murmurón"))).toBe(false);
+    expect(vinoConocido(vinos, "b", n("Murmurones Selección"))).toBe(false);
   });
 });
