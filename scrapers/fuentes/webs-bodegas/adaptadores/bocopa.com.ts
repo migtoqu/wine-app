@@ -7,13 +7,14 @@ import type { AdaptadorSitio } from "./tipos.ts";
  */
 const adaptador: AdaptadorSitio = {
   dominios: ["bocopa.com"],
-  version: 1,
+  version: 2,
   modo: "completa",
-  notas: "Cobertura 2026-12-10. Packs mezclados fuera; Fondillón y vinos de licor como dulces. Crawl-delay 120 s.",
+  notas: "Cobertura 2026-12-10 (v2: lee la ficha HTML de la tienda, si no extraerVino no se aplica). Packs mezclados fuera; Fondillón y vinos de licor como dulces. Crawl-delay 120 s.",
   rutas: {
     patronFicha: /^https:\/\/www\.bocopa\.com\/(?:vinos|producto)\/[a-z0-9-]+\/?$/,
     excluir: /\/producto\/pack-/,
   },
+  fichaHtmlWoo: true,
   extraerVino: (f) => (/fondill[oó]n|vino de licor/i.test(`${f.url} ${f.vino.nombre}`) ? { tipo: "dulce" } : null),
   minimoVinos: 20,
 };
