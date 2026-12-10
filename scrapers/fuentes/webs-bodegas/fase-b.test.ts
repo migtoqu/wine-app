@@ -42,6 +42,12 @@ describe("denominación por vino", () => {
 
   it("uvas del Penedès y de Jerez: Xarel·lo, Malvasía de Sitges, Garnatxa, Palomino Fino", () => {
     expect(extraerVariedades("XAREL·LO 100%")).toEqual([{ nombre: "Xarello", porcentaje: 100 }]);
+    // «Cariñena» como D.O. o lugar no es la uva; como uva, sí.
+    expect(extraerVariedades("Viñedos en la DOP Cariñena. Variedad: Viura").map((v) => v.nombre)).toEqual(["Macabeo"]);
+    expect(extraerVariedades("Campo de Cariñena, Cariñena (Zaragoza). Garnacha").map((v) => v.nombre)).toEqual(["Garnacha Tinta"]);
+    expect(extraerVariedades("Vino rosado con Denominación de Origen Protegida de Cariñena. Garnacha").map((v) => v.nombre)).toEqual(["Garnacha Tinta"]);
+    expect(extraerVariedades("Vino tinto de Cariñena variedad Syrah").map((v) => v.nombre)).toEqual(["Syrah"]);
+    expect(extraerVariedades("100% Cariñena de viñas viejas").map((v) => v.nombre)).toEqual(["Mazuela"]);
     expect(extraerVariedades("Malvasía de Sitges 100%").map((v) => v.nombre)).toEqual(["Malvasía Aromática"]);
     expect(extraerVariedades("Garnatxa negra 60%, Samsó 40%").map((v) => v.nombre)).toEqual(["Garnacha Tinta", "Mazuela"]);
     expect(extraerVariedades("uvas Palomino Fino de albariza").map((v) => v.nombre)).toEqual(["Palomino Fino"]);

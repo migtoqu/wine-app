@@ -8,6 +8,12 @@ import pacolola from "./pacolola.com.ts";
 import monjardin from "./monjardin.es.ts";
 import marquesdecaceres from "./marquesdecaceres.com.ts";
 import ramonbilbao from "./bodegasramonbilbao.com.ts";
+import valdemar from "./valdemarfamily.com.ts";
+import luzon from "./bodegasluzon.com.ts";
+import paniza from "./bodegaspaniza.com.ts";
+import bsi from "./bsi.es.ts";
+import volver from "./bodegasvolver.com.ts";
+import freixenet from "./freixenet.com.ts";
 import dominiodelavega from "./dominiodelavega.com.ts";
 import bodegasommos from "./bodegasommos.com.ts";
 import egurenugarte from "./egurenugarte.com.ts";
@@ -51,7 +57,7 @@ import umesu from "./umesu.wine.ts";
 import type { AdaptadorSitio } from "./tipos.ts";
 
 export const ADAPTADORES: AdaptadorSitio[] = [
-  ajv, alceno, anecoop, berarte, bocopa, principedeviana, pacolola, monjardin, marquesdecaceres, ramonbilbao, dominiodelavega, bodegasommos, egurenugarte, francoespanolas, alegrevalganon, arrocal, bodegacigales, bodegamartinezyebra, bodegasLozano, bodegasanmiguelsc, bodegasbastida, bodegascampillo, bodegashidalgolagitana, bodegasdiezgomez, bodegasfaustino, bodegasmanzanos, bodegasmazuela, bodegasgarciadeolano, cvne, dominiodecair, felixsolis, grandesvinos, grupoolarra, murviedro, dominiolubiano, luiscanas, milenico, obac, pagodecirsus, ribasdelcua, senoriodelibano, sierracantabria, sinforianobodegas, tomaspostigo, umesu, vinazorzalwines, virtuswine,
+  ajv, alceno, anecoop, berarte, bocopa, principedeviana, pacolola, monjardin, marquesdecaceres, ramonbilbao, valdemar, luzon, paniza, bsi, volver, freixenet, dominiodelavega, bodegasommos, egurenugarte, francoespanolas, alegrevalganon, arrocal, bodegacigales, bodegamartinezyebra, bodegasLozano, bodegasanmiguelsc, bodegasbastida, bodegascampillo, bodegashidalgolagitana, bodegasdiezgomez, bodegasfaustino, bodegasmanzanos, bodegasmazuela, bodegasgarciadeolano, cvne, dominiodecair, felixsolis, grandesvinos, grupoolarra, murviedro, dominiolubiano, luiscanas, milenico, obac, pagodecirsus, ribasdelcua, senoriodelibano, sierracantabria, sinforianobodegas, tomaspostigo, umesu, vinazorzalwines, virtuswine,
 ];
 
 const porDominio = new Map(ADAPTADORES.flatMap((a) => a.dominios.map((d) => [d, a] as const)));

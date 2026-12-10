@@ -432,9 +432,14 @@ export function tipoDe(nombre: string, texto: string, variedades: VariedadWeb[])
   return null;
 }
 
+/** «D.O.P. Cariñena», «denominación de origen Cariñena», «Campo de Cariñena», «vino tinto de Cariñena», «Cariñena (Zaragoza)». */
+const LUGAR_CARINENA =
+  /(?:\bd\.?\s?o\.?\s?(?:p\.?|ca\.?)?|denominacion de origen(?: protegida| calificada)?(?: de)?|campo de|comarca de|municipio de|pueblo de|tierras? de|vinos? (?:(?:tinto|blanco|rosado)s? )?de)\s+carinena\b|\bcarinena\s*(?:\(|,)\s*zaragoza/g;
+
 /** Variedades con porcentaje; si ninguna lo trae, las mencionadas sin porcentaje. */
 export function extraerVariedades(texto: string): VariedadWeb[] {
-  const p = plano(texto);
+  // «Cariñena» como lugar (D.O.P., Campo de Cariñena, el pueblo) no es la uva.
+  const p = plano(texto).replace(LUGAR_CARINENA, (x) => " ".repeat(x.length));
   const conPct = new Map<string, number>();
   const menciones: { nombre: string; pos: number }[] = [];
   let resto = ` ${p} `;
