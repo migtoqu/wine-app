@@ -33,6 +33,7 @@ export const VARIEDADES: Variedad[] = [
   { nombre: "Pinot Noir", color: "tinta", formas: ["pinot noir"] },
   { nombre: "Mazuela", color: "tinta", formas: ["mazuelo", "mazuela", "carinena", "samso", "carignan"] },
   { nombre: "Graciano", color: "tinta", formas: ["graciano"] },
+  { nombre: "Maturana Tinta", color: "tinta", formas: ["maturana tinta", "maturana"] },
   { nombre: "Bobal", color: "tinta", formas: ["bobal"] },
   { nombre: "Mencía", color: "tinta", formas: ["mencia"] },
   { nombre: "Prieto Picudo", color: "tinta", formas: ["prieto picudo"] },
