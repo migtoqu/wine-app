@@ -4,9 +4,15 @@ import type { Oferta, PuntoPrecio } from "./types";
 
 export const FORMATO_POR_DEFECTO = 750;
 
-/** Formatos con ofertas, con 75 cl primero y el resto de menor a mayor. */
-export function formatosDisponibles(ofertas: Pick<Oferta, "formato_ml">[]): number[] {
-  const set = [...new Set(ofertas.map((o) => o.formato_ml))];
+/**
+ * Botella suelta (no una caja de varias). Las cajas («Caja de 6», 89,40 €) no se comparan con
+ * botellas: van aparte, con su precio por botella. Sin `unidades` (datos antiguos) es una botella.
+ */
+export const esBotellaSuelta = (o: { unidades?: number }) => (o.unidades ?? 1) === 1;
+
+/** Formatos con ofertas de botella suelta, con 75 cl primero y el resto de menor a mayor. */
+export function formatosDisponibles(ofertas: (Pick<Oferta, "formato_ml"> & { unidades?: number })[]): number[] {
+  const set = [...new Set(ofertas.filter(esBotellaSuelta).map((o) => o.formato_ml))];
   return set.sort((a, b) =>
     a === FORMATO_POR_DEFECTO ? -1 : b === FORMATO_POR_DEFECTO ? 1 : a - b,
   );
@@ -19,10 +25,10 @@ export function pickFormato(raw: string | string[] | undefined, formatos: number
   return formatos[0] ?? null;
 }
 
-/** Ofertas de un formato: primero las disponibles, después por precio y tienda. */
+/** Botellas sueltas de un formato: primero las disponibles, después por precio y tienda. */
 export function ofertasDelFormato(ofertas: Oferta[], formato: number | null): Oferta[] {
   return ofertas
-    .filter((o) => o.formato_ml === formato)
+    .filter((o) => o.formato_ml === formato && esBotellaSuelta(o))
     .sort(
       (a, b) =>
         Number(b.disponible) - Number(a.disponible) ||
@@ -112,7 +118,7 @@ export type MejorPrecioHoy = {
  * se ahorra frente a la más cara. null si no hay ninguna oferta disponible.
  */
 export function mejorPrecioHoy(ofertas: Oferta[]): MejorPrecioHoy | null {
-  const disponibles = ofertas.filter((o) => o.disponible);
+  const disponibles = ofertas.filter((o) => o.disponible && esBotellaSuelta(o));
   if (disponibles.length === 0) return null;
   const porFormato = new Map<number, Oferta[]>();
   for (const o of disponibles) porFormato.set(o.formato_ml, [...(porFormato.get(o.formato_ml) ?? []), o]);
@@ -134,4 +140,20 @@ export function mejorPrecioHoy(ofertas: Oferta[]): MejorPrecioHoy | null {
       ? { euros: diferencia, porcentaje: Math.round((diferencia / maximo) * 100) }
       : null;
   return { oferta, formato, tiendas, maximo, ahorro };
+}
+
+/** Precio por botella de una caja, redondeado al céntimo. */
+export const precioPorBotella = (o: Pick<Oferta, "precio" | "unidades">) => Math.round((o.precio / o.unidades) * 100) / 100;
+
+/** Ofertas por caja: primero las disponibles, después por precio por botella y botellas. */
+export function ofertasPorCaja(ofertas: Oferta[]): Oferta[] {
+  return ofertas
+    .filter((o) => !esBotellaSuelta(o))
+    .sort(
+      (a, b) =>
+        Number(b.disponible) - Number(a.disponible) ||
+        precioPorBotella(a) - precioPorBotella(b) ||
+        a.unidades - b.unidades ||
+        a.tienda.nombre.localeCompare(b.tienda.nombre),
+    );
 }

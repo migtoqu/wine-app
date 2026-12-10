@@ -178,9 +178,12 @@ describe("ofertas de la tienda de la bodega", () => {
     expect(formatoMl("Crianza 0.5l")).toBe(500);
     expect(formatoMl("75 cl")).toBe(750);
     expect(unidades("Caja de 6 botellas")).toBe(6);
+    expect(unidades("Vinto Tinto Crianza Rioja (Caja 6 Bots.)")).toBe(6);
+    expect(unidades("Vendimia Seleccionada (Caja Madera 2 bots.)")).toBe(2);
+    expect(unidades("Crianza 75 cl")).toBe(1);
   });
 
-  it("a RegistroOfertas: una por formato, sin cajas; clave por SKU o ruta + formato", () => {
+  it("a RegistroOfertas: una por formato y botellas; clave por SKU o ruta + formato + caja", () => {
     const base = { url: "https://x.es/p/crianza/", precio: 15, precio_regular: null, moneda: "EUR", disponible: true, unidades: 1, ean: null, sku: null, precio_max: null };
     const v = { ofertas: [
       { ...base, formato_ml: null },
@@ -188,9 +191,10 @@ describe("ofertas de la tienda de la bodega", () => {
       { ...base, url: "https://x.es/p/caja-crianza/", formato_ml: null, unidades: 6, precio: 80 },
       { ...base, precio: null, url: "https://x.es/p/sin-precio/", formato_ml: null },
     ] } as unknown as Parameters<typeof entradasOferta>[0];
-    expect(entradasOferta(v, "v1", null, "r1").map((e) => [e.idExterno, e.precio, e.formatoMl])).toEqual([
-      ["url:/p/crianza", 15, null],
-      ["sku:CR-MG@1500", 35, 1500],
+    expect(entradasOferta(v, "v1", null, "r1").map((e) => [e.idExterno, e.precio, e.formatoMl, e.unidades])).toEqual([
+      ["url:/p/crianza", 15, null, 1],
+      ["sku:CR-MG@1500", 35, 1500, 1],
+      ["url:/p/caja-crianzax6", 80, null, 6],
     ]);
   });
 

@@ -72,23 +72,25 @@ async function paginar<T>(
 }
 
 /**
- * Ofertas de un vino para `RegistroOfertas`: una por formato (las cajas y lotes no se comparan con
- * botellas sueltas). Clave estable: SKU o ruta de la ficha, más el formato.
+ * Ofertas de un vino para `RegistroOfertas`: una por formato y número de botellas (una caja de 6 se
+ * guarda con `unidades` 6 y no entra en los precios por botella). Clave estable: SKU o ruta de la
+ * ficha, más el formato y las botellas.
  */
 export function entradasOferta(v: VinoSitio, vinoId: string, anadaId: string | null, registroId: string | null): EntradaOferta[] {
   const out: EntradaOferta[] = [];
   for (const o of v.ofertas) {
-    if (o.unidades > 1 || o.precio == null) continue;
+    if (o.precio == null) continue;
     let ruta: string;
     try {
       ruta = new URL(o.url).pathname.replace(/\/$/, "") || "/";
     } catch {
       continue;
     }
-    const idExterno = (o.sku ? `sku:${o.sku}` : `url:${ruta}`) + (o.formato_ml ? `@${o.formato_ml}` : "");
+    // Una caja de 6 es otra oferta que la botella suelta del mismo producto.
+    const idExterno = (o.sku ? `sku:${o.sku}` : `url:${ruta}`) + (o.formato_ml ? `@${o.formato_ml}` : "") + (o.unidades > 1 ? `x${o.unidades}` : "");
     if (out.some((x) => x.idExterno === idExterno)) continue;
     out.push({
-      idExterno, vinoId, anadaId, url: o.url, precio: o.precio, moneda: o.moneda, formatoMl: o.formato_ml,
+      idExterno, vinoId, anadaId, url: o.url, precio: o.precio, moneda: o.moneda, formatoMl: o.formato_ml, unidades: o.unidades,
       disponible: o.disponible, ean: o.ean, registroId,
     });
   }

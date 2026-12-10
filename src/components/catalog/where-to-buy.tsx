@@ -3,8 +3,11 @@ import type { Dictionary } from "@/i18n/dictionaries/es";
 import type { Locale } from "@/i18n/config";
 import { formatDate, formatPrice } from "@/i18n/format";
 import {
+  esBotellaSuelta,
   formatosDisponibles,
   ofertasDelFormato,
+  ofertasPorCaja,
+  precioPorBotella,
   resumenPrecios,
   serieMinimo,
   urlOferta,
@@ -15,7 +18,8 @@ import { Badge, buttonStyles } from "@/components/ui";
 import { PriceChart } from "./price-chart";
 
 // Bloque «Dónde comprar» de la ficha de vino (comparador de precios). Sin JS: el formato se
-// elige con enlaces ?formato= (como el selector de añada).
+// elige con enlaces ?formato= (como el selector de añada). Las cajas de varias botellas no entran
+// en el comparador (su precio no es el de una botella): van debajo, con su precio por botella.
 
 type Props = {
   lang: Locale;
@@ -30,6 +34,8 @@ export function WhereToBuy({ lang, dict, ofertas, formato, hrefFormato }: Props)
   const labels = dict.catalog.prices;
   const formatos = formatosDisponibles(ofertas);
   const lista = ofertasDelFormato(ofertas, formato);
+  const hayBotellas = ofertas.some(esBotellaSuelta);
+  const cajas = ofertasPorCaja(ofertas);
   const { minimoActual, minimoHistorico } = resumenPrecios(lista);
   // Fin de la gráfica: la última vez que se vio alguna oferta (sin leer la hora actual, que
   // rompería el prerender cacheado).
@@ -46,9 +52,9 @@ export function WhereToBuy({ lang, dict, ofertas, formato, hrefFormato }: Props)
         {ofertas.length > 0 && <p className="max-w-prose text-sm text-muted">{labels.intro}</p>}
       </div>
 
-      {ofertas.length === 0 ? (
-        <p className="text-muted">{labels.empty}</p>
-      ) : (
+      {ofertas.length === 0 && <p className="text-muted">{labels.empty}</p>}
+
+      {hayBotellas && (
         <div className="flex flex-col gap-6 rounded-card border border-border bg-surface p-5 sm:p-6">
           {formatos.length > 1 && (
             <nav aria-label={labels.format}>
@@ -154,6 +160,50 @@ export function WhereToBuy({ lang, dict, ofertas, formato, hrefFormato }: Props)
           {serie.length > 1 && (
             <PriceChart lang={lang} labels={labels} serie={serie} hasta={(hasta || serie.at(-1)!.fecha).slice(0, 10)} />
           )}
+        </div>
+      )}
+
+      {cajas.length > 0 && (
+        <div className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5 sm:p-6">
+          <div className="flex flex-col gap-1">
+            <h3 className="text-lg font-semibold">{labels.casesHeading}</h3>
+            <p className="text-sm text-muted">{labels.casesIntro}</p>
+          </div>
+          <ul className="flex flex-col divide-y divide-border border-y border-border">
+            {cajas.map((o) => (
+              <li key={o.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+                <div className="flex min-w-0 flex-col gap-1">
+                  <span className="font-semibold">
+                    {o.tienda.nombre} · {labels.caseOf(o.unidades)}
+                    {o.formato_ml !== 750 && ` × ${labels.formatLabel(o.formato_ml)}`}
+                  </span>
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+                    <span>{labels.casePerBottle(formatPrice(lang, precioPorBotella(o)))}</span>
+                    <Badge tone={o.disponible ? "success" : "neutral"}>
+                      {o.disponible ? labels.inStock : labels.outOfStock}
+                    </Badge>
+                  </span>
+                  <span className="text-xs text-muted">{labels.lastSeen(fecha(o.visto_por_ultima_vez))}</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className={cn("text-xl font-semibold tabular-nums", !o.disponible && "text-muted")}>
+                    {formatPrice(lang, o.precio)}
+                  </span>
+                  <a
+                    href={urlOferta(o)}
+                    data-clic="tienda"
+                    data-clic-id={o.id}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    aria-label={labels.goToShopLabel(o.tienda.nombre)}
+                    className={buttonStyles({ variant: o.disponible ? "primary" : "secondary", size: "md" })}
+                  >
+                    {labels.goToShop}
+                  </a>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </section>

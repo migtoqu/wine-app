@@ -342,6 +342,8 @@ export type Oferta = {
   url: string;
   precio: number;
   formato_ml: number;
+  /** Botellas por unidad de venta: 1 = botella suelta; 6 = caja de 6 (va aparte del comparador). */
+  unidades: number;
   disponible: boolean;
   visto_por_ultima_vez: string;
   anio: number | null; // añada de la oferta (null = sin añada en la tienda)

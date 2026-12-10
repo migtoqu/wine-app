@@ -1150,6 +1150,7 @@ export type Database = {
           precio: number
           registro_id: string | null
           tienda_id: string
+          unidades: number
           updated_at: string
           url: string
           vino_id: string
@@ -1170,6 +1171,7 @@ export type Database = {
           precio: number
           registro_id?: string | null
           tienda_id: string
+          unidades?: number
           updated_at?: string
           url: string
           vino_id: string
@@ -1190,6 +1192,7 @@ export type Database = {
           precio?: number
           registro_id?: string | null
           tienda_id?: string
+          unidades?: number
           updated_at?: string
           url?: string
           vino_id?: string

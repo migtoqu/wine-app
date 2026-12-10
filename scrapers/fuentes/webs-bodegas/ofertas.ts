@@ -44,7 +44,9 @@ export function formatoMl(texto: string): number | null {
 /** «Caja de 6 botellas», «Pack 3 uds», «6 x 75 cl» → 6; si no, 1. */
 export function unidades(texto: string): number {
   const p = plano(texto);
-  const m = p.match(/\b(?:caja|estuche|pack|lote)\s+(?:de\s+)?(\d{1,2})\b/) ?? p.match(/\b(\d{1,2})\s*(?:x|uds?\.?|unidades|botellas)\b/);
+  const m =
+    p.match(/\b(?:caja|estuche|pack|lote)\s+(?:(?:de\s+)?madera\s+)?(?:de\s+)?(\d{1,2})\b/) ??
+    p.match(/\b(\d{1,2})\s*(?:x|uds?\.?|unidades|botellas|bots?\b)/);
   const n = m ? Number(m[1]) : 1;
   return n >= 1 && n <= 48 ? n : 1;
 }
