@@ -406,3 +406,10 @@ describe("Bodegas el Inicio: fichas inglesas «Sheet X» sin prefijo /en/ (los-v
     expect(out.avisos.some((a) => a.startsWith("1 páginas en inglés"))).toBe(true);
   });
 });
+
+describe("nombre de los vinos de la propia web", () => {
+  it("se envía si el vino lo creó esta web (o se acaba de crear); si no, no", () => {
+    expect(camposVino_({ tipo: "blanco", crianza: null, nombre: "Concierto Maneiro" }, true, undefined)).toEqual({ tipo: "blanco", nombre: "Concierto Maneiro" });
+    expect(camposVino_({ tipo: "blanco", crianza: null, nombre: "Concierto Maneiro" }, false, undefined)).toEqual({ tipo: "blanco" });
+  });
+});
