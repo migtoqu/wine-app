@@ -108,9 +108,14 @@ export function sinNulos(campos: Record<string, unknown>): Record<string, unknow
   return Object.fromEntries(Object.entries(campos).filter(([, x]) => x !== null && x !== undefined));
 }
 
-export function camposVino_(v: Pick<VinoSitio, "tipo" | "crianza" | "nombre">, creado: boolean, denominacionId: string | null | undefined): Record<string, unknown> {
+/**
+ * `nombrePropio`: el vino lo creó esta misma web, así que su nombre es el de la web y se mantiene al
+ * día (un adaptador que limpia «AGOTADO» o la añada corrige así los vinos ya creados). El de un vino
+ * que creó otra fuente no se toca; una edición del admin tampoco, porque el Consolidador no la pisa.
+ */
+export function camposVino_(v: Pick<VinoSitio, "tipo" | "crianza" | "nombre">, nombrePropio: boolean, denominacionId: string | null | undefined): Record<string, unknown> {
   const campos: Record<string, unknown> = { tipo: v.tipo, crianza: v.crianza, denominacion_id: denominacionId };
-  if (creado) campos.nombre = v.nombre;
+  if (nombrePropio) campos.nombre = v.nombre;
   return sinNulos(campos);
 }
 
@@ -137,6 +142,8 @@ export class GuardadoWebs {
   private variedades = new Map<string, string>(); // clave → id
   private slugsVino = new Set<string>();
   private bodegaDeVino = new Map<string, string>();
+  /** Fuente que creó cada vino: su nombre lo mantiene al día esa misma web. */
+  private fuenteDeVino = new Map<string, string>();
   private vinos = new EmparejadorVinos([]);
   private anadasSuprimidas = new Map<string, string>();
   private serviciosSuprimidos: FilaSupresion[] = [];
@@ -202,10 +209,11 @@ export class GuardadoWebs {
     for (const v of sinError(await this.db.from("variedades_uva").select("id, nombre, sinonimos"), "leer variedades")) {
       for (const n of [v.nombre, ...v.sinonimos]) this.variedades.set(claveTexto(n), v.id);
     }
-    const vinos = await paginar("vinos", (d, h) => this.db.from("vinos").select("id, bodega_id, nombre, slug, tipo, crianza, alias").order("id").range(d, h));
+    const vinos = await paginar("vinos", (d, h) => this.db.from("vinos").select("id, bodega_id, nombre, slug, tipo, crianza, alias, fuente_id").order("id").range(d, h));
     for (const v of vinos) {
       this.slugsVino.add(v.slug);
       this.bodegaDeVino.set(v.id, v.bodega_id);
+      if (v.fuente_id) this.fuenteDeVino.set(v.id, v.fuente_id);
     }
     const eans = await paginar("EAN", (d, h) => this.db.from("codigos_ean").select("ean, vino_id").order("ean").range(d, h));
     const supVinos = (await cargarSupresiones(this.db, "vino")).map(aSupresionVino).filter((x) => x !== null);
@@ -738,8 +746,8 @@ export class GuardadoWebs {
     const registroId = await this.guardarRegistro({ ...base, datos: { vino: v, ofertas: v.ofertas }, entidadTipo: "anada", entidadId: anadaId, estado: "emparejado" });
     const aporte: Aporte = { registroId, fuenteId, tipoFuente: "bodega", url: v.url, observadoEn: ahora };
     let cambios = false;
-    // La web oficial es la fuente de más rango para tipo y crianza; el nombre solo se fija al crear.
-    const camposVino = camposVino_(v, creado, decisionDo.estado !== "revision" ? den?.id ?? null : undefined);
+    // La web oficial es la fuente de más rango para tipo y crianza; el nombre, solo en sus propios vinos.
+    const camposVino = camposVino_(v, creado || this.fuenteDeVino.get(vinoId) === fuenteId, decisionDo.estado !== "revision" ? den?.id ?? null : undefined);
     if ((await this.consolidador.consolidar("vino", vinoId, camposVino, aporte)).escritos.length) cambios = true;
     const camposAnada = { grado: v.grado, meses_crianza: v.barrica_meses, temp_servicio_min: v.temp_min, temp_servicio_max: v.temp_max };
     if ((await this.consolidador.consolidar("anada", anadaId, sinNulos(camposAnada), aporte)).escritos.length) cambios = true;
