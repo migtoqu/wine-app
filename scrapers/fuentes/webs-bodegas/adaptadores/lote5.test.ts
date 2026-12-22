@@ -57,7 +57,8 @@ describe("adaptadores del lote 5", () => {
   });
   it("freixenet: los cavas por las migas; fuera Italian Rosé y Solare", () => {
     expect(freixenet.rutas!.excluir!.test("https://freixenet.com/es/es/producto/italian-rose/")).toBe(true);
-    expect(extraer(freixenet, ficha({ $: cargar("<ol><li>Cavas » Esenciales » Cordón Negro</li></ol>") }))).toEqual({ tipo: "espumoso", denominacion: "D.O. Cava" });
-    expect(extraer(freixenet, ficha({ $: cargar("<ol><li>Vinos » Selección Especial</li></ol>") }))).toBeNull();
+    expect(extraer(freixenet, ficha({ $: cargar("<ol><li>Cavas » Esenciales » Cordón Negro</li></ol>"), nombre: "Cordón Negro" }))).toEqual({ nombre: "Cordón Negro", tipo: "espumoso", denominacion: "D.O. Cava" });
+    expect(extraer(freixenet, ficha({ url: "https://freixenet.com/es/es/producto/vino-tinto-seleccion-especial/", $: cargar("<ol><li>Vinos » Selección Especial</li></ol>"), nombre: "Tinto Selección Especial" })))
+      .toEqual({ nombre: "Tinto Selección Especial", denominacion: "D.O. Cataluña" });
   });
 });

@@ -7,11 +7,16 @@ import type { AdaptadorSitio } from "./tipos.ts";
  */
 const adaptador: AdaptadorSitio = {
   dominios: ["bodegasvolver.com"],
-  version: 1,
+  version: 2,
   modo: "completa",
   notas: "Cobertura 2026-12-10. Solo /nuestros-vinos/; fuera los grupos de vinos y el listado.",
   rutas: { patronFicha: /^https:\/\/bodegasvolver\.com\/nuestros-vinos\/[a-z0-9-]+\/?$/ },
-  extraerVino: (f) => (/\/mas-de-50\/?$/.test(f.url) ? { nombre: "Más de 50" } : null),
+  extraerVino: (f) => {
+    if (/\/mas-de-50\/?$/.test(f.url)) return { nombre: "Más de 50" };
+    // Toda la gama Paso a Paso es V.T. Castilla; la ficha del Macabeo Verdejo no lo repite.
+    if (/\/paso-a-paso-/.test(f.url)) return { denominacion: "Vino de la Tierra de Castilla" };
+    return null;
+  },
   minimoVinos: 18,
 };
 export default adaptador;
