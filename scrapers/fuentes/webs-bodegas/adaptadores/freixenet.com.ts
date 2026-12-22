@@ -12,7 +12,7 @@ export function nombreFreixenet(nombre: string): string {
  */
 const adaptador: AdaptadorSitio = {
   dominios: ["freixenet.com", "freixenet.es"],
-  version: 2,
+  version: 3,
   modo: "completa",
   fichaHtmlWp: true,
   notas: "Cobertura 2026-12-10. Cavas por las migas (espumoso, D.O. Cava); fuera Italian Rosé y Solare; solo /es/es/.",

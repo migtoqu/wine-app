@@ -103,6 +103,14 @@ export function entradasOferta(v: VinoSitio, vinoId: string, anadaId: string | n
  * otra pasada. Un dato que la web no trae simplemente no se aporta.
  * `denominacionId`: undefined = la decisión de D.O. es dudosa (esta fuente no opina).
  */
+/**
+ * El adaptador es nuevo o ha cambiado de versión desde la última visita: las fichas se releen aunque la
+ * web no las haya modificado. Si no, el arreglo de un adaptador no llegaba a los vinos ya vistos.
+ */
+export function cambiaAdaptador(previa: number | null | undefined, actual: number | null | undefined): boolean {
+  return (previa ?? null) !== (actual ?? null);
+}
+
 /** Quita los null/undefined: lo que la web no trae no se aporta (no vacía un valor de otra pasada). */
 export function sinNulos(campos: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(campos).filter(([, x]) => x !== null && x !== undefined));
@@ -135,6 +143,8 @@ export class GuardadoWebs {
   private resolutorDo = new ResolutorDenominaciones([]);
   private marcasAjenas = new IndiceMarcas([], [], []);
   private imagenesSuprimidas = new Set<string>(); // entidad_id|url
+  /** fuente id → versión del adaptador con que se hizo la visita anterior (null: sin adaptador). */
+  private versionPrevia = new Map<string, number | null>();
   private paginasPrevias = new Map<string, PaginaVista[]>(); // fuente id → páginas de la visita anterior
   /** Bodegas sin `web` (para descubrir su web por el dominio del email). */
   private sinWeb: { id: string; nombre: string; municipio: string | null; email: string | null; slug: string }[] = [];
@@ -182,7 +192,7 @@ export class GuardadoWebs {
       const regs = sinError(
         await this.db
           .from("registros_fuente")
-          .select("fuente_id, entidad_id, visto_por_ultima_vez, paginas:datos->paginas")
+          .select("fuente_id, entidad_id, visto_por_ultima_vez, paginas:datos->paginas, adaptador:datos->adaptador")
           .in("fuente_id", ids.slice(i, i + 200))
           .eq("id_externo", "sitio"),
         "leer registros de sitio",
@@ -190,6 +200,7 @@ export class GuardadoWebs {
       for (const r of regs) {
         this.vistoSitio.set(r.fuente_id, r.visto_por_ultima_vez);
         if (Array.isArray(r.paginas)) this.paginasPrevias.set(r.fuente_id, r.paginas as unknown as PaginaVista[]);
+        this.versionPrevia.set(r.fuente_id, (r.adaptador as { version?: number } | null)?.version ?? null);
         if (r.entidad_id) this.fuenteDeBodega.set(r.entidad_id, r.fuente_id);
       }
     }
@@ -251,6 +262,7 @@ export class GuardadoWebs {
   previas(dominio: string): Map<string, PaginaPrevia> {
     const f = this.fuentesPorSlug.get(slugFuenteSitio(dominio));
     const out = new Map<string, PaginaPrevia>();
+    if (f && cambiaAdaptador(this.versionPrevia.get(f.id), adaptadorPara(dominio)?.version)) return out;
     for (const p of (f ? this.paginasPrevias.get(f.id) : null) ?? []) {
       if (p.modificada) out.set(normalizarUrl(p.url), { modificada: p.modificada, vista: p.vista ?? null, oferta: p.oferta ?? false });
     }
