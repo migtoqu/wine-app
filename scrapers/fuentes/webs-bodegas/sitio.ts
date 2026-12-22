@@ -464,6 +464,8 @@ export class RastreadorSitio {
         const usado = await descubrirSubdominio(ctx, sub, contenidos);
         if (usado) r.extractor += `+${new URL(sub).host}`;
       }
+      // Tienda en un subdominio (tienda.x.es): sus productos llegan ahora (los ya leídos no se repiten).
+      if (ad?.fichaHtmlWoo && subs.length) await fichasHtmlWoo(ctx, contenidos);
       await profundidad2(ctx, contenidos);
     } catch (e) {
       if (!(e instanceof PresupuestoAgotado)) throw e;
@@ -1053,6 +1055,8 @@ async function paginaHtml(ctx: ContextoDescubrimiento, url: string, clasePrevia?
     const ficha = esFichaAdaptador(ad, res.url) || esFichaAdaptador(ad, url);
     const sel = ficha ? ad!.selectores ?? {} : {};
     if (sel.quitar) $(sel.quitar).remove();
+    // Título partido con <br> («Carta<br><em>Nevada</em>»): sin esto se lee «CartaNevada».
+    $("h1 br").replaceWith(" ");
     // Guiones blandos (U+00AD) que algunas tiendas meten en los nombres: fuera.
     const nodoNombre = sel.nombre ? $(sel.nombre).first() : null;
     nodoNombre?.find("br").replaceWith(" ");

@@ -16,7 +16,7 @@ export function nombreDominioVega(nombre: string): string {
  */
 const adaptador: AdaptadorSitio = {
   dominios: ["dominiodelavega.com"],
-  version: 1,
+  version: 2,
   modo: "completa",
   notas: "Cobertura 2026-12-10. Solo la tienda; nombres sin añada ni «ECO*»; sin mágnum.",
   rutas: {
@@ -26,6 +26,8 @@ const adaptador: AdaptadorSitio = {
   fichaHtmlWoo: true,
   extraerVino: (f) => {
     const nombre = nombreDominioVega(f.vino.nombre);
+    // «Cava …» o «DV …» (su gama de cavas) sin D.O. en la ficha: entre Utiel-Requena y Cava, es Cava.
+    if (/^(?:cava|dv)\b/i.test(nombre)) return { nombre, tipo: "espumoso", denominacion: "D.O. Cava" };
     return nombre === f.vino.nombre ? null : { nombre };
   },
   minimoVinos: 12,
