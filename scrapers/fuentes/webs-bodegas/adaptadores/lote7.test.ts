@@ -4,6 +4,7 @@ import farina, { denominacionFarina, nombreFarina, tipoFarina } from "./bodegasf
 import ego, { tipoEgo } from "./egobodegas.com.ts";
 import { nombreFreixenet } from "./freixenet.com.ts";
 import { adaptadorPara } from "./index.ts";
+import { cambiaAdaptador } from "../guardar.ts";
 
 describe("lote 7: Ego, Fariña, Castaño y Freixenet", () => {
   it("están registrados", () => {
@@ -39,6 +40,16 @@ describe("lote 7: Ego, Fariña, Castaño y Freixenet", () => {
     expect(p.test("https://www.bodegascastano.com/es/vinos/castano-co/vi%C3%B1a-al-lado-de-la-casa.html")).toBe(true);
     expect(p.test("https://www.bodegascastano.com/es/vinos/ecologicos/")).toBe(false);
     expect(p.test("https://www.bodegascastano.com/es/catalogo-de-vinos/")).toBe(false);
+  });
+  it("Castaño: enlaces con formato en el fragmento; fuera packs y visitas", () => {
+    const { patronFicha: p, excluir: x, canonica } = castano.rutas!;
+    expect(p!.test(canonica!("https://www.bodegascastano.com/es/vinos/castano-gsm.html#/1-formato-botella")!)).toBe(true);
+    expect(p!.test("https://www.bodegascastano.com/es/alma-de-casta%C3%B1o.html")).toBe(true);
+    expect(x!.test("https://www.bodegascastano.com/es/vinos/tipos-de-vino/packs-regalo-/pack-blancos.html")).toBe(true);
+  });
+  it("un adaptador nuevo o con otra versión obliga a releer las fichas", () => {
+    expect([cambiaAdaptador(1, 2), cambiaAdaptador(null, 1), cambiaAdaptador(undefined, 1)]).toEqual([true, true, true]);
+    expect([cambiaAdaptador(2, 2), cambiaAdaptador(null, undefined), cambiaAdaptador(undefined, null)]).toEqual([false, false, false]);
   });
   it("Freixenet: nombres con mayúsculas normales", () => {
     expect(nombreFreixenet("Reserva ReaL")).toBe("Reserva Real");

@@ -8,7 +8,7 @@ import type { AdaptadorSitio } from "./tipos.ts";
  */
 const adaptador: AdaptadorSitio = {
   dominios: ["bodegasluzon.com"],
-  version: 1,
+  version: 2,
   modo: "completa",
   notas: "Cobertura 2026-12-10. Precio del h1 (robots.txt veta la Store API). Solo sus vinos: fuera packs, estuches, bonos y experiencias, y los Rioja de Bodegas Corral.",
   fichaHtmlWoo: true,

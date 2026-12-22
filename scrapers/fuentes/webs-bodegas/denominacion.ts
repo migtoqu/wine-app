@@ -38,6 +38,7 @@ const ALIAS: Record<string, string> = {
   sherry: "jerez-xeres-sherry",
   manzanilla: "manzanilla-sanlucar-de-barrameda",
   "castilla leon": "castilla-y-leon",
+  catalunya: "cataluna",
   "tierra leon": "leon",
   "tierra de leon": "leon",
   "vino de la tierra castilla y leon": "castilla-y-leon",
