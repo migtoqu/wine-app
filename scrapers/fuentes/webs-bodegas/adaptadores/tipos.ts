@@ -78,6 +78,8 @@ export interface AdaptadorSitio {
     /** Texto con el formato de venta («Caja de 6 botellas de 75 cl.»): unidades y ml de la oferta. */
     formato?: string;
   };
+  /** Formato de venta según la URL, para las fichas en las que `selectores.formato` no encuentra nada. */
+  formatoDeUrl?: (url: string) => string | null;
   /** Marcadores de ficha técnica mínimos en una ficha (por defecto 2, como el genérico). */
   evidenciasMin?: number;
   /** WooCommerce: lee también el HTML de la ficha (la Store API trae una descripción pobre). */
