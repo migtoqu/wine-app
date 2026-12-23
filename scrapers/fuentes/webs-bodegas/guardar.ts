@@ -121,10 +121,11 @@ export function sinNulos(campos: Record<string, unknown>): Record<string, unknow
  * día (un adaptador que limpia «AGOTADO» o la añada corrige así los vinos ya creados). El de un vino
  * que creó otra fuente no se toca; una edición del admin tampoco, porque el Consolidador no la pisa.
  */
-export function camposVino_(v: Pick<VinoSitio, "tipo" | "crianza" | "nombre">, nombrePropio: boolean, denominacionId: string | null | undefined): Record<string, unknown> {
+export function camposVino_(v: Pick<VinoSitio, "tipo" | "crianza" | "nombre">, nombrePropio: boolean, denominacionId: string | null | undefined, sinDo = false): Record<string, unknown> {
   const campos: Record<string, unknown> = { tipo: v.tipo, crianza: v.crianza, denominacion_id: denominacionId };
   if (nombrePropio) campos.nombre = v.nombre;
-  return sinNulos(campos);
+  // «Vino de España» en la ficha: la web retira la D.O. que dio en otra pasada (null explícito).
+  return sinDo ? { ...sinNulos(campos), denominacion_id: null } : sinNulos(campos);
 }
 
 export class GuardadoWebs {
@@ -760,7 +761,7 @@ export class GuardadoWebs {
     const aporte: Aporte = { registroId, fuenteId, tipoFuente: "bodega", url: v.url, observadoEn: ahora };
     let cambios = false;
     // La web oficial es la fuente de más rango para tipo y crianza; el nombre, solo en sus propios vinos.
-    const camposVino = camposVino_(v, creado || this.fuenteDeVino.get(vinoId) === fuenteId, decisionDo.estado !== "revision" ? den?.id ?? null : undefined);
+    const camposVino = camposVino_(v, creado || this.fuenteDeVino.get(vinoId) === fuenteId, decisionDo.estado !== "revision" ? den?.id ?? null : undefined, decisionDo.estado === "sin_do" && decisionDo.deteccion?.declarada === true);
     if ((await this.consolidador.consolidar("vino", vinoId, camposVino, aporte)).escritos.length) cambios = true;
     const camposAnada = { grado: v.grado, meses_crianza: v.barrica_meses, temp_servicio_min: v.temp_min, temp_servicio_max: v.temp_max };
     if ((await this.consolidador.consolidar("anada", anadaId, sinNulos(camposAnada), aporte)).escritos.length) cambios = true;

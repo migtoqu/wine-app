@@ -64,6 +64,8 @@ describe("denominación por vino", () => {
     expect(detectarDenominacion({ titulo: "Amador Diez", texto: "Denominación de Origen: Gran Vino DO Rueda", url: "https://x.es/x" }, resolutor)?.denominacion?.slug).toBe("rueda");
     expect(detectarDenominacion({ titulo: "Otoñal Crianza", texto: "Denominación de Origen: DOCa Rioja\nTipo: Tinto", url: "https://x.es/x" }, resolutor)?.denominacion?.slug).toBe("rioja");
     expect(detectarDenominacion({ titulo: "Zagal", texto: "I.G.P.: Vino de la Tierra de Castilla GRADO ALCOHÓLICO", url: "https://x.es/x" }, resolutor)?.denominacion?.slug).toBe("castilla");
+    expect(detectarDenominacion({ titulo: "Fan D'Oro", texto: "Vino de España", url: "https://x.es/x" }, resolutor)).toMatchObject({ clase: "sin_do", declarada: true });
+    expect(detectarDenominacion({ titulo: "X", texto: "El mejor vino de España según la crítica", url: "https://x.es/x" }, resolutor)?.declarada).toBeUndefined();
     expect(detectarDenominacion({ titulo: "Cueva", texto: "I.G.P.: Vino de España GRADO", url: "https://x.es/x" }, resolutor)?.clase).toBe("sin_do");
   });
 
@@ -333,6 +335,8 @@ describe("fallos de la carga completa de fase B (run 42591481017, lote 2)", () =
     expect(camposVino_({ tipo: null, crianza: null, nombre: "X" }, false, null)).toEqual({});
     expect(camposVino_({ tipo: "tinto", crianza: null, nombre: "X" }, true, "do-1")).toEqual({ tipo: "tinto", nombre: "X", denominacion_id: "do-1" });
     // Decisión de D.O. dudosa (undefined): esta fuente no opina sobre la D.O.
+    // «Vino de España» declarado: retira la D.O. que esta web había dado.
+    expect(camposVino_({ tipo: "tinto", crianza: null, nombre: "X" }, false, null, true)).toEqual({ tipo: "tinto", denominacion_id: null });
     expect(camposVino_({ tipo: "blanco", crianza: "joven", nombre: "X" }, false, undefined)).toEqual({ tipo: "blanco", crianza: "joven" });
     // Lo mismo para bodega, añada y servicio: un dato que no llega no vacía el de otra pasada.
     expect(sinNulos({ anio_fundacion: null, hectareas: 12, redes: undefined })).toEqual({ hectareas: 12 });

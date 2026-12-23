@@ -22,6 +22,8 @@ export interface DeteccionDo {
   origen: OrigenDo;
   /** «dop», «igp» o «sin_do» (Vino de España, vino sin indicación geográfica). */
   clase: "dop" | "igp" | "sin_do";
+  /** «Vino de España» es un dato suelto (lo da el adaptador o va solo en su línea), no parte de una frase («el mejor vino de España»). */
+  declarada?: true;
 }
 
 // Formas habituales que no son el nombre oficial (clave normalizada → slug).
@@ -138,7 +140,8 @@ function enTexto(texto: string, r: ResolutorDenominaciones): DeteccionDo | null 
   }
   if (hallazgos.length === 0) {
     const s = texto.match(RE_SIN_DO);
-    return s ? { denominacion: null, texto: s[1]!, origen: "ficha", clase: "sin_do" } : null;
+    if (!s) return null;
+    return { denominacion: null, texto: s[1]!, origen: "ficha", clase: "sin_do", ...(texto.split("\n").some((l) => l.trim() === s[1]) ? { declarada: true as const } : {}) };
   }
   // La resuelta más repetida; a igualdad, la primera.
   const resueltas = hallazgos.filter((h) => h.denominacion);
