@@ -58,10 +58,22 @@ import tomaspostigo from "./tomaspostigo.es.ts";
 import vinazorzalwines from "./vinazorzalwines.com.ts";
 import virtuswine from "./virtuswine.com.ts";
 import umesu from "./umesu.wine.ts";
+import arzuaganavarro from "./arzuaganavarro.com.ts";
+import emiliomoro from "./emiliomoro.com.ts";
+import enate from "./enate.es.ts";
+import bodegasrodero from "./bodegasrodero.com.ts";
+import vizcarra from "./vizcarra.es.ts";
+import josepariente from "./josepariente.com.ts";
+import marquesdemurrieta from "./marquesdemurrieta.com.ts";
+import portell from "./cava-portell.com.ts";
+import masblanch from "./masblanchijove.com.ts";
+import javiersanz from "./bodegajaviersanz.com.ts";
+import mendoza from "./bodegasmendoza.com.ts";
+import castelldencus from "./castelldencus.com.ts";
 import type { AdaptadorSitio } from "./tipos.ts";
 
 export const ADAPTADORES: AdaptadorSitio[] = [
-  garciacarrion, ajv, alceno, anecoop, berarte, bocopa, principedeviana, pacolola, monjardin, marquesdecaceres, ramonbilbao, valdemar, luzon, paniza, bsi, volver, freixenet, ego, castano, farina, dominiodelavega, bodegasommos, egurenugarte, francoespanolas, alegrevalganon, arrocal, bodegacigales, bodegamartinezyebra, bodegasLozano, bodegasanmiguelsc, bodegasbastida, bodegascampillo, bodegashidalgolagitana, bodegasdiezgomez, bodegasfaustino, bodegasmanzanos, bodegasmazuela, bodegasgarciadeolano, cvne, dominiodecair, felixsolis, grandesvinos, grupoolarra, murviedro, dominiolubiano, luiscanas, milenico, obac, pagodecirsus, ribasdelcua, senoriodelibano, sierracantabria, sinforianobodegas, tomaspostigo, umesu, vinazorzalwines, virtuswine,
+  portell, masblanch, javiersanz, mendoza, castelldencus, arzuaganavarro, emiliomoro, enate, bodegasrodero, vizcarra, josepariente, marquesdemurrieta, garciacarrion, ajv, alceno, anecoop, berarte, bocopa, principedeviana, pacolola, monjardin, marquesdecaceres, ramonbilbao, valdemar, luzon, paniza, bsi, volver, freixenet, ego, castano, farina, dominiodelavega, bodegasommos, egurenugarte, francoespanolas, alegrevalganon, arrocal, bodegacigales, bodegamartinezyebra, bodegasLozano, bodegasanmiguelsc, bodegasbastida, bodegascampillo, bodegashidalgolagitana, bodegasdiezgomez, bodegasfaustino, bodegasmanzanos, bodegasmazuela, bodegasgarciadeolano, cvne, dominiodecair, felixsolis, grandesvinos, grupoolarra, murviedro, dominiolubiano, luiscanas, milenico, obac, pagodecirsus, ribasdelcua, senoriodelibano, sierracantabria, sinforianobodegas, tomaspostigo, umesu, vinazorzalwines, virtuswine,
 ];
 
 const porDominio = new Map(ADAPTADORES.flatMap((a) => a.dominios.map((d) => [d, a] as const)));

@@ -89,7 +89,7 @@ export function ofertaDeWoo(p: ProductoWooOferta, ean: string | null): OfertaWeb
   const max = importe(pr.price_range?.max_amount, minor);
   // El atributo «Formato» con varias opciones (botella / caja) es la variación por defecto: se queda
   // el formato del nombre o, si solo hay una opción, la de ese atributo.
-  const formato = (p.attributes ?? []).find((a) => /formato|tama[ñn]o|capacidad|size/i.test(a.name));
+  const formato = (p.attributes ?? []).find((a) => /formato|tama[ñn]o|capacidad|size|combinaciones/i.test(a.name));
   const unico = formato?.terms?.length === 1 ? formato.terms[0]!.name : "";
   // Si hay varias opciones y ninguna es una botella suelta normal (solo estuches, cajas, mágnum…),
   // el precio «desde» es el de la opción más barata y no sabemos cuál es: mejor no dar oferta que

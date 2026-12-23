@@ -14,7 +14,7 @@ import { formatoMl, ofertaDeJsonLd, ofertaDeWoo, unidades, type OfertaWeb } from
 import { adaptadorPara } from "./adaptadores/index.ts";
 import { productoDeShopify, type ProductoShopify } from "./shopify.ts";
 import { dominioBase } from "./dominio.ts";
-import type { AdaptadorSitio, ParcialVino } from "./adaptadores/tipos.ts";
+import type { AdaptadorSitio, ParcialProducto, ParcialVino } from "./adaptadores/tipos.ts";
 import { candidatasDePagina, elegirImagenBodega, imagenBotella, type CandidataImagen, type ImagenElegida } from "./imagen.ts";
 import {
   bodegaVacia,
@@ -646,14 +646,18 @@ export class RastreadorSitio {
         // Con `fichaHtmlWoo` el texto de la ficha HTML se suma al de la Store API.
         const texto = [textoDe(bloquesDeFragmento(`${p.short_description ?? ""}\n${p.description ?? ""}`)), textoDe(c.bloques)].filter(Boolean).join("\n");
         const atributos = Object.fromEntries((p.attributes ?? []).map((a) => [a.name, (a.terms ?? []).map((t) => t.name).join(", ")]));
-        const { bodega: dueña, denominacion: doFicha, ...parcial } = c.fichaAdaptador?.parcial ?? {};
-        const v: VinoWeb & { bodega_marca?: VinoSitio["bodega_marca"] } = { ...extraerVino(decodificarEntidades(p.name), texto, { atributos, hoy, gtin: c.gtin ?? null }), ...parcial };
+        const base = extraerVino(decodificarEntidades(p.name), texto, { atributos, hoy, gtin: c.gtin ?? null });
+        const corregido: ParcialProducto = c.fichaAdaptador?.parcial ??
+          ad?.extraerProducto?.({ url: p.permalink, categorias: (p.categories ?? []).map((x) => decodificarEntidades(x.name)), vino: base }) ?? {};
+        const { bodega: dueña, denominacion: doFicha, formato, sinOferta, ...parcial } = corregido;
+        const v: VinoWeb & { bodega_marca?: VinoSitio["bodega_marca"] } = { ...base, ...parcial };
         if (dueña !== undefined) v.bodega_marca = { estado: "dudosa", bodega: dueña };
         const categoriaVino = (p.categories ?? []).some((x) => /vino|wine|tinto|blanco|rosado/i.test(x.name));
         const img = p.images?.[0];
         const atribTexto = Object.entries(atributos).map(([k, x]) => `${k}: ${x}`).join("\n");
-        if (v.evidencias >= 1 || categoriaVino || (c.fichaAdaptador && v.evidencias >= c.fichaAdaptador.evidenciasMin)) {
-          const oferta = ofertaDeWoo(p, v.ean);
+        const minimo = c.fichaAdaptador?.evidenciasMin ?? (ad?.extraerProducto ? ad.evidenciasMin ?? 1 : 1);
+        if (v.evidencias >= Math.min(1, minimo) || categoriaVino) {
+          const oferta = sinOferta ? null : ofertaDeWoo(formato ? { ...p, name: `${p.name} ${formato}` } : p, v.ean);
           meter(conDo(v, c, p.permalink, conDoFicha(`${texto}\n${atribTexto}`, doFicha), imagenBotella(img?.src, img?.alt || null, p.permalink, esDelSitio), oferta ? [oferta] : []));
         }
         continue;
