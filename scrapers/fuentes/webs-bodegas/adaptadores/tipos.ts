@@ -88,7 +88,7 @@ export interface AdaptadorSitio {
     /** Texto con el formato de venta («Caja de 6 botellas de 75 cl.»): unidades y ml de la oferta. */
     formato?: string;
   };
-  /** Formato de venta según la URL, para las fichas en las que `selectores.formato` no encuentra nada. */
+  /** Formato de venta según la URL, para fichas cuyo precio (JSON-LD o selectores) no lo dice. */
   formatoDeUrl?: (url: string) => string | null;
   /** Marcadores de ficha técnica mínimos en una ficha (por defecto 2, como el genérico). */
   evidenciasMin?: number;

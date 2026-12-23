@@ -24,6 +24,7 @@ const adaptador: AdaptadorSitio = {
     patronFicha: /\/tienda\/producto\/[a-z0-9-]+\/?$/,
     excluir: /\/producto\/(?:pack|caja|cata|bono|clasica|recuperacion)|\/tienda\/bases-/,
   },
+  formatoDeUrl: (u) => (/magnum|1500/.test(u) ? "Magnum" : /dulce-de-invierno/.test(u) ? "500 ml" : null),
   evidenciasMin: 0,
   extraerVino: (f) => vinoJavierSanz(f.url, f.vino.nombre),
   extraerProducto: (p) => vinoJavierSanz(p.url, p.vino.nombre),

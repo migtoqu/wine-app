@@ -1129,7 +1129,7 @@ async function paginaHtml(ctx: ContextoDescubrimiento, url: string, clasePrevia?
         ? srcSel ? urlImagen(srcSel, base, imagenSel?.attr("alt")) : imagenLd ? { url: new URL(imagenLd, base).href, alt: null } : primeraImagen($, base)
         : undefined,
       oferta: producto && clase === "vino"
-        ? ofertaDeJsonLd(producto, res.url, t, gtin == null ? null : String(gtin))
+        ? ofertaDeJsonLd(producto, res.url, ficha && ad?.formatoDeUrl ? `${t} ${ad.formatoDeUrl(res.url) ?? ""}` : t, gtin == null ? null : String(gtin))
         : ficha && sel.precio ? ofertaDeSelector($, sel.precio, sel.formato, res.url, t, ad!.formatoDeUrl) : null,
     };
   } catch (e) {
