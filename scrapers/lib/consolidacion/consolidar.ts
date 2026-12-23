@@ -23,6 +23,11 @@ export interface Aporte {
   url: string | null;
   /** ISO; por defecto, ahora. */
   observadoEn?: string;
+  /**
+   * Campos que la fuente retira con un null expreso: tampoco cuentan ya los valores que dieron otros
+   * registros suyos (fichas viejas que no se han vuelto a leer).
+   */
+  retira?: string[];
 }
 
 export interface ResultadoConsolidacion {
@@ -77,6 +82,7 @@ export class Consolidador {
     if (!actual) throw new Error(`No existe ${tipo} ${id}`);
 
     // Candidatos de las demás fuentes + los de este registro (con su valor anterior).
+    const retira = (aporte.retira ?? []).filter((c) => nombres.includes(c) && (campos[c] === null || campos[c] === undefined));
     const candidatos = new Map<string, Candidato[]>();
     const anteriores = new Map<string, { valor: unknown; valorDesde: string }>();
     for (const v of filasValores) {
@@ -84,6 +90,7 @@ export class Consolidador {
         anteriores.set(v.campo, { valor: v.valor, valorDesde: v.valor_desde });
         continue;
       }
+      if (v.fuente_id === aporte.fuenteId && retira.includes(v.campo)) continue;
       const lista = candidatos.get(v.campo) ?? [];
       lista.push({
         registroId: v.registro_id,
@@ -151,6 +158,18 @@ export class Consolidador {
           .eq("entidad_id", id)
           .in("campo", camposSinValor),
         "borrar valores_fuente",
+      );
+    }
+    if (retira.length > 0) {
+      sinError(
+        await this.db
+          .from("valores_fuente")
+          .delete()
+          .eq("fuente_id", aporte.fuenteId)
+          .eq("entidad_tipo", tipo)
+          .eq("entidad_id", id)
+          .in("campo", retira),
+        "retirar valores_fuente",
       );
     }
 
