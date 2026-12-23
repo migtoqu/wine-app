@@ -3,7 +3,7 @@ import type { AdaptadorSitio, ParcialVino } from "./tipos.ts";
 /** «1,50 L» y «Secala – Menade 1820» (la bodega histórica) van en el nombre del producto. */
 export function vinoMenade(url: string, nombre: string): ParcialVino {
   const n = nombre
-    .replace(/secala\s*[–-]\s*menade 1820/i, " ").replace(/\(solera[^)]*\)/i, " ").replace(/\b1,50? ?L\b\.?/i, " ").replace(/\b20\d\d\b/g, " ")
+    .replace(/\bsecala\b(?:\s*[–-]\s*menade 1820)?/i, " ").replace(/\(solera[^)]*\)/i, " ").replace(/\b1,50? ?L\b\.?/i, " ").replace(/\b20\d\d\b/g, " ")
     .replace(/[\s.]+$/, "").replace(/\s+\./g, "").replace(/\s+/g, " ").trim();
   return {
     nombre: /menade/i.test(n) ? n : `Menade ${n}`,

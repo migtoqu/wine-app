@@ -50,6 +50,7 @@ describe("lote 10", () => {
     expect(vinoTorremilanos(`${t}el-porron-de-lara-blanco/`, "Porrón de Lara Blanco")).toMatchObject({ tipo: "blanco", denominacion: "Vino de la Tierra de Castilla y León" });
     expect(vinoTorremilanos(`${t}torremilanos-crianza/`, "Torremilanos")).toMatchObject({ nombre: "Torremilanos Crianza", denominacion: "D.O. Ribera del Duero" });
     expect(vinoMenade(`${P}la-mision-150-cl/`, "La Misión 1,50 L. 2024 Secala – Menade 1820")).toEqual({ nombre: "Menade La Misión", tipo: "blanco" });
+    expect(vinoMenade(`${P}sobrenatural/`, "Sobrenatural . Secala").nombre).toBe("Menade Sobrenatural");
     expect(menade.formatoDeUrl!(`${P}la-mision-150-cl/`)).toBe("Magnum");
     expect(vinoMenade(`${P}adorado-1967/`, "Adorado  (solera de 1900) Secala – Menade 1820").nombre).toBe("Menade Adorado");
     expect(vinoMenade(`${P}zorro-de-menade/`, "Zorro de Menade 2026").nombre).toBe("Zorro de Menade");
