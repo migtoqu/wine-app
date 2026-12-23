@@ -19,7 +19,7 @@ export function vinoTorello(url: string, nombre: string, categorias: string[]): 
 
 const adaptador: AdaptadorSitio = {
   dominios: ["torello.com"],
-  version: 1,
+  version: 2,
   modo: "completa",
   notas: "Cobertura 2026-12-23. Los espumosos (Corpinnat) salían como D.O. Penedès; fuera aceite, visitas, estuches y vales.",
   rutas: { patronFicha: /\/producto\/[a-z0-9-]+\/?$/, excluir: /\/producto\/(?:regala|oli-|caixa|estoig|xec|cheque|tradicional-brut-nature-raimonda)|\/(?:es|en)\// },

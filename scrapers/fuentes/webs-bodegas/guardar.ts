@@ -761,8 +761,9 @@ export class GuardadoWebs {
     const aporte: Aporte = { registroId, fuenteId, tipoFuente: "bodega", url: v.url, observadoEn: ahora };
     let cambios = false;
     // La web oficial es la fuente de más rango para tipo y crianza; el nombre, solo en sus propios vinos.
-    const camposVino = camposVino_(v, creado || this.fuenteDeVino.get(vinoId) === fuenteId, decisionDo.estado !== "revision" ? den?.id ?? null : undefined, decisionDo.estado === "sin_do" && decisionDo.deteccion?.declarada === true);
-    if ((await this.consolidador.consolidar("vino", vinoId, camposVino, aporte)).escritos.length) cambios = true;
+    const sinDo = decisionDo.estado === "sin_do" && decisionDo.deteccion?.declarada === true;
+    const camposVino = camposVino_(v, creado || this.fuenteDeVino.get(vinoId) === fuenteId, decisionDo.estado !== "revision" ? den?.id ?? null : undefined, sinDo);
+    if ((await this.consolidador.consolidar("vino", vinoId, camposVino, sinDo ? { ...aporte, retira: ["denominacion_id"] } : aporte)).escritos.length) cambios = true;
     const camposAnada = { grado: v.grado, meses_crianza: v.barrica_meses, temp_servicio_min: v.temp_min, temp_servicio_max: v.temp_max };
     if ((await this.consolidador.consolidar("anada", anadaId, sinNulos(camposAnada), aporte)).escritos.length) cambios = true;
     const antes = (previo?.datos as { vino?: VinoSitio } | null)?.vino?.variedades;
