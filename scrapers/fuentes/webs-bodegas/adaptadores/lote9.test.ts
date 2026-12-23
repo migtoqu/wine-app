@@ -21,6 +21,8 @@ describe("lote 9", () => {
     expect(vinoParesBalta(`${t}x/rocaforts/`, "Rocaforts, Vi de Paratge", ["Gratavinum", "Botellas"])).toMatchObject({ nombre: "Rocaforts", bodega: "Gratavinum", denominacion: "D.O.Ca. Priorat" });
     expect(vinoParesBalta(`${t}x/cava-pink/`, "Parés Baltà Pink", ["Cavas", "Botellas"])).toMatchObject({ tipo: "espumoso", denominacion: "D.O. Cava" });
     expect(vinoParesBalta(`${t}x/honeymoon-afrutado/`, "Honeymoon", ["Origen", "Botellas"]).denominacion).toBeUndefined();
+    expect(vinoParesBalta(`${t}x/vino-dos-pi-erre/`, "2&pi;r", ["Gratavinum", "Botellas"]).nombre).toBe("2πr");
+    expect(vinoParesBalta(`${t}x/vino-rdr-tinto-fino/`, "Rdr", ["Dominio Romano", "Botellas"])).toMatchObject({ nombre: "RDR", bodega: "Dominio Romano" });
     expect(vinoParesBalta(`${t}x/miel/miel-de-romero-ecologica/`, "Miel", ["Miel", "Botellas"]).nombre).toBe("");
   });
   it("Monteabellón: D.O. de la categoría y fuera lotes", () => {

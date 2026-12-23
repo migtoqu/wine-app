@@ -5,7 +5,7 @@ const PARES = "Parés Baltà";
 /** Tres casas en una tienda: Parés Baltà (Penedès y Cava), Gratavinum (Priorat) y Dominio Romano (Ribera del Duero). */
 export function vinoParesBalta(url: string, nombre: string, categorias: string[]): ParcialProducto {
   if (!categorias.includes("Botellas") || /aceite|miel/.test(url)) return { nombre: "" };
-  const n = nombre.replace(/, Vi de Paratge$/i, "").replace(/’/g, "'").trim();
+  const n = nombre.replace(/, Vi de Paratge$/i, "").replace(/’/g, "'").replace(/&pi;/g, "π").replace(/^rdr$/i, "RDR").trim();
   if (categorias.includes("Gratavinum")) return { nombre: n, bodega: "Gratavinum", denominacion: "D.O.Ca. Priorat", tipo: /postres/.test(url) ? "dulce" : "tinto" };
   if (categorias.includes("Dominio Romano")) return { nombre: n, bodega: "Dominio Romano", denominacion: "D.O. Ribera del Duero", tipo: "tinto" };
   if (categorias.includes("Cavas")) return { nombre: /^bassegues$/i.test(n) ? "Bassegues Brut Nature" : n, bodega: PARES, denominacion: "D.O. Cava", tipo: "espumoso" };
@@ -15,6 +15,7 @@ export function vinoParesBalta(url: string, nombre: string, categorias: string[]
   if (/postre/.test(url)) p.tipo = "dulce";
   else if (/ancestral/.test(url)) p.tipo = "espumoso";
   else if (/radix|ros-de-pacs/.test(url)) p.tipo = "rosado";
+  else if (/materia-prima-blanco/.test(url)) p.tipo = "blanco";
   return p;
 }
 
