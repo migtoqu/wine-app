@@ -29,6 +29,16 @@ export interface FichaAdaptador {
   vino: VinoWeb;
 }
 
+/** Lo que recibe `extraerProducto`: un producto de la tienda (Store API o `/products.json`), sin su HTML. */
+export interface ProductoAdaptador {
+  url: string;
+  categorias: string[];
+  vino: VinoWeb;
+}
+
+/** `formato`: el que la tienda no escribe en el nombre («Caja de 6 botellas»). `sinOferta`: precio de relleno. */
+export type ParcialProducto = ParcialVino & { formato?: string; sinOferta?: boolean };
+
 export interface AdaptadorSitio {
   /** Dominios registrables a los que aplica (sin www). */
   dominios: string[];
@@ -78,7 +88,7 @@ export interface AdaptadorSitio {
     /** Texto con el formato de venta («Caja de 6 botellas de 75 cl.»): unidades y ml de la oferta. */
     formato?: string;
   };
-  /** Formato de venta según la URL, para las fichas en las que `selectores.formato` no encuentra nada. */
+  /** Formato de venta según la URL, para fichas cuyo precio (JSON-LD o selectores) no lo dice. */
   formatoDeUrl?: (url: string) => string | null;
   /** Marcadores de ficha técnica mínimos en una ficha (por defecto 2, como el genérico). */
   evidenciasMin?: number;
@@ -103,6 +113,11 @@ export interface AdaptadorSitio {
    * otras bodegas del grupo; se trata como una marca (la del sitio se asigna, el resto a revisión).
    */
   extraerVino?: (ficha: FichaAdaptador) => ParcialVino | null;
+  /**
+   * Como `extraerVino`, para los productos de la tienda cuyo HTML no se lee (sin `fichaHtmlWoo`):
+   * corrige lo que da la API sin pedir ni una página más. Nombre vacío = no es un vino de la casa.
+   */
+  extraerProducto?: (producto: ProductoAdaptador) => ParcialProducto | null;
   /** Renderizado con navegador: no se usa en esta ola (siempre false). */
   renderizar?: false;
   /** Vinos mínimos esperados: si da menos, aviso «adaptador roto» en el resumen del sitio. */
