@@ -21,6 +21,8 @@ const adaptador: AdaptadorSitio = {
   notas: "Cobertura 2026-12-23. Los 65 € de los vinos de artista son de un mágnum; Saó Rosat es rosado; fuera aceites, conciertos y visitas.",
   rutas: { patronFicha: /\/producte\/[^/?#]+\/?$/ },
   evidenciasMin: 0,
+  // Todo el catálogo viene por la tienda, con su categoría; el HTML suelto lo repetiría sin ella.
+  extraerVino: () => ({ nombre: "" }),
   extraerProducto: (p) => vinoMasBlanch(p.url, p.vino.nombre, p.categorias),
   minimoVinos: 22,
 };

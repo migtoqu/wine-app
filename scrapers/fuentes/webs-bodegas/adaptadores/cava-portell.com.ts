@@ -21,6 +21,8 @@ const adaptador: AdaptadorSitio = {
   notas: "Cobertura 2026-12-23. Tipo por la categoría (los rosados salían tintos); sin ofertas: 20 € en todos es un relleno.",
   rutas: { patronFicha: /\/producte\/[a-z0-9-]+-esp\/?$/ },
   evidenciasMin: 0,
+  // Todo el catálogo viene por la tienda, con su categoría; el HTML suelto lo repetiría sin ella.
+  extraerVino: () => ({ nombre: "" }),
   extraerProducto: (p) => vinoPortell(p.vino.nombre, p.categorias),
   minimoVinos: 23,
 };

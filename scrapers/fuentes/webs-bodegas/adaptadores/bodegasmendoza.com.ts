@@ -19,6 +19,7 @@ const adaptador: AdaptadorSitio = {
   notas: "Cobertura 2026-12-23. Las cajas de 6 no lo dicen en el nombre: salían como botella a seis veces su precio. Dolç es dulce.",
   rutas: { patronFicha: /\/producto\/[a-z0-9_-]+\/?$/, excluir: /\/en\/|\/producto\/(?:pack|especial)/ },
   evidenciasMin: 0,
+  extraerVino: (f) => vinoMendoza(f.url, f.vino.nombre),
   extraerProducto: (p) => vinoMendoza(p.url, p.vino.nombre),
   minimoVinos: 14,
 };

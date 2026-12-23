@@ -26,6 +26,8 @@ const adaptador: AdaptadorSitio = {
   notas: "Cobertura 2026-12-23. 46 vinos a revisión por falta de tipo o D.O. (la mitad, importados).",
   rutas: { patronFicha: /\/producto\/[a-z0-9-]+\/?$/ },
   evidenciasMin: 0,
+  // Todo el catálogo viene por la tienda, con su categoría; el HTML suelto lo repetiría sin ella.
+  extraerVino: () => ({ nombre: "" }),
   extraerProducto: (p) => vinoEmilioMoro(p.url, p.vino.nombre, p.categorias),
   minimoVinos: 14,
 };

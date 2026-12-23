@@ -20,10 +20,12 @@ const adaptador: AdaptadorSitio = {
   modo: "completa",
   notas: "Cobertura 2026-12-23. Solo la tienda; un nombre por vino y color corregido (Colorado es tinto).",
   rutas: {
+    listados: ["/tienda/"],
     patronFicha: /\/tienda\/producto\/[a-z0-9-]+\/?$/,
     excluir: /\/producto\/(?:pack|caja|cata|bono|clasica|recuperacion)|\/tienda\/bases-/,
   },
   evidenciasMin: 0,
+  extraerVino: (f) => vinoJavierSanz(f.url, f.vino.nombre),
   extraerProducto: (p) => vinoJavierSanz(p.url, p.vino.nombre),
   minimoVinos: 10,
 };
