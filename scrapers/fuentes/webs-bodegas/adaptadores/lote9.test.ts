@@ -47,7 +47,7 @@ describe("lote 9", () => {
   });
   it("Scala Dei, Clos Pons, Bestué y Zorzal: nombres limpios", () => {
     expect(vinoScalaDei("https://x/products/scala-dei-massipa-2016-reserva-del-celler", "Scala Dei Massipa 2016 Reserva del Celler")).toMatchObject({ nombre: "Scala Dei Massipa Reserva del Celler", tipo: "blanco" });
-    expect(vinoClosPons("https://x/products/clos-pons-cingles-20", "Cingles de Clos Pons  750 Ml -Colección- 2018").nombre).toMatch(/^Clos Pons Cingles/);
+    expect(vinoClosPons("https://x/products/clos-pons-cingles-20", "Cingles de Clos Pons  750 Ml -Colección- 2018").nombre).toBe("Clos Pons Cingles");
     expect(vinoClosPons("https://x/products/clos-pons-alges-2012", "Alges 3L Doble Magnum Caja Madera 2012")).toMatchObject({ nombre: "Clos Pons Alges", formato: "3 litros" });
     expect(vinoClosPons("https://x/products/clos-pons-813-750ml", "813 750 ml 2013").nombre).toBe("Clos Pons 813");
     expect(vinoClosPons("https://x/products/flocs-cava-brut-rose-15-ml", "FLOCS Cava Rosé Reserva Magnum 1,5 L")).toMatchObject({ nombre: "Flocs Brut Rosé", formato: "Magnum", denominacion: "D.O. Cava" });

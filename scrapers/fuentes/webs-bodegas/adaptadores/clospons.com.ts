@@ -5,7 +5,7 @@ export function vinoClosPons(url: string, nombre: string): ParcialProducto {
   const magnum = /1[,.]5 ?l|magnum/i.test(nombre) || /-15-?m?l/.test(url);
   const n = nombre
     .replace(/clos pons|-?colecci[óo]n-?|estuchado|estuche|caja madera|doble magnum|magnum|cava|\b\d+(?:[.,]\d+)? ?(?:ml|l)\b|\b20\d\d\b/gi, " ")
-    .replace(/^\s*de\s/i, "").replace(/\s+/g, " ").trim();
+    .replace(/^\s*de\s|\sde\s*$/gi, "").replace(/\s+/g, " ").trim();
   const p: ParcialProducto = /flocs/.test(url)
     ? { nombre: /ros/i.test(url) ? "Flocs Brut Rosé" : "Flocs Brut Reserva", tipo: "espumoso", denominacion: "D.O. Cava" }
     : {
