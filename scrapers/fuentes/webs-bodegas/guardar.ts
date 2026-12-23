@@ -492,9 +492,10 @@ export class GuardadoWebs {
     if (multimarca) this.log.info(`${r.entrada.dominio}: tienda multimarca (vende vinos de otras D.O.); los vinos sin pista no heredan la D.O. de la bodega`);
     for (const v of r.vinos) {
       try {
+        // La tienda del grupo vende los vinos de todas sus bodegas: sus ofertas valen para cada una.
         const del = grupo ? this.bodegaDelGrupo(v) : null;
         const res = del
-          ? await this.guardarVino({ ...v, bodega_marca: { estado: "propia", bodega: del.nombre } }, fuente.id, del.id, r.vinos.filter((x) => x.url === v.url).length > 1, del.id === bodegaId ? ofertas : null, false)
+          ? await this.guardarVino({ ...v, bodega_marca: { estado: "propia", bodega: del.nombre } }, fuente.id, del.id, r.vinos.filter((x) => x.url === v.url).length > 1, ofertas, false)
           : await this.guardarVino(v, fuente.id, bodegaId, r.vinos.filter((x) => x.url === v.url).length > 1, ofertas, multimarca);
         out[res === "nuevo" ? "nuevos" : res === "actualizado" ? "actualizados" : res === "revision" ? "revision" : "sinCambios"]++;
       } catch (e) {

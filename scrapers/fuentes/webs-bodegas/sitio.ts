@@ -1126,7 +1126,7 @@ async function paginaHtml(ctx: ContextoDescubrimiento, url: string, clasePrevia?
         : undefined,
       oferta: producto && clase === "vino"
         ? ofertaDeJsonLd(producto, res.url, t, gtin == null ? null : String(gtin))
-        : ficha && sel.precio ? ofertaDeSelector($, sel.precio, sel.formato, res.url, t) : null,
+        : ficha && sel.precio ? ofertaDeSelector($, sel.precio, sel.formato, res.url, t, ad!.formatoDeUrl) : null,
     };
   } catch (e) {
     if (e instanceof HostBloqueado) return null;
@@ -1137,7 +1137,7 @@ async function paginaHtml(ctx: ContextoDescubrimiento, url: string, clasePrevia?
 }
 
 /** Oferta de los selectores de precio y formato de un adaptador (fichas sin JSON-LD `Offer`). */
-export function ofertaDeSelector($: ReturnType<typeof cargar>, selPrecio: string, selFormato: string | undefined, url: string, nombre: string): OfertaWeb | null {
+export function ofertaDeSelector($: ReturnType<typeof cargar>, selPrecio: string, selFormato: string | undefined, url: string, nombre: string, formatoDeUrl?: (url: string) => string | null): OfertaWeb | null {
   const t = limpiarEspacios($(selPrecio).first().text());
   const m = t.match(/(\d{1,4}(?:[.,]\d{3})*(?:[.,]\d{1,2})?)\s*€|€\s*(\d{1,4}(?:[.,]\d{1,2})?)|^(\d{1,4}(?:[.,]\d{1,2})?)$/);
   const bruto = m?.[1] ?? m?.[2] ?? m?.[3];
@@ -1145,7 +1145,8 @@ export function ofertaDeSelector($: ReturnType<typeof cargar>, selPrecio: string
   // «1.250,00» y «36.00»: el último separador con dos cifras es el decimal.
   const precio = Number(bruto.replace(/[.,](?=\d{3}\b)/g, "").replace(",", "."));
   if (!Number.isFinite(precio) || precio <= 0 || precio > 20_000) return null;
-  const formato = `${nombre} ${selFormato ? limpiarEspacios($(selFormato).first().text()) : ""}`;
+  const deFicha = selFormato ? limpiarEspacios($(selFormato).first().text()) : "";
+  const formato = `${nombre} ${deFicha || (formatoDeUrl?.(url) ?? "")}`;
   return {
     url, precio, precio_regular: null, moneda: "EUR", disponible: null, formato_ml: formatoMl(formato), unidades: unidades(formato),
     ean: null, sku: null, precio_max: null,
