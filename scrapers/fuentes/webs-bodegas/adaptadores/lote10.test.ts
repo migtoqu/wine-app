@@ -6,7 +6,7 @@ import castell, { vinoCastellRemei } from "./castelldelremei.com.ts";
 import { vinoBertha } from "./cavabertha.com.ts";
 import { vinoFerretGuasch } from "./ferretguasch.com.ts";
 import { adaptadorPara } from "./index.ts";
-import { vinoMenade } from "./menade.es.ts";
+import menade, { vinoMenade } from "./menade.es.ts";
 import { vinoMicrobio } from "./microbiowines.com.ts";
 import { vinoRamonCanals } from "./ramoncanals.com.ts";
 import { vinoReinaCastilla } from "./reinadecastilla.es.ts";
@@ -49,13 +49,15 @@ describe("lote 10", () => {
     const t = "https://x/tienda/vinos-torremilanos/";
     expect(vinoTorremilanos(`${t}el-porron-de-lara-blanco/`, "Porrón de Lara Blanco")).toMatchObject({ tipo: "blanco", denominacion: "Vino de la Tierra de Castilla y León" });
     expect(vinoTorremilanos(`${t}torremilanos-crianza/`, "Torremilanos")).toMatchObject({ nombre: "Torremilanos Crianza", denominacion: "D.O. Ribera del Duero" });
-    expect(vinoMenade(`${P}la-mision-150-cl/`, "La Misión 1,50 L. 2024 Secala – Menade 1820")).toEqual({ nombre: "Menade La Misión", tipo: "blanco", formato: "Magnum" });
+    expect(vinoMenade(`${P}la-mision-150-cl/`, "La Misión 1,50 L. 2024 Secala – Menade 1820")).toEqual({ nombre: "Menade La Misión", tipo: "blanco" });
+    expect(menade.formatoDeUrl!(`${P}la-mision-150-cl/`)).toBe("Magnum");
     expect(vinoMenade(`${P}adorado-1967/`, "Adorado  (solera de 1900) Secala – Menade 1820").nombre).toBe("Menade Adorado");
     expect(vinoMenade(`${P}zorro-de-menade/`, "Zorro de Menade 2026").nombre).toBe("Zorro de Menade");
   });
   it("Reina de Castilla, Ramon Canals y Bertha", () => {
     expect(vinoReinaCastilla(`${P}bufon-verdejo-magnum/`, "Bufon Verdejo Magnum")).toEqual({ nombre: "Bufón Verdejo", tipo: "blanco", denominacion: "D.O. Rueda", formato: "Magnum" });
     expect(vinoRamonCanals(`${T}onna-malva-ecologic/`, "Onna Malva 2026 Ecòlogic i vegà", ["Onna", "Vi Blancs"]).nombre).toBe("Onna Malva");
+    expect(vinoRamonCanals(`${T}onna-negre/`, "ONNA NEGRE 2023 ECOLO\u0300GIC i veg\u00e0", ["Vi Negre"]).nombre).toBe("Onna Negre");
     expect(vinoRamonCanals(`${T}vi-sentiments-2011/`, "Vi Sentiments DOQ Priorat 2022", ["DO Montsant", "Vi Negre"])).toMatchObject({ nombre: "Vi Sentiments", tipo: "tinto", denominacion: "D.O.Ca. Priorat", sinOferta: true });
     expect(vinoBertha(`${T}umami/`, "Umami", ["Vi"])).toEqual({ nombre: "Bertha Umami", tipo: "blanco", denominacion: "D.O. Penedès", formato: "Caja de 6 botellas" });
     expect(vinoBertha(`${T}visita/`, "Visita", ["Enoturisme"]).nombre).toBe("");

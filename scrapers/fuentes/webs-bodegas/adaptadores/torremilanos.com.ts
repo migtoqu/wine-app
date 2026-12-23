@@ -7,7 +7,7 @@ export function vinoTorremilanos(url: string, nombre: string, _categorias: strin
   const cava = /-cava-/.test(url);
   const n = nombre.replace(/\s*\b20\d\d\b/g, "").replace(/^el (?=porr[óo]n)/i, "").trim();
   const p: ParcialProducto = {
-    nombre: /torremilanos-crianza/.test(url) ? "Torremilanos Crianza" : /cyclo/.test(url) ? "Torremilanos Cyclo" : /roble-viejo/.test(url) ? "Torremilanos Roble Viejo" : n,
+    nombre: /torremilanos-crianza/.test(url) ? "Torremilanos Crianza" : /cyclo/.test(url) ? "Torremilanos Cyclo" : /roble-viejo/.test(url) ? "Torremilanos Roble Viejo" : n.replace(/^p(?=orr[óo]n)/, "P"),
     tipo: cava ? "espumoso" : /blanco/.test(url) ? "blanco" : /rosado|ojo-de-gallo/.test(url) ? "rosado" : "tinto",
     denominacion: cava ? "D.O. Cava" : CASTILLA_Y_LEON.test(url) ? "Vino de la Tierra de Castilla y León" : "D.O. Ribera del Duero",
   };

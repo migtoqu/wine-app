@@ -4,9 +4,10 @@ import type { AdaptadorSitio, ParcialProducto } from "./tipos.ts";
 export function vinoRamonCanals(url: string, nombre: string, categorias: string[] = []): ParcialProducto {
   const c = categorias.join(" ");
   const cava = /cava (?:gran )?reserva|caves/i.test(c);
-  const n = nombre
+  const n = nombre.normalize("NFC")
     .replace(/’/g, "'").replace(/\bDOQ? (?:priorat|montsant)\b|ec[òo]l[òo]gic|(?:\bi )?veg[àa]|\b20\d\d\b/gi, " ")
-    .replace(/\s+i\s*$/i, "").replace(/\s+/g, " ").trim();
+    .replace(/\s+i\s*$/i, "").replace(/\s+/g, " ").trim()
+    .replace(/^(?:ONNA NEGRE|MARTA ULTRAVIOLET)/, (m) => m.toLowerCase().replace(/(?:^| )[a-z]/g, (l) => l.toUpperCase()));
   const testimo = /testimo-infinit-(blanc|negre)/.exec(url)?.[1];
   return {
     nombre: testimo ? `T'estimo Infinit ${testimo === "blanc" ? "Blanc" : "Negre"}` : n,
