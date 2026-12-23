@@ -79,9 +79,22 @@ import torello from "./torello.com.ts";
 import scaladei from "./cellersdescaladei.com.ts";
 import clospons from "./clospons.com.ts";
 import ottobestue from "./ottobestue.com.ts";
+import canrafols from "./canrafols.com.ts";
+import castellremei from "./castelldelremei.com.ts";
+import tomascusine from "./tomascusine.com.ts";
+import osca from "./bodegasosca.com.ts";
+import microbio from "./microbiowines.com.ts";
+import muga from "./bodegasmuga.com.ts";
+import ferretguasch from "./ferretguasch.com.ts";
+import torremilanos from "./torremilanos.com.ts";
+import menade from "./menade.es.ts";
+import reinacastilla from "./reinadecastilla.es.ts";
+import ramoncanals from "./ramoncanals.com.ts";
+import bertha from "./cavabertha.com.ts";
 import type { AdaptadorSitio } from "./tipos.ts";
 
 export const ADAPTADORES: AdaptadorSitio[] = [
+  canrafols, castellremei, tomascusine, osca, microbio, muga, ferretguasch, torremilanos, menade, reinacastilla, ramoncanals, bertha,
   paresbalta, monteabellon, espelt, gomezcruzado, ortovins, torello, scaladei, clospons, ottobestue, portell, masblanch, javiersanz, mendoza, castelldencus, arzuaganavarro, emiliomoro, enate, bodegasrodero, vizcarra, josepariente, marquesdemurrieta, garciacarrion, ajv, alceno, anecoop, berarte, bocopa, principedeviana, pacolola, monjardin, marquesdecaceres, ramonbilbao, valdemar, luzon, paniza, bsi, volver, freixenet, ego, castano, farina, dominiodelavega, bodegasommos, egurenugarte, francoespanolas, alegrevalganon, arrocal, bodegacigales, bodegamartinezyebra, bodegasLozano, bodegasanmiguelsc, bodegasbastida, bodegascampillo, bodegashidalgolagitana, bodegasdiezgomez, bodegasfaustino, bodegasmanzanos, bodegasmazuela, bodegasgarciadeolano, cvne, dominiodecair, felixsolis, grandesvinos, grupoolarra, murviedro, dominiolubiano, luiscanas, milenico, obac, pagodecirsus, ribasdelcua, senoriodelibano, sierracantabria, sinforianobodegas, tomaspostigo, umesu, vinazorzalwines, virtuswine,
 ];
 
