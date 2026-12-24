@@ -92,6 +92,8 @@ export interface AdaptadorSitio {
   formatoDeUrl?: (url: string) => string | null;
   /** Marcadores de ficha técnica mínimos en una ficha (por defecto 2, como el genérico). */
   evidenciasMin?: number;
+  /** Ruta de la Store API en castellano, si la de la raíz da el catálogo en otro idioma («/es/wp-json/wc/store/v1/products»). */
+  apiTienda?: string;
   /** WooCommerce: lee también el HTML de la ficha (la Store API trae una descripción pobre). */
   fichaHtmlWoo?: boolean;
   /**

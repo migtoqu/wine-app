@@ -107,7 +107,6 @@ import penafiel from "./bodegaspenafiel.com.ts";
 import demuller from "./demuller.es.ts";
 import vivesambros from "./vivesambros.com.ts";
 import canalsmunne from "./canalsimunne.com.ts";
-import castelldor from "./castelldor.com.ts";
 import olivera from "./olivera.org.ts";
 import valsarte from "./valsarte.com.ts";
 import closdagon from "./closdagon.com.ts";
@@ -115,7 +114,7 @@ import valtravieso from "./valtravieso.com.ts";
 import type { AdaptadorSitio } from "./tipos.ts";
 
 export const ADAPTADORES: AdaptadorSitio[] = [
-  granbazan, carchelo, castelodemedina, penafiel, demuller, vivesambros, canalsmunne, castelldor, olivera, valsarte, closdagon, valtravieso,
+  granbazan, carchelo, castelodemedina, penafiel, demuller, vivesambros, canalsmunne, olivera, valsarte, closdagon, valtravieso,
   barbadillo, avgvstvs, martinezbujanda, vinosiberian, laus, perezbarquero, frontonio, valdelana, baigorri,
   canrafols, castellremei, tomascusine, osca, microbio, muga, ferretguasch, torremilanos, menade, reinacastilla, ramoncanals, bertha,
   paresbalta, monteabellon, espelt, gomezcruzado, ortovins, torello, scaladei, clospons, ottobestue, portell, masblanch, javiersanz, mendoza, castelldencus, arzuaganavarro, emiliomoro, enate, bodegasrodero, vizcarra, josepariente, marquesdemurrieta, garciacarrion, ajv, alceno, anecoop, berarte, bocopa, principedeviana, pacolola, monjardin, marquesdecaceres, ramonbilbao, valdemar, luzon, paniza, bsi, volver, freixenet, ego, castano, farina, dominiodelavega, bodegasommos, egurenugarte, francoespanolas, alegrevalganon, arrocal, bodegacigales, bodegamartinezyebra, bodegasLozano, bodegasanmiguelsc, bodegasbastida, bodegascampillo, bodegashidalgolagitana, bodegasdiezgomez, bodegasfaustino, bodegasmanzanos, bodegasmazuela, bodegasgarciadeolano, cvne, dominiodecair, felixsolis, grandesvinos, grupoolarra, murviedro, dominiolubiano, luiscanas, milenico, obac, pagodecirsus, ribasdelcua, senoriodelibano, sierracantabria, sinforianobodegas, tomaspostigo, umesu, vinazorzalwines, virtuswine,

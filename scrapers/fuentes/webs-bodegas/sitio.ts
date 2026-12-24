@@ -825,7 +825,7 @@ async function pedirJson<T>(ctx: ContextoDescubrimiento, url: string): Promise<{
 async function tiendaWoo(ctx: ContextoDescubrimiento, contenidos: Contenido[]): Promise<boolean> {
   const productos: ProductoWoo[] = [];
   for (let pagina = 1; pagina <= 10; pagina++) {
-    const r = await pedirJson<ProductoWoo[]>(ctx, new URL(`/wp-json/wc/store/v1/products?per_page=100&page=${pagina}`, ctx.origen).href);
+    const r = await pedirJson<ProductoWoo[]>(ctx, new URL(`${ctx.adaptador?.apiTienda ?? "/wp-json/wc/store/v1/products"}?per_page=100&page=${pagina}`, ctx.origen).href);
     if (!r || !Array.isArray(r.datos)) break;
     productos.push(...r.datos);
     const total = Number(r.res.cabeceras?.get("x-wp-totalpages") ?? 1);

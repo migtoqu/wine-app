@@ -5,8 +5,7 @@ export function vinoOlivera(url: string, nombre: string): ParcialProducto {
   const ruta = url.replace(/\/+$/, "").split("/").pop()!;
   const diario = /cada-dia/.test(ruta);
   const p: ParcialProducto = {
-    nombre: nombre.replace(/[’]/g, "'").replace(/\s*\b\d\s?L\b/i, "").replace(/ blanc\s*$/i, " blanco").replace(/ negre\s*$/i, " tinto")
-      .replace(/^vi de cada dia/i, "Vino de Cada Día").replace(/^vi dels 50 anys/i, "Vino de los 50 Años").trim(),
+    nombre: nombre.replace(/[’]/g, "'").replace(/\s*\b\d\s?L\b/i, "").replace(/^vino de /i, "L'Olivera Vino de ").trim(),
     tipo: /^lolivera-reserva/.test(ruta) ? "espumoso" : /rasim/.test(ruta) ? "dulce" : /^airos/.test(ruta) ? "rosado"
       : /negre|tinto|tossudes|naltres|trobades/.test(ruta) || ruta === "vinyes-de-barcelona" ? "tinto" : "blanco",
   };
@@ -15,7 +14,7 @@ export function vinoOlivera(url: string, nombre: string): ParcialProducto {
     p.formato = /3l/.test(ruta) ? "3 litros" : "5 litros";
   } else if (/barcelona|arraona/.test(ruta)) p.denominacion = "D.O. Catalunya";
   else if (!/^unic|can-calopa|trobades/.test(ruta)) p.denominacion = "D.O. Costers del Segre";
-  // «50 anys» y «V89» no son añadas.
+  // «50 años» y «V89» no son añadas.
   if (/50-an|v89/.test(ruta)) p.anio = null;
   return p;
 }
@@ -25,7 +24,9 @@ const adaptador: AdaptadorSitio = {
   version: 1,
   modo: "completa",
   notas: "Cobertura 2026-12-24. L'Olivera Reserva es espumoso y los vinos de Barcelona son D.O. Catalunya; fuera lotes, aceites y regalos.",
-  rutas: { patronFicha: /\/(?:ca|es)\/product[eo]\/[a-z0-9-]+\/?$/, excluir: /\/product[eo]\/(?:lot|oli-|aceite|lolivera-eco|llibre|libro|tote|esmorza|desayun|tasta|cata)/ },
+  rutas: { patronFicha: /\/es\/producte\/(?:vinyes-|vino-de-|unic|airos|negre-de|arraona|v89|tossudes|rasim|naltres|missenyora|lolivera-reserva|eixaders|blanc-de-|agaliu)[a-z0-9-]*\/?$/ },
+  // La tienda de la raíz está en catalán.
+  apiTienda: "/es/wp-json/wc/store/v1/products",
   evidenciasMin: 0,
   extraerVino: () => ({ nombre: "" }),
   extraerProducto: (p) => vinoOlivera(p.url, p.vino.nombre),
