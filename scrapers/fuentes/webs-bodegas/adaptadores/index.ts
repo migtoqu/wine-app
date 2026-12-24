@@ -111,9 +111,22 @@ import olivera from "./olivera.org.ts";
 import valsarte from "./valsarte.com.ts";
 import closdagon from "./closdagon.com.ts";
 import valtravieso from "./valtravieso.com.ts";
+import montrubi from "./montrubi.com.ts";
+import camposreales from "./bodegascamposreales.com.ts";
+import diezsiglos from "./diezsiglos.es.ts";
+import covitoro from "./covitoro.com.ts";
+import martinezlacuesta from "./martinezlacuesta.com.ts";
+import oriolrossell from "./oriolrossell.com.ts";
+import attis from "./attisbyv.es.ts";
+import masllunes from "./masllunes.es.ts";
+import mascomtal from "./mascomtal.com.ts";
+import verum from "./bodegasverum.com.ts";
+import perica from "./bodegasperica.com.ts";
+import torredelveguer from "./torredelveguer.com.ts";
 import type { AdaptadorSitio } from "./tipos.ts";
 
 export const ADAPTADORES: AdaptadorSitio[] = [
+  montrubi, camposreales, diezsiglos, covitoro, martinezlacuesta, oriolrossell, attis, masllunes, mascomtal, verum, perica, torredelveguer,
   granbazan, carchelo, castelodemedina, penafiel, demuller, vivesambros, canalsmunne, olivera, valsarte, closdagon, valtravieso,
   barbadillo, avgvstvs, martinezbujanda, vinosiberian, laus, perezbarquero, frontonio, valdelana, baigorri,
   canrafols, castellremei, tomascusine, osca, microbio, muga, ferretguasch, torremilanos, menade, reinacastilla, ramoncanals, bertha,
