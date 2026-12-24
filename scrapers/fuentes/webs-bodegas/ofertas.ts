@@ -37,7 +37,8 @@ export function formatoMl(texto: string): number | null {
   if (!m) return null;
   const n = Number(m[1]!.replace(",", "."));
   const unidad = m[2]!.toLowerCase();
-  const ml = unidad === "ml" ? n : unidad === "cl" ? n * 10 : n * 1000;
+  // «0.50cl» en algunas tiendas son 0,50 litros.
+  const ml = unidad === "ml" ? n : unidad === "cl" ? (n < 1 ? n * 1000 : n * 10) : n * 1000;
   return ml >= 100 && ml <= 18000 ? Math.round(ml) : null;
 }
 
