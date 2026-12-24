@@ -24,6 +24,7 @@ const adaptador: AdaptadorSitio = {
   notas: "Cobertura 2026-12-24. Los bag in box van con su vino y su formato; fuera packs y vino de cocina.",
   rutas: { patronFicha: /\/producto\/[a-z0-9-]+\/?$/, excluir: /\/producto\/pack-|cocinar/ },
   evidenciasMin: 0,
+  tiendaSinFiltro: true,
   extraerVino: () => ({ nombre: "" }),
   extraerProducto: (p) => vinoCovitoro(p.url, p.vino.nombre),
   minimoVinos: 18,

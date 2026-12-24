@@ -657,7 +657,7 @@ export class RastreadorSitio {
         const atribTexto = Object.entries(atributos).map(([k, x]) => `${k}: ${x}`).join("\n");
         const minimo = c.fichaAdaptador?.evidenciasMin ?? (ad?.extraerProducto ? ad.evidenciasMin ?? 1 : 1);
         if (v.evidencias >= Math.min(1, minimo) || categoriaVino) {
-          const oferta = sinOferta ? null : ofertaDeWoo(formato ? { ...p, name: `${p.name} ${formato}` } : p, v.ean);
+          const oferta = sinOferta ? null : ofertaDeWoo(formato ? { ...p, name: `${p.name} ${formato}`, attributes: [] } : p, v.ean);
           meter(conDo(v, c, p.permalink, conDoFicha(`${texto}\n${atribTexto}`, doFicha), imagenBotella(img?.src, img?.alt || null, p.permalink, esDelSitio), oferta ? [oferta] : []));
         }
         continue;
@@ -842,9 +842,11 @@ async function tiendaWoo(ctx: ContextoDescubrimiento, contenidos: Contenido[]): 
     const nombre = decodificarEntidades(p.name ?? "");
     const cats = (p.categories ?? []).map((c) => c.name).join(" ");
     const servicio = ES_SERVICIO.test(nombre) || /visita|experienc|enoturismo|cata/i.test(cats);
-    const clase: Clase = servicio ? "enoturismo" : "vino";
+    // El adaptador ya dice qué fichas son vinos: ni «Otros vinos» ni «Bag in box» los descartan.
+    const elegido = !!ctx.adaptador?.tiendaSinFiltro && esFichaAdaptador(ctx.adaptador, p.permalink);
+    const clase: Clase = servicio && !elegido ? "enoturismo" : "vino";
     // Reventa de otras bodegas («Otros vinos», «Oporto») o productos que no son vino: fuera.
-    if (clase === "vino" && (!esNombreDeVino(nombre) || CATEGORIA_NO_VINO.test(cats) && (!/vino|wine/i.test(cats) || /otras bodegas|vinos de otras|otros vinos|importaci|internacional|del mundo/i.test(cats)))) continue;
+    if (clase === "vino" && !elegido && (!esNombreDeVino(nombre) || CATEGORIA_NO_VINO.test(cats) && (!/vino|wine/i.test(cats) || /otras bodegas|vinos de otras|otros vinos|importaci|internacional|del mundo/i.test(cats)))) continue;
     contenidos.push({
       url: p.permalink, clase, origen: "woo", titulo: nombre, bloques: [], enlaces: [], producto: p,
       categorias: (p.categories ?? []).map((c) => decodificarEntidades(c.name)),

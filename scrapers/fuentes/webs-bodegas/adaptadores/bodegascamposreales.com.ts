@@ -21,6 +21,7 @@ const adaptador: AdaptadorSitio = {
   notas: "Cobertura 2026-12-24. Nombres con su marca, precio por caja de 6 (salía como de botella) y los Nature en Tierra de Castilla; fuera los surtidos.",
   rutas: { patronFicha: /\/vinos\/(?:canforrales|gladium|canfora)\/[a-z0-9-]+\/?$/ },
   evidenciasMin: 0,
+  tiendaSinFiltro: true,
   extraerVino: () => ({ nombre: "" }),
   extraerProducto: (p) => vinoCamposReales(p.url, p.vino.nombre),
   minimoVinos: 17,

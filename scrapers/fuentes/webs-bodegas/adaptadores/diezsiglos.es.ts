@@ -21,6 +21,7 @@ const adaptador: AdaptadorSitio = {
   notas: "Cobertura 2026-12-24. El Crianza y el Aniago son Ribera del Duero (salían como Rueda).",
   rutas: { patronFicha: /\/producto\/[a-z0-9-]+\/?$/ },
   evidenciasMin: 0,
+  tiendaSinFiltro: true,
   extraerVino: () => ({ nombre: "" }),
   extraerProducto: (p) => vinoDiezSiglos(p.url, p.vino.nombre),
   minimoVinos: 15,

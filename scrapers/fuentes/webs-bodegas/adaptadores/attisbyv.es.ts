@@ -11,6 +11,8 @@ export function vinoAttis(url: string, nombre: string): ParcialProducto {
     tipo: /pereiras|dulcenana/.test(ruta) ? "dulce" : /rosado/.test(ruta) ? "rosado"
       : /morredero|pico-tuerto|mencia|tinto|pedral|espadeiro|souson|brancellao|molinero/.test(ruta) ? "tinto" : "blanco",
     denominacion: bierzo ? "D.O. Bierzo" : sitta ? "Vino de España" : "D.O. Rías Baixas",
+    // El precio «desde» es el de la botella normal, no el de la mágnum.
+    formato: "75 cl",
   };
 }
 

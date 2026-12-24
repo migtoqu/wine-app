@@ -16,7 +16,7 @@ const P = "https://x.es/producto/";
 
 describe("lote 15", () => {
   it("Attis: cada gama con su D.O.", () => {
-    expect(vinoAttis(`${P}el-morredero/`, "El Morredero")).toEqual({ nombre: "Sangarida El Morredero", tipo: "tinto", denominacion: "D.O. Bierzo" });
+    expect(vinoAttis(`${P}el-morredero/`, "El Morredero")).toEqual({ nombre: "Sangarida El Morredero", tipo: "tinto", denominacion: "D.O. Bierzo", formato: "75 cl" });
     expect(vinoAttis(`${P}sitta-dulcenana-caja/`, "Sitta Dulce Nana")).toMatchObject({ tipo: "dulce", denominacion: "Vino de España" });
     expect(vinoAttis(`${P}attis-souson/`, "Attis Sousón")).toMatchObject({ tipo: "tinto", denominacion: "D.O. Rías Baixas" });
     expect(attis.rutas!.excluir!.test(`${P}estuche-premium-attis-3l/`)).toBe(true);

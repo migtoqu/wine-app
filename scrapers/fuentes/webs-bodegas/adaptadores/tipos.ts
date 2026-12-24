@@ -36,7 +36,7 @@ export interface ProductoAdaptador {
   vino: VinoWeb;
 }
 
-/** `formato`: el que la tienda no escribe en el nombre («Caja de 6 botellas»). `sinOferta`: precio de relleno. */
+/** `formato`: el del precio «desde», que manda sobre los tamaños de la tienda («Caja de 6 botellas»). `sinOferta`: precio de relleno. */
 export type ParcialProducto = ParcialVino & { formato?: string; sinOferta?: boolean };
 
 export interface AdaptadorSitio {
@@ -92,6 +92,8 @@ export interface AdaptadorSitio {
   formatoDeUrl?: (url: string) => string | null;
   /** Marcadores de ficha técnica mínimos en una ficha (por defecto 2, como el genérico). */
   evidenciasMin?: number;
+  /** WooCommerce: todas las fichas de `patronFicha` son vinos de la casa; no se filtran por nombre ni categoría. */
+  tiendaSinFiltro?: boolean;
   /** Ruta de la Store API en castellano, si la de la raíz da el catálogo en otro idioma («/es/wp-json/wc/store/v1/products»). */
   apiTienda?: string;
   /** WooCommerce: lee también el HTML de la ficha (la Store API trae una descripción pobre). */
