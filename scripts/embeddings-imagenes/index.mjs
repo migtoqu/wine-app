@@ -2,7 +2,8 @@
 // del escáner (public.imagenes_embeddings, función identificar_por_imagenes).
 //
 // Dos huellas por foto: «entera» (la botella tal cual) y «etiqueta» (sin el
-// fondo y solo la zona de la etiqueta, que es lo que encuadra el usuario).
+// fondo y solo la zona de la etiqueta, que es lo que encuadra el usuario: ver
+// etiqueta.mjs).
 //
 // Entran también las fotos con el enlace aún sin comprobar: si la descarga
 // funciona, vale. (Antes no, y las recién cargadas tardaban semanas en
@@ -19,11 +20,15 @@
 //   --parte: solo la parte K (de 1 a N) del catálogo, para repartir el trabajo.
 import { AutoProcessor, RawImage, SiglipVisionModel } from "@huggingface/transformers";
 import sharp from "sharp";
+import { crearDetector, zonaEtiqueta } from "./etiqueta.mjs";
 
 // Mismo modelo y revisión que el navegador (src/lib/identificar/imagen.ts).
 export const MODELO = "Xenova/siglip-base-patch16-224";
 export const REVISION = "4649052661e53c7000355844105f8a1792088239";
-const ETIQUETA = `${MODELO}@${REVISION.slice(0, 7)}:fp32`;
+const BASE = `${MODELO}@${REVISION.slice(0, 7)}:fp32`;
+// Cómo se hizo cada huella. Al cambiarlo, el script las vuelve a calcular (y
+// mientras tanto siguen valiendo las de antes).
+const VERSION = { entera: BASE, etiqueta: `${BASE}+botella` };
 
 const args = process.argv.slice(2);
 const opt = (k, d) => (args.includes(k) ? args[args.indexOf(k) + 1] : d);
@@ -32,7 +37,6 @@ const PRESUPUESTO_MS = (Number(opt("--presupuesto-min", 0)) || Infinity) * 60_00
 const DRY_RUN = args.includes("--dry-run");
 const [PARTE, PARTES] = opt("--parte", "1/1").split("/").map(Number);
 if (!(PARTE >= 1 && PARTE <= PARTES)) throw new Error("--parte K/N, con K de 1 a N");
-const VISTAS = ["entera", "etiqueta"];
 
 const URL_BASE = process.env.SUPABASE_URL;
 const CLAVE = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -70,11 +74,11 @@ for (const e of await leerTodo("imagenes_embeddings?select=imagen_id,vista,url,m
 }
 const alDia = (i, vista) => {
   const e = hechas.get(`${i.id} ${vista}`);
-  return e && e.url === i.url && e.modelo === ETIQUETA;
+  return e && e.url === i.url && e.modelo === VERSION[vista];
 };
 const pendientes = imagenes
   .filter((_, k) => k % PARTES === PARTE - 1)
-  .map((i) => ({ ...i, vistas: VISTAS.filter((v) => !alDia(i, v)) }))
+  .map((i) => ({ ...i, vistas: Object.keys(VERSION).filter((v) => !alDia(i, v)) }))
   .filter((i) => i.vistas.length > 0)
   .slice(0, LIMITE);
 console.log(
@@ -83,46 +87,35 @@ console.log(
 
 const processor = await AutoProcessor.from_pretrained(MODELO, { revision: REVISION });
 const model = await SiglipVisionModel.from_pretrained(MODELO, { revision: REVISION, dtype: "fp32" });
+const detectar = await crearDetector();
 
-async function descargar({ url, vistas }) {
+async function descargar({ url }) {
   const r = await fetch(url, {
     headers: { "user-agent": "Mozilla/5.0 (compatible; wine-app-embeddings)", accept: "image/*" },
     signal: AbortSignal.timeout(30_000),
   });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  const jpg = await sharp(Buffer.from(await r.arrayBuffer()), { failOn: "none" })
+  return sharp(Buffer.from(await r.arrayBuffer()), { failOn: "none" })
     .rotate()
     .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
     .flatten({ background: "#ffffff" })
     .jpeg({ quality: 92 })
     .toBuffer();
-  return Promise.all(
-    vistas.map(async (vista) => {
-      const img = vista === "etiqueta" ? await zonaEtiqueta(jpg) : jpg;
-      return { vista, img: await RawImage.fromBlob(new Blob([img], { type: "image/jpeg" })) };
-    }),
-  );
 }
 
-// Zona de la etiqueta. Se quita el fondo liso; en una botella sola (alta y
-// estrecha) es el 60 % de abajo, y en una foto con ambiente, el centro bajo.
-async function zonaEtiqueta(jpg) {
-  const { data, info } = await sharp(jpg)
-    .trim({ threshold: 20 })
-    .jpeg({ quality: 95 })
-    .toBuffer({ resolveWithObject: true })
-    .catch(() => sharp(jpg).jpeg({ quality: 95 }).toBuffer({ resolveWithObject: true }));
-  const { width: w, height: h } = info;
-  const zona =
-    h > w * 1.6
-      ? { left: 0, top: Math.round(h * 0.4), width: w, height: h - Math.round(h * 0.4) }
-      : h > w * 1.15
-        ? { left: Math.round(w * 0.1), top: Math.round(h * 0.35), width: Math.round(w * 0.8), height: Math.floor(h * 0.62) }
-        : null;
-  return zona ? sharp(data).extract(zona).jpeg({ quality: 95 }).toBuffer() : data;
+// Una segunda vez, con calma: los cortes de red son pasajeros.
+async function descargarConReintento(foto) {
+  try {
+    return await descargar(foto);
+  } catch (e) {
+    if (/^HTTP 4(?!29)/.test(e.message)) throw e;
+    await new Promise((r) => setTimeout(r, 3000));
+    return descargar(foto);
+  }
 }
 
-async function embedding(img) {
+async function embedding(jpg) {
+  const img = await RawImage.fromBlob(new Blob([jpg], { type: "image/jpeg" }));
   const out = await model(await processor(img));
   const v = Array.from(out.pooler_output.data);
   const n = Math.sqrt(v.reduce((s, x) => s + x * x, 0)) || 1;
@@ -131,11 +124,18 @@ async function embedding(img) {
 
 let ok = 0;
 let fallos = 0;
+// Por qué falla cada foto y dónde, para el resumen final.
+const motivos = new Map();
+const anotarFallo = (fase, url, e) => {
+  fallos++;
+  const m = `${fase} · ${URL.parse(url)?.host ?? url} · ${e.cause?.code ?? e.message}`;
+  motivos.set(m, (motivos.get(m) ?? 0) + 1);
+};
 let lote = [];
 // Descargas por delante (8 a la vez); el modelo, de una en una.
 const enCurso = new Map();
 const pedir = (k) => {
-  if (k < pendientes.length && !enCurso.has(k)) enCurso.set(k, descargar(pendientes[k]).catch((e) => e));
+  if (k < pendientes.length && !enCurso.has(k)) enCurso.set(k, descargarConReintento(pendientes[k]).catch((e) => e));
 };
 for (let k = 0; k < Math.min(8, pendientes.length); k++) pedir(k);
 for (let k = 0; k < pendientes.length; k++) {
@@ -143,22 +143,22 @@ for (let k = 0; k < pendientes.length; k++) {
     console.log("Presupuesto de tiempo agotado: el resto, en la próxima ejecución.");
     break;
   }
-  const vistas = await enCurso.get(k);
+  const jpg = await enCurso.get(k);
   enCurso.delete(k);
   pedir(k + 8);
   const f = pendientes[k];
-  if (vistas instanceof Error) {
-    fallos++;
+  if (jpg instanceof Error) {
+    anotarFallo("descarga", f.url, jpg);
     continue;
   }
   try {
-    for (const { vista, img } of vistas) {
-      const v = await embedding(img);
-      lote.push({ imagen_id: f.id, vista, url: f.url, modelo: ETIQUETA, embedding: `[${v.join(",")}]` });
+    for (const vista of f.vistas) {
+      const v = await embedding(vista === "etiqueta" ? await zonaEtiqueta(jpg, detectar) : jpg);
+      lote.push({ imagen_id: f.id, vista, url: f.url, modelo: VERSION[vista], embedding: `[${v.join(",")}]` });
     }
     ok++;
-  } catch {
-    fallos++;
+  } catch (e) {
+    anotarFallo("cálculo", f.url, e);
   }
   if (lote.length >= 100) {
     await subir(lote);
@@ -168,3 +168,4 @@ for (let k = 0; k < pendientes.length; k++) {
 }
 await subir(lote);
 console.log(`Hecho: ${ok} fotos${DRY_RUN ? " (dry-run, sin subir)" : ""} · ${fallos} fotos que no se pudieron leer · ${Math.round((Date.now() - t0) / 1000)} s`);
+for (const [m, n] of [...motivos].sort((a, b) => b[1] - a[1]).slice(0, 40)) console.log(`  ${n} × ${m}`);
