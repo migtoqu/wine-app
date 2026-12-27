@@ -103,6 +103,17 @@ async function descargar({ url }) {
     .toBuffer();
 }
 
+// Una segunda vez, con calma: los cortes de red son pasajeros.
+async function descargarConReintento(foto) {
+  try {
+    return await descargar(foto);
+  } catch (e) {
+    if (/^HTTP 4(?!29)/.test(e.message)) throw e;
+    await new Promise((r) => setTimeout(r, 3000));
+    return descargar(foto);
+  }
+}
+
 async function embedding(jpg) {
   const img = await RawImage.fromBlob(new Blob([jpg], { type: "image/jpeg" }));
   const out = await model(await processor(img));
@@ -113,11 +124,18 @@ async function embedding(jpg) {
 
 let ok = 0;
 let fallos = 0;
+// Por qué falla cada foto y dónde, para el resumen final.
+const motivos = new Map();
+const anotarFallo = (fase, url, e) => {
+  fallos++;
+  const m = `${fase} · ${URL.parse(url)?.host ?? url} · ${e.cause?.code ?? e.message}`;
+  motivos.set(m, (motivos.get(m) ?? 0) + 1);
+};
 let lote = [];
 // Descargas por delante (8 a la vez); el modelo, de una en una.
 const enCurso = new Map();
 const pedir = (k) => {
-  if (k < pendientes.length && !enCurso.has(k)) enCurso.set(k, descargar(pendientes[k]).catch((e) => e));
+  if (k < pendientes.length && !enCurso.has(k)) enCurso.set(k, descargarConReintento(pendientes[k]).catch((e) => e));
 };
 for (let k = 0; k < Math.min(8, pendientes.length); k++) pedir(k);
 for (let k = 0; k < pendientes.length; k++) {
@@ -130,7 +148,7 @@ for (let k = 0; k < pendientes.length; k++) {
   pedir(k + 8);
   const f = pendientes[k];
   if (jpg instanceof Error) {
-    fallos++;
+    anotarFallo("descarga", f.url, jpg);
     continue;
   }
   try {
@@ -139,8 +157,8 @@ for (let k = 0; k < pendientes.length; k++) {
       lote.push({ imagen_id: f.id, vista, url: f.url, modelo: VERSION[vista], embedding: `[${v.join(",")}]` });
     }
     ok++;
-  } catch {
-    fallos++;
+  } catch (e) {
+    anotarFallo("cálculo", f.url, e);
   }
   if (lote.length >= 100) {
     await subir(lote);
@@ -150,3 +168,4 @@ for (let k = 0; k < pendientes.length; k++) {
 }
 await subir(lote);
 console.log(`Hecho: ${ok} fotos${DRY_RUN ? " (dry-run, sin subir)" : ""} · ${fallos} fotos que no se pudieron leer · ${Math.round((Date.now() - t0) / 1000)} s`);
+for (const [m, n] of [...motivos].sort((a, b) => b[1] - a[1]).slice(0, 40)) console.log(`  ${n} × ${m}`);
