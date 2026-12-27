@@ -16,6 +16,20 @@ export function limpiarTextoOcr(texto: string): string {
   return lineas.join("\n").slice(0, TEXTO_MAX).trim();
 }
 
+// Varias lecturas de la misma etiqueta → un texto sin repetir líneas, con las
+// de la primera lectura (la foto entera) delante.
+export function juntarLecturas(lecturas: string[]): string {
+  const vistas = new Set<string>();
+  const lineas: string[] = [];
+  for (const linea of lecturas.join("\n").split("\n")) {
+    const clave = linea.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+    if (!clave || vistas.has(clave)) continue;
+    vistas.add(clave);
+    lineas.push(linea);
+  }
+  return lineas.join("\n").slice(0, TEXTO_MAX).trim();
+}
+
 // Año de cosecha impreso en la etiqueta: el más reciente entre 1900 y el año
 // en curso (en la letra pequeña aparecen a veces años de fundación más viejos).
 export function detectarAnada(texto: string, anioActual = new Date().getFullYear()): number | null {

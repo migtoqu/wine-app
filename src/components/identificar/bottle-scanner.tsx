@@ -10,22 +10,28 @@ import type { Dictionary } from "@/i18n/dictionaries/es";
 import { localePath, type Locale } from "@/i18n/config";
 import { identificarEtiqueta, type Coincidencia, type IdentificarResultado } from "@/lib/identificar/actions";
 import { limpiarTextoOcr, textoBuscable } from "@/lib/identificar/etiqueta";
-import type { BuscadorImagen } from "@/lib/identificar/imagen";
-import type { Lector } from "@/lib/identificar/lector";
+import type { Motor } from "@/lib/identificar/motor";
 import { cn } from "@/lib/cn";
 
 // Escáner de botellas. La cámara se abre dentro de la app (getUserMedia, la
-// trasera) con un recuadro donde encajar la etiqueta; al disparar se recorta
-// la imagen a ese recuadro y aquí mismo se lee el texto (PaddleOCR, ver
-// lector.ts) y se calcula su «huella» de imagen (SigLIP, ver imagen.ts). El
-// servidor busca por las dos vías y junta los candidatos. Solo el texto va al
-// servidor, que lo cruza con el catálogo. El texto leído no se enseña: el
+// trasera) con un recuadro donde encajar la etiqueta; al disparar se toman
+// varias fotos seguidas, recortadas a ese recuadro, y aquí mismo trabajan dos
+// algoritmos a la vez, cada uno en su hilo (motor.ts): uno lee el texto en
+// varias pasadas (PaddleOCR, lector.ts) y otro calcula la «huella» de imagen
+// (SigLIP, imagen.ts). El servidor busca por las dos vías y suma lo que dice
+// cada una. Las fotos no salen del móvil, y el texto leído no se enseña: el
 // usuario solo ve las botellas candidatas.
 //
 // Respaldo: subir una foto de la galería y, si no hay permiso o no hay cámara,
 // la cámara nativa del móvil (<input capture>).
 
-const MAX_SIDE = 1600;
+// Lado mayor de la foto con la que trabajan los algoritmos: con detalle de
+// sobra para ampliar la letra pequeña y sin agotar la memoria del móvil.
+const MAX_SIDE = 2600;
+// Fotos por disparo y tiempo entre ellas: con el pulso, los brillos del dorado
+// cambian de sitio y lo que no se lee en una se lee en otra.
+const RAFAGA = 3;
+const ENTRE_FOTOS = 220;
 // Margen alrededor del recuadro al recortar, para no cortar letras del borde.
 const MARGEN = 0.06;
 const STORAGE_KEY = "identificar:ultimo";
@@ -57,27 +63,24 @@ function plantilla(texto: string, valores: Record<string, string | number>) {
   return texto.replace(/\{(\w+)\}/g, (_, k: string) => String(valores[k] ?? ""));
 }
 
-// Fuente (vídeo o foto) → canvas para el OCR (en color, que PaddleOCR lee
-// mejor que en grises; escala razonable: se amplía un poco si el recorte es
-// pequeño) y miniatura.
-function prepararRecorte(
-  fuente: CanvasImageSource,
-  r: { x: number; y: number; w: number; h: number },
-): { ocr: HTMLCanvasElement; foto: string } {
-  const escala = Math.min(2, MAX_SIDE / Math.max(r.w, r.h));
-  const ocr = document.createElement("canvas");
-  ocr.width = Math.round(r.w * escala);
-  ocr.height = Math.round(r.h * escala);
-  const ctx = ocr.getContext("2d")!;
-  ctx.drawImage(fuente, r.x, r.y, r.w, r.h, 0, 0, ocr.width, ocr.height);
+type Zona = { x: number; y: number; w: number; h: number };
 
-  const mini = document.createElement("canvas");
-  const em = Math.min(1, 640 / Math.max(r.w, r.h));
-  mini.width = Math.round(r.w * em);
-  mini.height = Math.round(r.h * em);
-  mini.getContext("2d")!.drawImage(fuente, r.x, r.y, r.w, r.h, 0, 0, mini.width, mini.height);
-  return { ocr, foto: mini.toDataURL("image/jpeg", 0.8) };
+// Fuente (vídeo o foto) → la zona pedida, en color y con el lado mayor como
+// mucho de `lado` (no se amplía: eso lo hace cada algoritmo).
+function dibujar(fuente: CanvasImageSource, r: Zona, lado: number): HTMLCanvasElement {
+  const escala = Math.min(1, lado / Math.max(r.w, r.h));
+  const c = document.createElement("canvas");
+  c.width = Math.round(r.w * escala);
+  c.height = Math.round(r.h * escala);
+  const ctx = c.getContext("2d")!;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(fuente, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
+  return c;
 }
+
+const miniatura = (fuente: CanvasImageSource, r: Zona) => dibujar(fuente, r, 640).toDataURL("image/jpeg", 0.8);
+const recorte = (fuente: CanvasImageSource, r: Zona) => createImageBitmap(dibujar(fuente, r, MAX_SIDE));
+const esperar = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 
 // Qué parte del vídeo (en píxeles del sensor) queda dentro del recuadro. El
 // vídeo se ve con object-fit: cover, así que hay que deshacer el escalado y el
@@ -99,7 +102,7 @@ function rectanguloDelMarco(video: HTMLVideoElement, marco: HTMLElement) {
   return { x, y, w, h };
 }
 
-type Modelos = { lector: Lector | null; imagen: BuscadorImagen | null };
+type Modelos = { lector: Motor<"texto"> | null; imagen: Motor<"imagen"> | null };
 // Parte del progreso de carga que corresponde al lector de texto (por tamaño).
 const PESO_LECTOR = 0.2;
 
@@ -156,7 +159,10 @@ export function BottleScanner({ lang, labels }: { lang: Locale; labels: BottleSc
       const m = modelosRef.current;
       modelosRef.current = null;
       void m
-        ?.then(({ lector, imagen }) => Promise.all([lector?.cerrar(), imagen?.cerrar()]))
+        ?.then(({ lector, imagen }) => {
+          lector?.cerrar();
+          imagen?.cerrar();
+        })
         .catch(() => {});
     };
   }, [pararCamara]);
@@ -173,8 +179,8 @@ export function BottleScanner({ lang, labels }: { lang: Locale; labels: BottleSc
         setEscena((e) => (e.modo === "procesando" && e.paso === "modelo" ? { ...e, pct: pct(total) } : e));
       };
       modelosRef.current = Promise.allSettled([
-        import("@/lib/identificar/lector").then(({ crearLector }) => crearLector(avisar(0))),
-        import("@/lib/identificar/imagen").then(({ crearBuscadorImagen }) => crearBuscadorImagen(avisar(1))),
+        import("@/lib/identificar/motor").then(({ crearMotor }) => crearMotor("texto", avisar(0))),
+        import("@/lib/identificar/motor").then(({ crearMotor }) => crearMotor("imagen", avisar(1))),
       ]).then(([l, i]) => {
         if (l.status === "rejected") console.error("lector", l.reason);
         if (i.status === "rejected") console.error("imagen", i.reason);
@@ -206,7 +212,7 @@ export function BottleScanner({ lang, labels }: { lang: Locale; labels: BottleSc
       pararCamara();
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: false,
-        video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 3840 }, height: { ideal: 2160 } },
       });
       streamRef.current = stream;
       const track = stream.getVideoTracks()[0];
@@ -272,7 +278,8 @@ export function BottleScanner({ lang, labels }: { lang: Locale; labels: BottleSc
     };
   }, [abierta, cerrar]);
 
-  async function procesar(ocr: HTMLCanvasElement, foto: string) {
+  // `tomar` da las fotos de la botella (varias si vienen de la cámara).
+  async function procesar(foto: string, tomar: (vigente: () => boolean) => Promise<ImageBitmap[]>) {
     const intento = ++intentoRef.current;
     const vigente = () => intento === intentoRef.current;
     const fallo = (clave: ErrorClave) => {
@@ -280,6 +287,21 @@ export function BottleScanner({ lang, labels }: { lang: Locale; labels: BottleSc
     };
 
     setEscena({ modo: "procesando", foto, paso: "modelo", pct: 0 });
+    const fotos = await tomar(vigente).catch(() => []);
+    if (!fotos.length) return fallo("image");
+    try {
+      await reconocer(fotos, foto, vigente, fallo);
+    } finally {
+      fotos.forEach((f) => f.close());
+    }
+  }
+
+  async function reconocer(
+    fotos: ImageBitmap[],
+    foto: string,
+    vigente: () => boolean,
+    fallo: (clave: ErrorClave) => void,
+  ) {
     let modelos: Modelos;
     try {
       modelos = await obtenerModelos();
@@ -288,20 +310,25 @@ export function BottleScanner({ lang, labels }: { lang: Locale; labels: BottleSc
     }
     if (!vigente()) return;
 
-    // Las dos lecturas; si una falla, se busca con la otra.
+    // Los dos algoritmos a la vez; si uno falla, se busca con el otro.
     setEscena({ modo: "procesando", foto, paso: "leyendo", pct: 0 });
-    const leido = await (modelos.lector?.leer(ocr) ?? Promise.resolve(""))
-      .then(limpiarTextoOcr)
-      .catch(() => "");
+    const [leido, huellas] = await Promise.all([
+      (modelos.lector?.procesar(fotos) ?? Promise.resolve("")).then(limpiarTextoOcr).catch((e) => {
+        console.error("lector", e);
+        return "";
+      }),
+      (modelos.imagen?.procesar(fotos) ?? Promise.resolve([])).catch((e): number[][] => {
+        console.error("imagen", e);
+        return [];
+      }),
+    ]);
     if (!vigente()) return;
-    const huella = await (modelos.imagen?.embedding(ocr) ?? Promise.resolve(null)).catch(() => null);
-    if (!vigente()) return;
-    if (!textoBuscable(leido) && !huella) return fallo(modelos.lector ? "empty" : "ocr");
+    if (!textoBuscable(leido) && !huellas.length) return fallo(modelos.lector ? "empty" : "ocr");
 
     setEscena({ modo: "procesando", foto, paso: "buscando", pct: 100 });
     let r: IdentificarResultado;
     try {
-      r = await identificarEtiqueta(leido, huella ?? undefined);
+      r = await identificarEtiqueta(leido, huellas);
     } catch {
       return fallo("generic");
     }
@@ -320,9 +347,18 @@ export function BottleScanner({ lang, labels }: { lang: Locale; labels: BottleSc
     if (escena.modo !== "vivo" || escena.camara !== "lista" || !video || !marco || !video.videoWidth) return;
     navigator.vibrate?.(12);
     setFlash((n) => n + 1);
-    const recorte = prepararRecorte(video, rectanguloDelMarco(video, marco));
-    pararCamara();
-    void procesar(recorte.ocr, recorte.foto);
+    const zona = rectanguloDelMarco(video, marco);
+    void procesar(miniatura(video, zona), async (vigente) => {
+      const fotos = [await recorte(video, zona)];
+      while (fotos.length < RAFAGA) {
+        await esperar(ENTRE_FOTOS);
+        // Cerrada o repetida: la cámara ya no es de este intento.
+        if (!vigente()) return fotos;
+        fotos.push(await recorte(video, zona));
+      }
+      pararCamara();
+      return fotos;
+    });
   }
 
   async function onArchivo(e: React.ChangeEvent<HTMLInputElement>) {
@@ -330,18 +366,21 @@ export function BottleScanner({ lang, labels }: { lang: Locale; labels: BottleSc
     e.currentTarget.value = "";
     if (!file) return;
     pararCamara();
-    let recorte: ReturnType<typeof prepararRecorte>;
+    let bitmap: ImageBitmap;
     try {
-      const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-      recorte = prepararRecorte(bitmap, { x: 0, y: 0, w: bitmap.width, h: bitmap.height });
-      bitmap.close();
+      bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
     } catch {
       intentoRef.current++;
       setEscena({ modo: "cerrada" });
       setPagina({ tipo: "inicio", aviso: null });
       return;
     }
-    void procesar(recorte.ocr, recorte.foto);
+    const zona = { x: 0, y: 0, w: bitmap.width, h: bitmap.height };
+    await procesar(miniatura(bitmap, zona), async () => {
+      const foto = await recorte(bitmap, zona);
+      bitmap.close();
+      return [foto];
+    });
   }
 
   async function alternarLinterna() {

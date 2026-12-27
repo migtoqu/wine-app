@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectarAnada, limpiarTextoOcr, TEXTO_MAX, textoBuscable } from "./etiqueta";
+import { detectarAnada, juntarLecturas, limpiarTextoOcr, TEXTO_MAX, textoBuscable } from "./etiqueta";
 
 describe("limpiarTextoOcr", () => {
   it("quita líneas de basura y normaliza espacios", () => {
@@ -35,5 +35,16 @@ describe("textoBuscable", () => {
   it("exige al menos tres letras o cifras", () => {
     expect(textoBuscable(" a-b ")).toBe(false);
     expect(textoBuscable("Muga")).toBe(true);
+  });
+});
+
+describe("juntarLecturas", () => {
+  it("junta lo que ve cada lectura sin repetir líneas", () => {
+    expect(juntarLecturas(["CAM OS\nBLANCOS\nDOMINIO", "Caminos\nBlancos", "", "Lubiano\nDOMINIO."])).toBe(
+      "CAM OS\nBLANCOS\nDOMINIO\nCaminos\nLubiano",
+    );
+  });
+  it("recorta al máximo admitido", () => {
+    expect(juntarLecturas([Array.from({ length: 900 }, (_, i) => `linea${i}`).join("\n")]).length).toBeLessThanOrEqual(TEXTO_MAX);
   });
 });

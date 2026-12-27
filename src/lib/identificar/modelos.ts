@@ -11,7 +11,7 @@ let ortListo: Promise<typeof import("onnxruntime-web")> | null = null;
 // wasmPaths puesto lo pide a jsDelivr.
 export function prepararOrt() {
   ortListo ??= import("onnxruntime-web").then((ort) => {
-    ort.env.wasm.wasmPaths = `${window.location.origin}/vendor/onnxruntime-web-${ort.env.versions.web}/`;
+    ort.env.wasm.wasmPaths = `${self.location.origin}/vendor/onnxruntime-web-${ort.env.versions.web}/`;
     ort.env.wasm.numThreads = 1;
     return ort;
   });
@@ -28,7 +28,7 @@ export async function descargar(
   onProgreso: (p: number) => void,
   { cachear = false } = {},
 ): Promise<ArrayBuffer[]> {
-  const cache = cachear && "caches" in window ? await caches.open(CACHE).catch(() => null) : null;
+  const cache = cachear && "caches" in self ? await caches.open(CACHE).catch(() => null) : null;
   const total = new Array<number>(urls.length).fill(0);
   const hecho = new Array<number>(urls.length).fill(0);
   const avisar = () => {
