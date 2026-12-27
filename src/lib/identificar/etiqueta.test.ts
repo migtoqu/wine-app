@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectarAnada, juntarLecturas, limpiarTextoOcr, TEXTO_MAX, textoBuscable } from "./etiqueta";
+import { conEquivalencias, detectarAnada, juntarLecturas, limpiarTextoOcr, TEXTO_MAX, textoBuscable } from "./etiqueta";
 
 describe("limpiarTextoOcr", () => {
   it("quita líneas de basura y normaliza espacios", () => {
@@ -49,5 +49,20 @@ describe("juntarLecturas", () => {
   });
   it("recorta al máximo admitido", () => {
     expect(juntarLecturas([Array.from({ length: 900 }, (_, i) => `linea${i}`).join("\n")]).length).toBeLessThanOrEqual(TEXTO_MAX);
+  });
+});
+
+describe("conEquivalencias", () => {
+  it("añade la mención en español cuando la etiqueta la lleva en inglés", () => {
+    expect(conEquivalencias("LIMITED EDITION 0.779\nubiano")).toBe("EDICIÓN LIMITADA\nLIMITED EDITION 0.779\nubiano");
+    expect(conEquivalencias("LIMITE EDITIN\nubiano")).toContain("EDICIÓN LIMITADA");
+  });
+  it("y al revés", () => {
+    expect(conEquivalencias("Edición Limitada")).toContain("LIMITED EDITION");
+  });
+  it("no toca un texto sin esas menciones o que ya lleva las dos", () => {
+    expect(conEquivalencias("Muga\nReserva")).toBe("Muga\nReserva");
+    const ambas = "Edición Limitada\nLimited Edition";
+    expect(conEquivalencias(ambas)).toBe(ambas);
   });
 });

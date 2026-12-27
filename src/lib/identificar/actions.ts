@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/lib/auth/server";
 import type { TipoVino } from "@/lib/catalog/types";
 import { createClient } from "@/lib/supabase/server";
 import { combinarCandidatos, type Via } from "./combinar";
-import { detectarAnada, limpiarTextoOcr, TEXTO_MAX, textoBuscable } from "./etiqueta";
+import { conEquivalencias, detectarAnada, limpiarTextoOcr, TEXTO_MAX, textoBuscable } from "./etiqueta";
 
 // Busca en el catálogo los vinos que encajan con una etiqueta por dos vías a
 // la vez: el texto leído (identificar_etiqueta_v4) y el parecido de la foto
@@ -107,10 +107,21 @@ type Fila = {
   puntuacion: number;
 };
 
+// La base de datos gratuita va a ratos muy lenta y cancela la consulta (57014)
+// aunque lo normal sea menos de un segundo. Se intenta una vez más: vale más
+// esperar que quedarse sin una de las dos vías.
+const CANCELADA = "57014";
+async function conReintento<R extends { error: { code: string } | null }>(consulta: () => PromiseLike<R>): Promise<R> {
+  const r = await consulta();
+  return r.error?.code === CANCELADA ? consulta() : r;
+}
+
 // Todos los vinos compiten por lo que la etiqueta dice de ellos: ver
 // identificar_etiqueta_v4 y docs/research/escaner-algoritmos.md.
 async function buscar(supabase: Awaited<ReturnType<typeof createClient>>, texto: string): Promise<Fila[] | null> {
-  const r = await supabase.rpc("identificar_etiqueta_v4", { texto, limite: CANDIDATOS });
+  const r = await conReintento(() =>
+    supabase.rpc("identificar_etiqueta_v4", { texto: conEquivalencias(texto), limite: CANDIDATOS }),
+  );
   if (!r.error) return r.data ?? [];
   console.error("identificar_etiqueta_v4", r.error.message);
   return null;
@@ -122,7 +133,9 @@ async function buscarPorImagen(
   supabase: Awaited<ReturnType<typeof createClient>>,
   huellas: number[][],
 ): Promise<Fila[] | null> {
-  const r = await supabase.rpc("identificar_por_imagenes", { embeddings: huellas, limite: CANDIDATOS });
+  const r = await conReintento(() =>
+    supabase.rpc("identificar_por_imagenes", { embeddings: huellas, limite: CANDIDATOS }),
+  );
   if (!r.error) return r.data ?? [];
   console.error("identificar_por_imagenes", r.error.message);
   return null;
