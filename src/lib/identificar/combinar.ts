@@ -1,14 +1,17 @@
-// Junta los candidatos de las dos vías del escáner (texto e imagen) en una
-// sola lista para las tarjetas. Regla, elegida en el banco de pruebas
-// (docs/research/escaner-algoritmos.md, «Texto + imagen»):
-//   1. Primero, los vinos que salen por las dos vías (en el orden del texto).
-//   2. Después, las dos listas intercaladas (1.º de una, 1.º de otra, 2.º…),
-//      empezando por el texto si su mejor resultado es claro (puntuación ≥ 3)
-//      y por la imagen si no.
-// Con 300 fotos de móvil: el vino correcto sale primero el 57 % de las veces
-// y entre las 6 primeras tarjetas el 83 % (solo texto: 28 % y 46 %).
+// Junta los candidatos de los dos algoritmos del escáner (texto e imagen) en
+// una sola lista. Los dos dan un margen amplio (60 vinos) y aquí se suman sus
+// puntuaciones: gana el vino al que apuntan los dos, y si uno no ve nada
+// (etiqueta ilegible, vino sin foto en el catálogo) decide el otro.
+//
+//   total = puntuación del texto + PESO_IMAGEN × puntuación de la imagen
+//
+// La del texto es la evidencia leída (identificar_etiqueta_v4; un nombre
+// entero y poco común vale 15-25). La de la imagen es cuánto destaca el
+// parecido sobre el resto del catálogo (identificar_por_imagenes; de 0 a
+// 0,25). El peso sale del banco de pruebas
+// (docs/research/escaner-algoritmos.md, «Versión 4»).
 
-export const TEXTO_CLARO = 3;
+export const PESO_IMAGEN = 60;
 
 export type Candidato = { vino_id: string; puntuacion: number };
 export type Via = "texto" | "imagen" | "ambas";
@@ -18,22 +21,16 @@ export function combinarCandidatos<T extends Candidato>(
   imagen: T[],
   limite = 8,
 ): (T & { via: Via })[] {
-  const enImagen = new Set(imagen.map((c) => c.vino_id));
-  const out: (T & { via: Via })[] = [];
-  const vistos = new Set<string>();
-  const meter = (c: T, via: Via) => {
-    if (vistos.has(c.vino_id) || out.length >= limite) return;
-    vistos.add(c.vino_id);
-    out.push({ ...c, via });
-  };
-  for (const c of texto) if (enImagen.has(c.vino_id)) meter(c, "ambas");
-  const textoPrimero = (texto[0]?.puntuacion ?? 0) >= TEXTO_CLARO;
-  const [a, b] = textoPrimero ? [texto, imagen] : [imagen, texto];
-  const viaA: Via = textoPrimero ? "texto" : "imagen";
-  const viaB: Via = textoPrimero ? "imagen" : "texto";
-  for (let i = 0; i < Math.max(a.length, b.length); i++) {
-    if (a[i]) meter(a[i], viaA);
-    if (b[i]) meter(b[i], viaB);
+  const porVino = new Map<string, T & { via: Via }>();
+  for (const c of texto) porVino.set(c.vino_id, { ...c, via: "texto" });
+  for (const c of imagen) {
+    const puntos = PESO_IMAGEN * c.puntuacion;
+    const ya = porVino.get(c.vino_id);
+    porVino.set(
+      c.vino_id,
+      ya ? { ...ya, puntuacion: ya.puntuacion + puntos, via: "ambas" } : { ...c, puntuacion: puntos, via: "imagen" },
+    );
   }
-  return out;
+  // sort es estable: a igualdad, el orden de cada lista (texto primero).
+  return [...porVino.values()].sort((a, b) => b.puntuacion - a.puntuacion).slice(0, limite);
 }

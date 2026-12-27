@@ -4,6 +4,54 @@ Banco de pruebas: `scripts/escaner-benchmark/` (cómo repetirlo, al final).
 Fecha: diciembre de 2026. Catálogo: 14.852 vinos, 4.647 fotos de botella descargadas
 (de 4.942 con enlace ok), que cubren 4.150 vinos (28 % del catálogo).
 
+## Versión 4 (27 de diciembre de 2026)
+
+**Por qué.** En la bodega Dominio Lubiano, el escáner no reconoció «Caminos
+Blancos», que está en el catálogo con su foto. Había tres fallos, y solo uno
+era de lectura:
+
+1. **La búsqueda por texto se equivocaba con la etiqueta bien leída.** Con
+   «CAMINOS BLANCOS / RIBERA DEL DUERO», la v3 daba por reconocida la bodega
+   «Protos B. Ribera Duero de Peñafiel» y devolvía ocho Protos.
+2. **La foto no estaba en el índice de imágenes.** Solo entraban las de enlace
+   ya comprobado, y el comprobador va con retraso: faltaban 5.685 de 14.421
+   fotos (39 %).
+3. **Letras doradas con brillos**: una sola lectura de una sola foto se deja
+   palabras.
+
+**Qué hace ahora.**
+
+- Al disparar toma tres fotos en medio segundo (los brillos cambian de sitio).
+- Dos hilos a la vez: uno lee la etiqueta en varias pasadas (entera, con el
+  contraste realzado, las otras fotos y tres franjas ampliadas) y otro calcula
+  tres huellas de imagen (entera, centro y franja de la botella).
+- `identificar_etiqueta_v4`: sin etapas; todos los vinos compiten por la
+  evidencia leída. La D.O. no señala bodegas, pero confirma o descarta vinos.
+- `identificar_por_imagenes`: dos huellas por foto del catálogo (botella y zona
+  de la etiqueta), búsqueda exacta.
+- `combinarCandidatos`: suma las puntuaciones de las dos vías en vez de
+  intercalar las listas.
+
+**Medidas.** 204 fotos de móvil simuladas, texto contra el catálogo entero
+(20.999 vinos) e imagen contra 1.562 fotos (no las 14.421: las cifras de imagen
+son optimistas, y sirven para comparar variantes, no como acierto real).
+
+| | 1.º | En 3 | En 8 |
+|---|---|---|---|
+| Texto: v3, una lectura | 21,1 % | 32,4 % | 41,7 % |
+| Texto: v4, una lectura | 25,0 % | 42,6 % | 52,9 % |
+| **Texto: v4, todas las lecturas** | **27,9 %** | **45,1 %** | **54,4 %** |
+| Imagen: una huella (antes) | 55,4 % | 65,2 % | 67,6 % |
+| **Imagen: 3 encuadres × 2 huellas** | **70,1 %** | **76,5 %** | **79,4 %** |
+| Juntas, antes (vino con foto) | 56,9 % | 72,1 % | 74,0 % |
+| **Juntas, ahora (vino con foto)** | **66,7 %** | **76,5 %** | **78,9 %** |
+| Juntas, antes (vino sin foto) | 6,9 % | 23,0 % | 35,3 % |
+| **Juntas, ahora (vino sin foto)** | **24,0 %** | **40,7 %** | **53,4 %** |
+
+En el navegador de un Mac, las dos vías tardan 3,5 s en total con una foto. En
+un móvil, sin medir. No se muestra «estamos seguros»: con vinos sin foto, ni una
+puntuación alta con ventaja pasa del 50 % de acierto.
+
 ## Resumen
 
 Todo lo medido es **gratis y en local**: tesseract, modelos de visión abiertos

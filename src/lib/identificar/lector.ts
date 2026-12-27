@@ -7,14 +7,38 @@
 // Solo para el cliente: se importa con import() desde el escáner.
 
 import type { PaddleOcrService } from "ppu-paddle-ocr/web";
+import { juntarLecturas, limpiarTextoOcr } from "./etiqueta";
+import { type Lienzo, realzar, recortar } from "./lienzo";
 import { descargar, prepararOrt } from "./modelos";
 
 const MODELOS = "/vendor/paddleocr-v5-latin";
 
 export type Lector = {
-  leer(imagen: HTMLCanvasElement): Promise<string>;
+  leer(fotos: ImageBitmap[]): Promise<string>;
   cerrar(): Promise<void>;
 };
+
+const LADO = 1600;
+const ENTERA = { x: 0, y: 0, w: 1, h: 1 };
+// Franjas solapadas, ampliadas: para la letra pequeña o en relieve.
+const FRANJAS = [
+  { x: 0.05, y: 0, w: 0.9, h: 0.45 },
+  { x: 0.05, y: 0.28, w: 0.9, h: 0.45 },
+  { x: 0.05, y: 0.55, w: 0.9, h: 0.45 },
+];
+
+// Lecturas de una misma botella: cada una ve cosas que las otras no (en el
+// banco de pruebas, juntarlas acierta más que cualquiera sola). De la primera
+// foto, entera, con el contraste realzado y por franjas; de las demás
+// (tomadas unas décimas después, con los brillos en otro sitio), entera.
+function* pases(fotos: ImageBitmap[]): Generator<Lienzo> {
+  if (!fotos.length) return;
+  const entera = recortar(fotos[0], ENTERA, LADO);
+  yield entera;
+  yield realzar(entera);
+  for (const foto of fotos.slice(1)) yield recortar(foto, ENTERA, LADO);
+  for (const franja of FRANJAS) yield recortar(fotos[0], franja, LADO);
+}
 
 export async function crearLector(onProgreso: (p: number) => void): Promise<Lector> {
   // Antes de importar ppu-paddle-ocr (ver prepararOrt).
@@ -38,9 +62,20 @@ export async function crearLector(onProgreso: (p: number) => void): Promise<Lect
   onProgreso(1);
 
   return {
-    async leer(imagen) {
-      const r = await servicio.recognize(imagen);
-      return r.text ?? "";
+    async leer(fotos) {
+      const lecturas: string[] = [];
+      let error: unknown = null;
+      for (const lienzo of pases(fotos)) {
+        try {
+          const r = await servicio.recognize(lienzo as HTMLCanvasElement);
+          lecturas.push(limpiarTextoOcr(r.text ?? ""));
+        } catch (e) {
+          // Si falla una lectura, valen las demás.
+          error = e;
+        }
+      }
+      if (!lecturas.length && error) throw error;
+      return juntarLecturas(lecturas);
     },
     async cerrar() {
       await servicio.destroy();

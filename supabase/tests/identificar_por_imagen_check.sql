@@ -64,6 +64,18 @@ begin
   if exists (select 1 from public.identificar_por_imagen(_q, 8) where etapa <> 'imagen' or bodega_reconocida) then
     raise exception 'FALLO: etapa o bodega_reconocida inesperadas';
   end if;
+
+  -- Dos huellas por foto (20261227130000): si la consulta se parece a la de la
+  -- etiqueta del vino dos, gana aunque la botella entera no se parezca.
+  insert into public.imagenes_embeddings (imagen_id, vista, url, modelo, embedding)
+  values ('d0000000-0000-4000-8000-0000000000f3', 'etiqueta', 'https://x.test/2.jpg', 'check',
+          array(select case when g = 5 then 1 else 0 end::real from generate_series(1, 768) g)::extensions.halfvec(768));
+  _q := array(select case when g = 5 then 1 else 0 end::real from generate_series(1, 768) g);
+  select array_agg(vino_slug order by puntuacion desc) into _slugs
+  from public.identificar_por_imagenes(jsonb_build_array(to_jsonb(_q), to_jsonb(_q)), 8);
+  if _slugs[1] is distinct from 'img-check-dos' then
+    raise exception 'FALLO: con la huella de la etiqueta debía ganar img-check-dos y es %', _slugs[1];
+  end if;
 end $$;
 
 rollback;

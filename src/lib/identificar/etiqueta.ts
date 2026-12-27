@@ -11,8 +11,24 @@ export function limpiarTextoOcr(texto: string): string {
   const lineas = texto
     .replace(/\r/g, "")
     .split("\n")
-    .map((l) => l.replace(/[^\p{L}\p{N}%'.,&\-\s]+/gu, " ").replace(/\s+/g, " ").trim())
+    .map((l) => l.replace(/[^\p{L}\p{N}%'.,&\-\s]+/gu, " "))
+    // El lector pega a veces la cifra a la palabra: «6MESES» → «6 MESES».
+    .map((l) => l.replace(/(\d)(\p{L}{4,})/gu, "$1 $2").replace(/\s+/g, " ").trim())
     .filter((l) => (l.match(/[\p{L}\p{N}]/gu)?.length ?? 0) >= 2);
+  return lineas.join("\n").slice(0, TEXTO_MAX).trim();
+}
+
+// Varias lecturas de la misma etiqueta → un texto sin repetir líneas, con las
+// de la primera lectura (la foto entera) delante.
+export function juntarLecturas(lecturas: string[]): string {
+  const vistas = new Set<string>();
+  const lineas: string[] = [];
+  for (const linea of lecturas.join("\n").split("\n")) {
+    const clave = linea.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+    if (!clave || vistas.has(clave)) continue;
+    vistas.add(clave);
+    lineas.push(linea);
+  }
   return lineas.join("\n").slice(0, TEXTO_MAX).trim();
 }
 
