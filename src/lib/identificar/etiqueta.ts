@@ -11,7 +11,9 @@ export function limpiarTextoOcr(texto: string): string {
   const lineas = texto
     .replace(/\r/g, "")
     .split("\n")
-    .map((l) => l.replace(/[^\p{L}\p{N}%'.,&\-\s]+/gu, " ").replace(/\s+/g, " ").trim())
+    .map((l) => l.replace(/[^\p{L}\p{N}%'.,&\-\s]+/gu, " "))
+    // El lector pega a veces la cifra a la palabra: «6MESES» → «6 MESES».
+    .map((l) => l.replace(/(\d)(\p{L}{4,})/gu, "$1 $2").replace(/\s+/g, " ").trim())
     .filter((l) => (l.match(/[\p{L}\p{N}]/gu)?.length ?? 0) >= 2);
   return lineas.join("\n").slice(0, TEXTO_MAX).trim();
 }

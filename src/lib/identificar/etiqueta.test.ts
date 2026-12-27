@@ -11,6 +11,9 @@ describe("limpiarTextoOcr", () => {
   it("descarta líneas de un solo carácter", () => {
     expect(limpiarTextoOcr("a\n¡\nPesquera")).toBe("Pesquera");
   });
+  it("separa la cifra pegada a una palabra", () => {
+    expect(limpiarTextoOcr("6MESES\n75cl 2019")).toBe("6 MESES\n75cl 2019");
+  });
   it("recorta textos muy largos", () => {
     expect(limpiarTextoOcr("palabra ".repeat(1000)).length).toBeLessThanOrEqual(TEXTO_MAX);
   });
