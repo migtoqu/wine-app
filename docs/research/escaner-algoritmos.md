@@ -52,6 +52,28 @@ En el navegador de un Mac, las dos vías tardan 3,5 s en total con una foto. En
 un móvil, sin medir. No se muestra «estamos seguros»: con vinos sin foto, ni una
 puntuación alta con ventaja pasa del 50 % de acierto.
 
+### Fotos del catálogo con fondo (27 de diciembre de 2026)
+
+Una de cada once fotos del catálogo no es una botella sola sobre blanco: está en
+una mesa, en un viñedo, junto a una copa. La huella «etiqueta» de esas fotos era
+sobre todo fondo, y «Dominio Lubiano» no salía ni entre los ocho primeros.
+Ahora un detector (YOLOS tiny, Apache 2.0, solo en el cálculo del catálogo)
+busca la botella y se recorta la zona de su etiqueta
+(`scripts/embeddings-imagenes/etiqueta.mjs`).
+
+| 1.º / en 3 / en 8 | Antes | Ahora |
+|---|---|---|
+| Fotos con fondo, de cerca, solo imagen (75) | 52,0 / 61,3 / 66,7 % | **92,0 / 93,3 / 94,7 %** |
+| Banco de 204, solo imagen | 70,1 / 76,5 / 79,4 % | 68,6 / 76,5 / 79,4 % |
+| Banco de 204, texto e imagen | 66,7 / 76,5 / 78,9 % | 66,7 / 76,5 / 78,9 % |
+| Banco de 204, vino sin foto | 24,0 / 40,7 / 53,4 % | 24,0 / 41,2 / 53,4 % |
+
+Las 75 fotos de cerca salen de las del propio catálogo y del mismo detector
+(recorte, giro, luz y desenfoque al azar): el 92 % es optimista. Contra el
+catálogo entero, las cuatro botellas de Dominio Lubiano salen primeras. En 58 de
+las 133 fotos con fondo no hay una botella clara: muchas son logotipos, banderas o
+paisajes guardados como foto de botella, que hay que limpiar del catálogo.
+
 ## Resumen
 
 Todo lo medido es **gratis y en local**: tesseract, modelos de visión abiertos
