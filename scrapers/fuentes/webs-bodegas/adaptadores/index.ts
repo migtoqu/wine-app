@@ -117,6 +117,22 @@ import diezsiglos from "./diezsiglos.es.ts";
 import covitoro from "./covitoro.com.ts";
 import martinezlacuesta from "./martinezlacuesta.com.ts";
 import oriolrossell from "./oriolrossell.com.ts";
+import lan from "./bodegaslan.com.ts";
+import vallobera from "./vallobera.com.ts";
+import loliCasado from "./bodegaslolicasado.com.ts";
+import chozas from "./chozascarrascal.com.ts";
+import serres from "./carlosserres.com.ts";
+import taron from "./bodegastaron.com.ts";
+import balbas from "./balbas.es.ts";
+import piedemonte from "./piedemonte.com.ts";
+import sanMartin from "./bodegasanmartin.com.ts";
+import vinicolaCarmen from "./vinicoladelcarmen.com.ts";
+import masCandi from "./cellermascandi.com.ts";
+import realRubio from "./realrubio.es.ts";
+import resalte from "./resalte.com.ts";
+import sanGregorio from "./bodegasangregorio.com.ts";
+import bagordi from "./bagordi.com.ts";
+import encima from "./encimawines.com.ts";
 import attis from "./attisbyv.es.ts";
 import masllunes from "./masllunes.es.ts";
 import mascomtal from "./mascomtal.com.ts";
@@ -126,6 +142,7 @@ import torredelveguer from "./torredelveguer.com.ts";
 import type { AdaptadorSitio } from "./tipos.ts";
 
 export const ADAPTADORES: AdaptadorSitio[] = [
+  lan, vallobera, loliCasado, chozas, serres, taron, balbas, piedemonte, sanMartin, vinicolaCarmen, masCandi, realRubio, resalte, sanGregorio, bagordi, encima,
   montrubi, camposreales, diezsiglos, covitoro, martinezlacuesta, oriolrossell, attis, masllunes, mascomtal, verum, perica, torredelveguer,
   granbazan, carchelo, castelodemedina, penafiel, demuller, vivesambros, canalsmunne, olivera, valsarte, closdagon, valtravieso,
   barbadillo, avgvstvs, martinezbujanda, vinosiberian, laus, perezbarquero, frontonio, valdelana, baigorri,
