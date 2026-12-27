@@ -32,6 +32,26 @@ export function juntarLecturas(lecturas: string[]): string {
   return lineas.join("\n").slice(0, TEXTO_MAX).trim();
 }
 
+// Menciones que muchas etiquetas llevan en inglés y el catálogo en español (o
+// al revés): «LIMITED EDITION» en la botella de «Lubiano Edición Limitada».
+// Los patrones admiten las letras que el lector se suele dejar.
+const EQUIVALENCIAS: [RegExp, RegExp, string, string][] = [
+  [/\blimited?\s+editi?o?n\b/iu, /\bedici[oó]n\s+limitada\b/iu, "LIMITED EDITION", "EDICIÓN LIMITADA"],
+  [/\bspecial\s+editi?o?n\b/iu, /\bedici[oó]n\s+especial\b/iu, "SPECIAL EDITION", "EDICIÓN ESPECIAL"],
+];
+
+// Texto para buscar: el leído más la mención en el otro idioma, si falta.
+export function conEquivalencias(texto: string): string {
+  const extra = EQUIVALENCIAS.flatMap(([ingles, espanol, enIngles, enEspanol]) => {
+    const hayIngles = ingles.test(texto);
+    const hayEspanol = espanol.test(texto);
+    if (hayIngles === hayEspanol) return [];
+    return [hayIngles ? enEspanol : enIngles];
+  });
+  // Delante: la búsqueda recorta los textos largos por el final.
+  return [...extra, texto].join("\n");
+}
+
 // Año de cosecha impreso en la etiqueta: el más reciente entre 1900 y el año
 // en curso (en la letra pequeña aparecen a veces años de fundación más viejos).
 export function detectarAnada(texto: string, anioActual = new Date().getFullYear()): number | null {
