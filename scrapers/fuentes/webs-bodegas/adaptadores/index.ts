@@ -133,6 +133,22 @@ import resalte from "./resalte.com.ts";
 import sanGregorio from "./bodegasangregorio.com.ts";
 import bagordi from "./bagordi.com.ts";
 import encima from "./encimawines.com.ts";
+import cuscoBerga from "./cuscoberga.com.ts";
+import montecierzo from "./marquesdemontecierzo.com.ts";
+import reinosa from "./marquesdereinosa.com.ts";
+import estraunza from "./bodegasestraunza.com.ts";
+import bogarve from "./bogarve1915.com.ts";
+import sanDionisio from "./bodegassandionisio.com.ts";
+import marevia from "./cavasmarevia.com.ts";
+import tritium from "./bodegastritium.com.ts";
+import vinosSanz from "./vinossanz.com.ts";
+import ramirezPiscina from "./ramirezdelapiscina.com.ts";
+import barahonda from "./barahonda.com.ts";
+import copaboca from "./copaboca.com.ts";
+import colet from "./colet.cat.ts";
+import malonEchaide from "./malondeechaide.com.ts";
+import tobelos from "./tobelos.com.ts";
+import gancedo from "./bodegasgancedo.com.ts";
 import attis from "./attisbyv.es.ts";
 import masllunes from "./masllunes.es.ts";
 import mascomtal from "./mascomtal.com.ts";
@@ -142,6 +158,7 @@ import torredelveguer from "./torredelveguer.com.ts";
 import type { AdaptadorSitio } from "./tipos.ts";
 
 export const ADAPTADORES: AdaptadorSitio[] = [
+  cuscoBerga, montecierzo, reinosa, estraunza, bogarve, sanDionisio, marevia, tritium, vinosSanz, ramirezPiscina, barahonda, copaboca, colet, malonEchaide, tobelos, gancedo,
   lan, vallobera, loliCasado, chozas, serres, taron, balbas, piedemonte, sanMartin, vinicolaCarmen, masCandi, realRubio, resalte, sanGregorio, bagordi, encima,
   montrubi, camposreales, diezsiglos, covitoro, martinezlacuesta, oriolrossell, attis, masllunes, mascomtal, verum, perica, torredelveguer,
   granbazan, carchelo, castelodemedina, penafiel, demuller, vivesambros, canalsmunne, olivera, valsarte, closdagon, valtravieso,
